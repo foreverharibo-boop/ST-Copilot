@@ -488,6 +488,9 @@ const KNOWN_DEFAULT_PROMPT_HASHES = [
 
     // ─── Changelog Data ──────────────────────────────────────────────────────────
 const CHANGELOG = [
+    { version: '3.0.8', date: '12/07/2026', announce: false, notes: [
+        '<strong>확장 메뉴 정리</strong> — 확장 메뉴의 «코파일럿 검색과 명령» 바로가기를 제거했습니다. ST-Copilot 실행 버튼은 유지됩니다.',
+    ] },
     { version: '3.0.7', date: '12/07/2026', announce: false, notes: [
         '<strong>설정 열 정렬</strong> — 설명을 켜거나 꺼도 나란한 체크박스·제목·입력칸이 같은 줄에 놓입니다. 제목과 설명 길이가 달라도 열이 어긋나지 않습니다.',
         '<strong>더 작은 설명</strong> — 기능 설명 글씨를 11px에서 9px로 줄였습니다. 설정 제목과 입력값 크기는 유지합니다.',
@@ -11649,17 +11652,6 @@ function setupExpansion() {
         ?.after(
             action("세션 정리", () => openSessionOrganizer(), 'scp-sess-new-btn'),
         );
-    const mobile = document.getElementById('extensionsMenu');
-    if (mobile && !document.getElementById('scp-palette-global')) {
-        const button = action(
-            "코파일럿 검색과 명령",
-            () => openCommandPalette(),
-            'list-group-item flex-container flexGap5',
-        );
-        button.prepend(icon('terminal'));
-        button.id = 'scp-palette-global';
-        mobile.append(button);
-    }
     const memoryPane = document.getElementById('scp-sp-pane-memory');
     if (memoryPane) {
         memoryPane.prepend(

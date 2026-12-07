@@ -116,17 +116,6 @@ export function setupExpansion() {
         ?.after(
             action("세션 정리", () => openSessionOrganizer(), 'scp-sess-new-btn'),
         );
-    const mobile = document.getElementById('extensionsMenu');
-    if (mobile && !document.getElementById('scp-palette-global')) {
-        const button = action(
-            "코파일럿 검색과 명령",
-            () => openCommandPalette(),
-            'list-group-item flex-container flexGap5',
-        );
-        button.prepend(icon('terminal'));
-        button.id = 'scp-palette-global';
-        mobile.append(button);
-    }
     const memoryPane = document.getElementById('scp-sp-pane-memory');
     if (memoryPane) {
         memoryPane.prepend(
