@@ -12,3 +12,5 @@ export { initChatBucket, getChatBucket, getActiveSession, getSessionRecoveryStat
 export { openJournalCleanup, runOrphanCleanup } from '../src/features/feature-storage-cleanup.js';
 
 export { setupDepthClickEdit } from '../src/ui/ui-chat.js';
+export { applyChatChanges, inspectChatProposal, previewChatUndo, undoChatProposal } from '../src/features/feature-chatedit-engine.js';
+export { getChatStorageIdentity, getChangeJournal, recordChangeProposalEvent, claimChangeProposalOperations, releaseChangeProposalOperation, prepareChangeProposalEvent, transitionChangeProposalEvent } from '../src/session.js';

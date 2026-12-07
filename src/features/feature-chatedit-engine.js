@@ -1,3 +1,4 @@
+import { CHAT_TARGET_FORMAT, beginChatTargetSnapshot, finishChatTargetSnapshot, chatTargetSideMatches, inspectChatTargetSnapshot, planChatTargetUndo, rollbackChatTargetUndo } from './feature-chat-snapshots.js';
 import { EXT_DISPLAY, CHAT_EDIT_FORMAT_BLOCK, DEFAULT_CHAT_EDIT_DIRECTIVE } from '../constants.js';
 import { getSettings, getCurrentSession, addMessage, captureChangeTargetGuard, getChatStorageIdentity, prepareChangeProposalEvent, expandReadOnlyPromptMacros } from '../session.js';
 import { applySearchReplaceToField, applyBulkReplacement, _repairJSON } from '../utils/util-text.js';
@@ -489,6 +490,49 @@ export async function logChatEditHistory(changes, statusStr, afterMsgId = null) 
     } catch(_) {}
 }
 
+// Match the existing apply branches, selecting only messages whose text will change.
+function projectedChatContent(change, content) {
+    if (change.action === 'overwrite') return change.content || '';
+    if (change.action === 'append') return content + (change.content || '');
+    if (change.action === 'prepend') return (change.content || '') + content;
+    if (change.action === 'replace') {
+        for (const patch of change.patches || []) {
+            const result = applySearchReplaceToField(content, patch.search || patch.anchor || '', patch.replace || '');
+            if (!result.matched) return null;
+            content = result.result;
+        }
+    } else if (change.action === 'bulk_replace') {
+        for (const patch of change.replacements || []) {
+            if (patch.search || patch.anchor) content = applyBulkReplacement(content, patch.search || patch.anchor, patch.replace || '').result;
+        }
+    } else if (change.action === 'regex') {
+        const match = (change.regex || '').match(/^\/([\s\S]+)\/([a-z]*)$/i);
+        const expression = match ? new RegExp(match[1], match[2]) : new RegExp(change.regex, 'g');
+        content = content.replace(expression, change.replace || '');
+    }
+    return content;
+}
+
+function chatSnapshotIndices(change, messages) {
+    if (change.action === 'add') return [];
+    let indices;
+    if (Array.isArray(change.msg_indices) && change.msg_indices.length) indices = change.msg_indices;
+    else if (['bulk_replace', 'regex', 'hide', 'unhide'].includes(change.action)) {
+        let start = 0, end = messages.length - 1;
+        if (Array.isArray(change.msg_range)) [start, end] = change.msg_range;
+        else if (change.msg_index !== undefined) start = end = change.msg_index;
+        if (!Number.isInteger(start) || !Number.isInteger(end)) throw new Error('메시지 범위가 올바르지 않습니다.');
+        indices = [];
+        for (let i = Math.max(0, start); i <= Math.min(messages.length - 1, end); i++) indices.push(i);
+    } else indices = [change.msg_index];
+    indices = [...new Set(indices)].filter(i => Number.isInteger(i) && i >= 0 && i < messages.length);
+    if (['delete', 'hide', 'unhide'].includes(change.action)) return indices;
+    return indices.filter(i => {
+        const before = messages[i].mes || '', after = projectedChatContent(change, before);
+        return after !== null && before !== after;
+    });
+}
+
 export async function applyChatChanges(changes, afterMsgId = null, { deferReport = false, journaled = false } = {}) {
     if (journaled && changes.some(change => change.action === 'rename_chat')) {
         const error = new Error('Chat rename proposals cannot preserve the session binding. Rename the chat in SillyTavern. No chat write was attempted.');
@@ -503,15 +547,23 @@ export async function applyChatChanges(changes, afterMsgId = null, { deferReport
 
     for (const change of changes) {
         let writeProgress = { attempted: false, persisted: 0 };
-        let undoData;
+        let undoData, snapshot;
         if (journaled) {
-            undoData = { identity: JSON.parse(getChatStorageIdentity()).slice(0, 3), before: readChatJournalValue(), after: null };
+            assertCurrent();
+            const validation = validateLiveBulkChatChange(change, msgs);
+            if (!validation.valid) throw new Error(validation.reason);
+            snapshot = beginChatTargetSnapshot(msgs, chatSnapshotIndices(change, msgs), ctx.chatMetadata?.name ?? null, ['add', 'delete'].includes(change.action));
+            undoData = { ...snapshot.data, identity: JSON.parse(getChatStorageIdentity()).slice(0, 3) };
+            snapshot.data = undoData;
             if (!await prepareChangeProposalEvent(getCurrentSession(), change.proposalId, {
                 undoData, reversible: true, reason: '', applyPending: true, operationOwner: change,
-            })) throw new Error('The local chat snapshot could not be saved.');
+            })) throw new Error('수정 대상의 복구 사본을 저장하지 못해 적용을 중단했습니다. 원문은 변경하지 않았습니다.');
         }
         try {
             assertCurrent();
+            if (snapshot && (!chatTargetSideMatches(undoData, undoData.before, msgs, ctx.chatMetadata?.name ?? null) || snapshot.refs.some((ref, slot) => msgs[undoData.before.targets[slot].index] !== ref))) {
+                throw new Error('복구 사본을 저장하는 동안 수정 대상이 바뀌었습니다. 새 수정안을 확인하세요.');
+            }
             const validation = validateLiveBulkChatChange(change, msgs);
             if (!validation.valid) throw new Error(validation.reason);
             if (change.action === 'rename_chat') {
@@ -596,6 +648,7 @@ export async function applyChatChanges(changes, afterMsgId = null, { deferReport
                 }
                 assertCurrent();
                 msgs.splice(insertIdx, 0, newMsg);
+                snapshot?.refs.push(newMsg);
                 assertCurrent();
                 writeProgress.attempted = true;
                 try { await _saveChatAfterDelete(ctx); }
@@ -782,10 +835,18 @@ export async function applyChatChanges(changes, afterMsgId = null, { deferReport
                 toastr.warning(`[ChatEdit] Outcome uncertain: ${writeProgress.persisted} earlier message(s) saved; the last save may also have reached storage.`, EXT_DISPLAY, { timeOut: 10000 });
             } else toastr.error(`[ChatEdit] Failed on change: ${e.message}`, EXT_DISPLAY, { timeOut: 10000 });
         } finally {
-            if (undoData && current()) {
-                undoData.after = readChatJournalValue();
+            if (undoData && current() && writeProgress.attempted) {
+                // A failed save may have rolled one target back; reject any third-party text.
+                if (!['add', 'delete', 'hide', 'unhide'].includes(change.action)) {
+                    for (const target of undoData.before.targets) {
+                        const message = snapshot.refs[target.slot];
+                        const intended = projectedChatContent(change, target.message.mes || '');
+                        if (message.mes !== target.message.mes && message.mes !== intended) throw new Error('수정 중 대상 문장이 다시 바뀌어 결과를 확정하지 못했습니다. 변경 기록을 확인하세요.');
+                    }
+                }
+                undoData = finishChatTargetSnapshot(snapshot, msgs, ctx.chatMetadata?.name ?? null);
                 if (!await prepareChangeProposalEvent(getCurrentSession(), change.proposalId, { undoData, reversible: JSON.stringify(undoData.before) !== JSON.stringify(undoData.after), reason: '', operationOwner: change })) {
-                    throw new Error('The local chat outcome could not be saved. Open Change Journal before retrying.');
+                    throw new Error('채팅 수정 결과의 기록을 저장하지 못했습니다. 다시 적용하기 전에 변경 기록과 원문을 확인하세요.');
                 }
             }
         }
@@ -829,12 +890,25 @@ function chatJournalMatches(data, value) {
 }
 
 export function inspectChatProposal(data) {
+    if (data?.format) {
+        if (data.format !== CHAT_TARGET_FORMAT) return 'unavailable';
+        try {
+            if (JSON.stringify(data.identity) !== JSON.stringify(JSON.parse(getChatStorageIdentity()).slice(0, 3))) return 'conflict';
+            const ctx = SillyTavern.getContext();
+            return inspectChatTargetSnapshot(data, ctx.chat, ctx.chatMetadata?.name ?? null);
+        } catch { return 'unavailable'; }
+    }
     try { return chatJournalMatches(data, data.after) ? 'after' : chatJournalMatches(data, data.before) ? 'before' : 'conflict'; }
     catch { return 'unavailable'; }
 }
 
 export function previewChatUndo(data) {
     if (inspectChatProposal(data) !== 'after') throw new Error("채팅 대상이 바뀌었습니다. 이후 변경을 보호하기 위해 되돌리기를 막았습니다.");
+    if (data.format === CHAT_TARGET_FORMAT) {
+        const ctx = SillyTavern.getContext();
+        const plan = planChatTargetUndo(data, ctx.chat, ctx.chatMetadata?.name ?? null);
+        return { messages: structuredClone(plan.messages), name: plan.name };
+    }
     const result = readChatJournalValue(), delta = chatJournalDelta(data);
     if (!delta) return structuredClone(data.before);
     for (const change of delta) {
@@ -849,6 +923,21 @@ export async function undoChatProposal(data) {
     if (!data?.before || !data?.after || inspectChatProposal(data) !== 'after') return { status: 'conflict' };
     const current = captureChangeTargetGuard(), ctx = SillyTavern.getContext();
     const previous = [...ctx.chat];
+    if (data.format === CHAT_TARGET_FORMAT) {
+        const plan = planChatTargetUndo(data, ctx.chat, ctx.chatMetadata?.name ?? null);
+        if (data.mode === 'edit') for (const change of plan.replacements) ctx.chat[change.index] = change.replacement;
+        else ctx.chat.splice(0, ctx.chat.length, ...plan.messages);
+        try {
+            await _saveChatAfterDelete(ctx);
+            if (!current()) return { status: 'unconfirmed', reason: '되돌리는 동안 채팅이 바뀌었습니다.' };
+            const status = inspectChatProposal(data) === 'before' ? 'undone' : 'conflict';
+            _refreshSTChatDOM(ctx);
+            return { status };
+        } catch (error) {
+            if (current()) rollbackChatTargetUndo(plan, previous, ctx.chat, data, ctx.chatMetadata?.name ?? null);
+            return { status: 'unconfirmed', reason: error.message };
+        }
+    }
     const delta = chatJournalDelta(data);
     const replacements = delta?.map(change => ({ index: ctx.chat.findIndex(message => JSON.stringify(message) === JSON.stringify(change.after)), before: structuredClone(change.before) }));
     if (replacements) for (const change of replacements) ctx.chat[change.index] = change.before;

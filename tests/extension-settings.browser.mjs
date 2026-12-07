@@ -133,7 +133,7 @@ export async function inspectExtensionSettings(page, temp) {
         document.getElementById('scp-sp-open-changelog').click();
     });
     await page.waitForFunction(() => document.getElementById('scp-changelog-modal').style.display === 'flex');
-    assert.match(await page.locator('#scp-changelog-modal').textContent(), /3\.0\.9/);
+    assert.match(await page.locator('#scp-changelog-modal').textContent(), /3\.0\.10/);
     await page.evaluate(() => document.getElementById('scp-changelog-close').click());
     assert.equal(await page.locator('#scp-changelog-modal').evaluate(n => n.style.display), 'none');
     // Changing categories must retain unsaved input text and existing change handlers.

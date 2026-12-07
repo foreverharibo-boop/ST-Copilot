@@ -1,6 +1,6 @@
 {
   "name": "st-copilot",
-  "version": "3.0.9",
+  "version": "3.0.10",
   "description": "SillyTavern-MetaAssistant",
   "main": "index.js",
   "scripts": {
@@ -14,8 +14,10 @@
   "license": "AGPL-3.0-only",
   "type": "module",
   "devDependencies": {
+    "@noble/hashes": "^2.5.0",
+    "@rollup/plugin-node-resolve": "^16.0.3",
     "@rollup/plugin-terser": "^1.0.0",
-    "rollup": "^4.61.1",
-    "playwright-core": "^1.58.2"
+    "playwright-core": "^1.58.2",
+    "rollup": "^4.61.1"
   }
 }

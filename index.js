@@ -488,6 +488,10 @@ const KNOWN_DEFAULT_PROMPT_HASHES = [
 
     // ─── Changelog Data ──────────────────────────────────────────────────────────
 const CHANGELOG = [
+    { version: '3.0.10', date: '12/07/2026', announce: false, notes: [
+        '<strong>수정 대상만 복구 사본 저장</strong> — 문장 수정·일괄 치환·숨김은 대상 메시지의 전후 내용만 보관합니다. 메시지 추가·삭제도 대상 사본과 위치 검증 정보만 저장합니다.',
+        '<strong>기존 기록·되돌리기 호환</strong> — 이전 전체 채팅 사본은 그대로 읽고 되돌립니다. 대상이 달라졌거나 복구 사본을 저장하지 못하면 원문을 덮어쓰지 않으며, 저장 실패 원인을 디버그 기록에 남깁니다.',
+    ] },
     { version: '3.0.9', date: '12/07/2026', announce: false, notes: [
         '<strong>대화창 범위 표시 복구</strong> — 설정용 설명이 대화창 상단에 잘못 삽입되어 범위 숫자를 밀어내던 문제를 수정했습니다. 설명은 설정창에만 표시되며 슬라이더와 숫자 직접 입력은 유지됩니다.',
     ] },
@@ -5426,6 +5430,7 @@ async function persistChangeJournal(session) {
         return true;
     } catch (error) {
         console.warn('[ST-Copilot] Local journal save failed:', error);
+        _dbgAdd('JOURNAL_SAVE_FAILED', { name: error?.name || 'Error', message: error?.message || String(error) });
         return false;
     }
 }
@@ -6624,7 +6629,7 @@ function modal(id, title, { wide = false, onClose, isCurrent, animate = false } 
     requestAnimationFrame(() => dialog.querySelector('input,button')?.focus());
     return { overlay, dialog, header, body, status, close };
 }
-const clone = (value) => (value === undefined ? undefined : structuredClone(value));
+const clone$1 = (value) => (value === undefined ? undefined : structuredClone(value));
 function canonical(value) {
     if (value === undefined) return 'undefined';
     if (value === null || typeof value !== 'object') return JSON.stringify(value);
@@ -9409,7 +9414,7 @@ function renderMemoryList() {
 }
 
 async function editMemoryDialog(id) {
-    const activation=getSessionActivationToken(),identity=getChatStorageIdentity(),before=clone(id?getMemories()[id]:null);
+    const activation=getSessionActivationToken(),identity=getChatStorageIdentity(),before=clone$1(id?getMemories()[id]:null);
     const mem = id ? getMemories()[id] : null;
     const isNew = !id;
     const result = await new Promise(resolve => {
@@ -9604,7 +9609,7 @@ function auditMemoryChange(before,after,options={}) {
     const memory=after||before,id='memory_'+genMemoryId();
     const entry=recordChangeProposalEvent(session,{id,source:'memory',sourceMessageId:options.sourceMessageId||'',target:"기억 / "+memory.key,preview:(options.reason||options.actor||'user')+': '+(after?after.value:"삭제됨"),reversible:true});
     entry.status='applied';entry.actor=options.actor||'user';entry.objectId=memory.id;entry.sessionName=session.name;
-    entry.undoData={id:memory.id,before:clone(before),after:clone(after)};entry.historical={before:clone(before),after:clone(after)};
+    entry.undoData={id:memory.id,before:clone$1(before),after:clone$1(after)};entry.historical={before:clone$1(before),after:clone$1(after)};
     entry.history.push({id:genMemoryId(),status:'applied',timestamp:Date.now()});entry.updatedAt=Date.now();persistLocalJournalNow(session);
 }
 function stageMemoryProposals(changes,sourceMessageId) {
@@ -9620,10 +9625,10 @@ function stageMemoryProposals(changes,sourceMessageId) {
         if(change.action!=='delete'&&(typeof change.value!=='string'||!change.value.trim()))continue;
         const identity=getBindingKey(),id=before?.id||genMemoryId(),key='memory_proposal_'+promptHash(JSON.stringify([session.id,sourceMessageId,change]));
         if(getChangeJournal(session).some(entry=>entry.id===key))continue;
-        const after=change.action==='delete'?null:{...(before?clone(before):{id,scope,charId:identity.charId,chatId:identity.chatId,sessionId:session.id,sessionName:session.name,createdAt:Date.now(),disabled:false}),key:change.key,value:change.action==='add'&&before?before.value+'\n'+change.value:change.value,updatedAt:Date.now(),actor:'ai',sourceMessageId:sourceMessageId||null};
+        const after=change.action==='delete'?null:{...(before?clone$1(before):{id,scope,charId:identity.charId,chatId:identity.chatId,sessionId:session.id,sessionName:session.name,createdAt:Date.now(),disabled:false}),key:change.key,value:change.action==='add'&&before?before.value+'\n'+change.value:change.value,updatedAt:Date.now(),actor:'ai',sourceMessageId:sourceMessageId||null};
         if(after&&!before&&Number.isInteger(change.ttl_messages)&&change.ttl_messages>0)Object.assign(after,{temporary:true,ttlMessages:change.ttl_messages,expiryChat:memoryClockKey(),expiresAtCount:memoryClock()+change.ttl_messages});
         const entry=recordChangeProposalEvent(session,{id:key,source:'memory',sourceMessageId:sourceMessageId||'',target:"기억 / "+change.key,preview:change.reason||change.value||"기억 삭제",reversible:true});
-        entry.actor='ai';entry.objectId=id;entry.submittedChange=clone(change);entry.undoData={id,before:clone(before||null),after};entry.diffData=clone(entry.undoData);entry.sessionName=session.name;staged.push(entry);
+        entry.actor='ai';entry.objectId=id;entry.submittedChange=clone$1(change);entry.undoData={id,before:clone$1(before||null),after};entry.diffData=clone$1(entry.undoData);entry.sessionName=session.name;staged.push(entry);
     }
     if(staged.length){persistLocalJournalNow(session);globalThis.toastr?.info(staged.length+' proposed memory change(s) await approval.');}
     return staged;
@@ -9635,22 +9640,22 @@ function applyMemoryProposal(entry) {
         const current=Object.fromEntries(data.ids.map(id=>[id,getMemories()[id]||null]));
         if(canonical(current)!==canonical(data.before))throw new Error("충돌: 선택한 기억이 바뀌었습니다.");
         if(entry.actor==='ai'&&data.ids.some(id=>getMemories()[id]?.locked))throw new Error("선택한 기억이 잠겨 있습니다.");
-        entry.historical={before:clone(data.before),after:clone(data.after)};entry.status='applied';entry.updatedAt=Date.now();entry.history.push({id:genMemoryId(),status:'applied',timestamp:Date.now()});persistLocalJournalNow(session);
-        for(const id of data.ids){if(data.after[id])getMemories()[id]=clone(data.after[id]);else delete getMemories()[id];}saveSettings();updateMemoryDot();return;
+        entry.historical={before:clone$1(data.before),after:clone$1(data.after)};entry.status='applied';entry.updatedAt=Date.now();entry.history.push({id:genMemoryId(),status:'applied',timestamp:Date.now()});persistLocalJournalNow(session);
+        for(const id of data.ids){if(data.after[id])getMemories()[id]=clone$1(data.after[id]);else delete getMemories()[id];}saveSettings();updateMemoryDot();return;
     }
     if(canonical(getMemories()[data.id]||null)!==canonical(data.before))throw new Error("충돌: 제안 이후 기억이 바뀌었습니다. 새 제안을 검토하세요.");
     if(getMemories()[data.id]?.locked)throw new Error("AI 변경을 적용하려면 먼저 기억의 잠금을 해제하세요.");
-    const after=clone(data.after);if(after?.temporary&&!data.before){after.expiryChat=memoryClockKey();after.expiresAtCount=memoryClock()+after.ttlMessages;}
-    entry.undoData.after=clone(after);entry.historical={before:clone(data.before),after:clone(after)};entry.status='applied';entry.updatedAt=Date.now();entry.history.push({id:genMemoryId(),status:'applied',timestamp:Date.now()});persistLocalJournalNow(session);
+    const after=clone$1(data.after);if(after?.temporary&&!data.before){after.expiryChat=memoryClockKey();after.expiresAtCount=memoryClock()+after.ttlMessages;}
+    entry.undoData.after=clone$1(after);entry.historical={before:clone$1(data.before),after:clone$1(after)};entry.status='applied';entry.updatedAt=Date.now();entry.history.push({id:genMemoryId(),status:'applied',timestamp:Date.now()});persistLocalJournalNow(session);
     if(after)getMemories()[data.id]=after;else delete getMemories()[data.id];saveSettings();updateMemoryDot();
 }
 function undoMemoryProposal(data) {
     if(data?.kind==='batch'){
         if(canonical(Object.fromEntries(data.ids.map(id=>[id,getMemories()[id]||null])))!==canonical(data.after))return {status:'conflict',reason:"통합할 기억 중 하나가 바뀌었습니다."};
-        for(const id of data.ids){if(data.before[id])getMemories()[id]=clone(data.before[id]);else delete getMemories()[id];}saveSettings();updateMemoryDot();return {status:'undone'};
+        for(const id of data.ids){if(data.before[id])getMemories()[id]=clone$1(data.before[id]);else delete getMemories()[id];}saveSettings();updateMemoryDot();return {status:'undone'};
     }
     if(!data||canonical(getMemories()[data.id]||null)!==canonical(data.after))return {status:'conflict',reason:"이 변경 기록 밖에서 기억이 바뀌었습니다."};
-    if(data.before)getMemories()[data.id]=clone(data.before);else delete getMemories()[data.id];saveSettings();updateMemoryDot();return {status:'undone'};
+    if(data.before)getMemories()[data.id]=clone$1(data.before);else delete getMemories()[data.id];saveSettings();updateMemoryDot();return {status:'undone'};
 }
 async function consolidateMemories(ids) {
     const activation=getSessionActivationToken(),identity=getChatStorageIdentity();
@@ -9660,7 +9665,7 @@ async function consolidateMemories(ids) {
     if(selected.some(memory=>scopeKey(memory)!==scopeKey(first)))throw new Error("같은 범위, 소유자, 임시 유지 기간의 기억만 통합할 수 있습니다.");
     const facts=[...new Set(selected.flatMap(memory=>memory.value.split('\n')).map(line=>line.trim()).filter(Boolean))].join('\n');
     const view=modal('scp-memory-consolidation',"기억 통합 검토",{isCurrent:()=>activation===getSessionActivationToken()&&identity===getChatStorageIdentity()}),text=el('textarea',null,'scp-sp-textarea');text.rows=12;text.value=facts;
-    const snapshots=selected.map(clone);view.body.append(el('p',"중복되지 않은 줄은 모두 유지됩니다. 원래 기억을 대체하기 전에 합친 내용을 검토하세요."),text,action("통합",()=>{
+    const snapshots=selected.map(clone$1);view.body.append(el('p',"중복되지 않은 줄은 모두 유지됩니다. 원래 기억을 대체하기 전에 합친 내용을 검토하세요."),text,action("통합",()=>{
         if(!text.value.trim())throw new Error("합친 기억은 비워둘 수 없습니다.");
         if(snapshots.some(memory=>canonical(memory)!==canonical(getMemories()[memory.id])))throw new Error("선택한 기억이 바뀌었습니다. 통합창을 다시 여세요.");
         const entry=stageMemoryConsolidation({ids:selected.map(memory=>memory.id),reason:"사용자가 검토한 통합",value:text.value},null,'user');
@@ -9757,10 +9762,10 @@ function stageMemoryConsolidation(change,sourceMessageId,actor='ai') {
     if(selected.some(memory=>scopeKey(memory)!==scopeKey(first)))throw new Error("같은 범위, 소유자, 유지 기간의 기억만 통합할 수 있습니다.");
     const id='memory_merge_'+promptHash(canonical([session.id,sourceMessageId,selected.map(memory=>[memory.id,memory.updatedAt||memory.createdAt]),change.value]));
     const existing=getChangeJournal(session).find(entry=>entry.id===id);if(existing)return existing.status==='pending'?existing:null;
-    const before=Object.fromEntries(selected.map(memory=>[memory.id,clone(memory)])),after=Object.fromEntries(selected.map(memory=>[memory.id,null]));
-    after[first.id]={...clone(first),value:actor==='user'?change.value:[...new Set(selected.flatMap(memory=>memory.value.split('\n')).map(line=>line.trim()).filter(Boolean))].join('\n'),updatedAt:Date.now(),actor,consolidatedFrom:selected.map(memory=>memory.id)};
+    const before=Object.fromEntries(selected.map(memory=>[memory.id,clone$1(memory)])),after=Object.fromEntries(selected.map(memory=>[memory.id,null]));
+    after[first.id]={...clone$1(first),value:actor==='user'?change.value:[...new Set(selected.flatMap(memory=>memory.value.split('\n')).map(line=>line.trim()).filter(Boolean))].join('\n'),updatedAt:Date.now(),actor,consolidatedFrom:selected.map(memory=>memory.id)};
     const entry=recordChangeProposalEvent(session,{id,source:'memory',sourceMessageId:sourceMessageId||'',target:"기억 통합 / "+first.key,preview:change.reason||"고유한 내용을 보존하면서 중복 사실 합치기",reversible:true});
-    entry.actor=actor;entry.objectId=first.id;entry.undoData={kind:'batch',ids:selected.map(memory=>memory.id),before,after};entry.diffData=clone(entry.undoData);entry.sessionName=session.name;persistLocalJournalNow(session);return entry;
+    entry.actor=actor;entry.objectId=first.id;entry.undoData={kind:'batch',ids:selected.map(memory=>memory.id),before,after};entry.diffData=clone$1(entry.undoData);entry.sessionName=session.name;persistLocalJournalNow(session);return entry;
 }
 
 var featureMemory = /*#__PURE__*/Object.freeze({
@@ -9798,13 +9803,13 @@ var featureMemory = /*#__PURE__*/Object.freeze({
 
 function historicalSnapshots(entry) {
     if (entry.historical && Object.hasOwn(entry.historical, 'before') && Object.hasOwn(entry.historical, 'after'))
-        return clone(entry.historical);
+        return clone$1(entry.historical);
     if (!['applied', 'undone'].includes(entry.status)) return null;
     const data = entry.undoData || entry.diffData;
     if (data) {
         const before = entry.source === 'lorebook' ? data.beforeEntry : (data.beforeSettings ?? data.before),
             after = entry.source === 'lorebook' ? data.afterEntry : (data.afterSettings ?? data.after);
-        if (before !== undefined && after !== undefined) return { before: clone(before), after: clone(after) };
+        if (before !== undefined && after !== undefined) return { before: clone$1(before), after: clone$1(after) };
     }
     return null;
 }
@@ -9866,7 +9871,7 @@ async function beginManualJournalChange(source, target, undoData) {
     });
     entry.actor = 'user';
     entry.sessionName = session$1.name;
-    entry.undoData = clone(undoData);
+    entry.undoData = clone$1(undoData);
     entry.applyPending = true;
     entry.updatedAt = Date.now();
     persistLocalJournalNow(session$1);
@@ -9885,8 +9890,8 @@ function finishManualJournalChange(receipt, applied, reason = '') {
     if (applied) {
         const data = entry.undoData;
         entry.historical = {
-            before: clone(entry.source === 'lorebook' ? data.beforeEntry : (data.beforeSettings ?? data.before)),
-            after: clone(entry.source === 'lorebook' ? data.afterEntry : (data.afterSettings ?? data.after)),
+            before: clone$1(entry.source === 'lorebook' ? data.beforeEntry : (data.beforeSettings ?? data.before)),
+            after: clone$1(entry.source === 'lorebook' ? data.afterEntry : (data.afterSettings ?? data.after)),
         };
     }
     entry.history.push({ id: createId(), status: entry.status, timestamp: entry.updatedAt });
@@ -9955,7 +9960,7 @@ async function replayJournalRecord(record, redo = false) {
     const identity = getChatStorageIdentity(),
         activation = getSessionActivationToken();
     const current = () => getChatStorageIdentity() === identity && getSessionActivationToken() === activation;
-    const data = clone(entry.undoData);
+    const data = clone$1(entry.undoData);
     if (redo) {
         for (const [before, after] of [
             ['before', 'after'],
@@ -10020,7 +10025,7 @@ async function recoverJournalReplay(record, { confirmedNative = false } = {}) {
     const identity = getChatStorageIdentity(),
         activation = getSessionActivationToken();
     const current = () => identity === getChatStorageIdentity() && activation === getSessionActivationToken();
-    const data = clone(entry.undoData);
+    const data = clone$1(entry.undoData);
     let inspect;
     if (entry.source === 'memory') {
         const memory = await Promise.resolve().then(function () { return featureMemory; });
@@ -18553,6 +18558,905 @@ var featureCharacterUi = /*#__PURE__*/Object.freeze({
     undoCharacterProposal: undoCharacterProposal
 });
 
+/**
+ * Internal helpers for u64.
+ * BigUint64Array is too slow as per 2026, so we implement it using
+ * Uint32Array.
+ * @privateRemarks TODO: re-check {@link https://issues.chromium.org/issues/42212588}
+ * @module
+ */
+// Split a JS number into u32 halves without a BigInt allocation. Exact only for integers
+// `0 <= n < 2**53`; callers use it on byte / bit counters, which JS length math caps far below
+// that (an ArrayBuffer cannot exceed 2**53 - 1 bytes).
+const fromNumH = (n) => (n / 2 ** 32) | 0;
+const fromNumL = (n) => n >>> 0;
+// Drop-in replacement for `view.setBigUint64(byteOffset, BigInt(n), isLE)` without the per-call
+// BigInt allocation. Same `n < 2**53` precondition as `fromNumH`/`fromNumL`.
+function setU64FromNum(view, byteOffset, n, isLE) {
+    const h = fromNumH(n);
+    const l = fromNumL(n);
+    view.setUint32(byteOffset, isLE ? l : h, isLE);
+    view.setUint32(byteOffset + 4, isLE ? h : l, isLE);
+}
+
+/**
+ * Checks if something is Uint8Array. Be careful: nodejs Buffer will return true.
+ * @param a - value to test
+ * @returns `true` when the value is a Uint8Array-compatible view.
+ * @example
+ * Check whether a value is a Uint8Array-compatible view.
+ * ```ts
+ * isBytes(new Uint8Array([1, 2, 3]));
+ * ```
+ */
+function isBytes(a) {
+    // Plain `instanceof Uint8Array` is too strict for some Buffer / proxy / cross-realm cases.
+    // The fallback still requires a real ArrayBuffer view, so plain
+    // JSON-deserialized `{ constructor: ... }` spoofing is rejected, and
+    // `BYTES_PER_ELEMENT === 1` keeps the fallback on byte-oriented views.
+    return (a instanceof Uint8Array ||
+        (ArrayBuffer.isView(a) &&
+            a.constructor.name === 'Uint8Array' &&
+            'BYTES_PER_ELEMENT' in a &&
+            a.BYTES_PER_ELEMENT === 1));
+}
+// Shared error-message prefix builder. Only called on throw paths, so assert
+// success paths never pay for the string concatenation.
+const atitle = (title) => (title ? `"${title}" ` : '');
+/**
+ * Asserts something is a non-negative integer.
+ * @param n - number to validate
+ * @param title - label included in thrown errors
+ * @returns The validated number.
+ * @throws On wrong argument types. {@link TypeError}
+ * @throws On wrong argument ranges or values. {@link RangeError}
+ * @example
+ * Validate a non-negative integer option.
+ * ```ts
+ * anumber(32, 'length');
+ * ```
+ */
+function anumber(n, title = '') {
+    if (typeof n !== 'number')
+        throw new TypeError(atitle(title) + 'expected number, got ' + typeof n);
+    if (!Number.isSafeInteger(n) || n < 0)
+        throw new RangeError(atitle(title) + 'expected integer >= 0, got ' + n);
+    return n;
+}
+/**
+ * Asserts something is a boolean.
+ * @param value - value to validate
+ * @param title - label included in thrown errors
+ * @returns The validated boolean.
+ * @throws On wrong argument types. {@link TypeError}
+ * @example
+ * Validate a boolean option.
+ * ```ts
+ * abool(true, 'enableXOF');
+ * ```
+ */
+function abool(value, title = '') {
+    if (typeof value !== 'boolean')
+        throw new TypeError(atitle(title) + 'expected boolean, got type=' + typeof value);
+    return value;
+}
+/**
+ * Asserts something is Uint8Array.
+ * @param value - value to validate
+ * @param length - optional exact length constraint
+ * @param title - label included in thrown errors
+ * @returns The validated byte array.
+ * @throws On wrong argument types. {@link TypeError}
+ * @throws On wrong argument ranges or values. {@link RangeError}
+ * @example
+ * Validate that a value is a byte array.
+ * ```ts
+ * abytes(new Uint8Array([1, 2, 3]));
+ * ```
+ */
+function abytes(value, length, title = '') {
+    // Success path first: this runs at the start of every update() / digestInto(), and the
+    // common `abytes(data)` form must not pay for length handling it does not use.
+    if (isBytes(value) && (length === undefined))
+        return value;
+    const bytes = isBytes(value);
+    const ofLen = '';
+    const got = bytes ? `length=${value.length}` : `type=${typeof value}`;
+    const message = atitle(title) + 'expected Uint8Array' + ofLen + ', got ' + got;
+    if (!bytes)
+        throw new TypeError(message);
+    throw new RangeError(message);
+}
+/**
+ * Asserts a hash instance has not been destroyed or finished.
+ * @param instance - hash instance to validate
+ * @param checkFinished - whether to reject finalized instances
+ * @throws If `checkFinished` is not a boolean. {@link TypeError}
+ * @throws If the hash instance has already been destroyed or finalized. {@link Error}
+ * @example
+ * Validate that a hash instance is still usable.
+ * ```ts
+ * import { aexists } from '@noble/hashes/utils.js';
+ * import { sha256 } from '@noble/hashes/sha2.js';
+ * const hash = sha256.create();
+ * aexists(hash);
+ * ```
+ */
+function aexists(instance, checkFinished = true) {
+    // Runs on every update()/digestInto(); the flags are library-owned booleans, so only their
+    // truthiness is checked - re-validating their type per call was pure hot-path overhead.
+    // `checkFinished` is caller-provided, so it must still be a real boolean.
+    if (checkFinished !== true && checkFinished !== false)
+        throw new TypeError('"checkFinished" expected boolean, got type=' + typeof checkFinished);
+    if (instance.destroyed)
+        throw new Error('hash was destroyed');
+    if (checkFinished && instance.finished)
+        throw new Error('digest() was already called');
+}
+/**
+ * Asserts output is a sufficiently-sized byte array.
+ * @param out - destination buffer
+ * @param instance - hash instance providing output length
+ * Oversized buffers are allowed; downstream code only promises to fill the first `outputLen` bytes.
+ * @throws On wrong argument types. {@link TypeError}
+ * @throws On wrong argument ranges or values. {@link RangeError}
+ * @example
+ * Validate a caller-provided digest buffer.
+ * ```ts
+ * import { aoutput } from '@noble/hashes/utils.js';
+ * import { sha256 } from '@noble/hashes/sha2.js';
+ * const hash = sha256.create();
+ * aoutput(new Uint8Array(hash.outputLen), hash);
+ * ```
+ */
+function aoutput(out, instance) {
+    abytes(out, undefined, 'output');
+    // `outputLen` is a library-owned readonly number; the negated comparison keeps failing fast
+    // when it is missing/NaN (comparisons with undefined/NaN are false) without an anumber() call.
+    const min = instance.outputLen;
+    if (!(out.length >= min)) {
+        throw new RangeError('"output" expected length >= ' + min);
+    }
+}
+/**
+ * Zeroizes typed arrays in place. Warning: JS provides no guarantees.
+ * @param arrays - arrays to overwrite with zeros
+ * @example
+ * Zeroize sensitive buffers in place.
+ * ```ts
+ * clean(new Uint8Array([1, 2, 3]));
+ * ```
+ */
+function clean(...arrays) {
+    for (let i = 0; i < arrays.length; i++) {
+        arrays[i].fill(0);
+    }
+}
+/**
+ * Creates a DataView for byte-level manipulation.
+ * @param arr - source typed array
+ * @returns DataView over the same buffer region.
+ * @example
+ * Create a DataView over an existing buffer.
+ * ```ts
+ * createView(new Uint8Array(4));
+ * ```
+ */
+function createView(arr) {
+    return new DataView(arr.buffer, arr.byteOffset, arr.byteLength);
+}
+// Built-in hex conversion https://caniuse.com/mdn-javascript_builtins_uint8array_fromhex
+const hasHexBuiltin = /* @__PURE__ */ (() => 
+// @ts-ignore
+typeof Uint8Array.from([]).toHex === 'function' && typeof Uint8Array.fromHex === 'function')();
+// Array where index 0xf0 (240) is mapped to string 'f0'
+const hexes = /* @__PURE__ */ Array.from({ length: 256 }, (_, i) => i.toString(16).padStart(2, '0'));
+/**
+ * Convert byte array to hex string.
+ * Uses the built-in function when available and assumes it matches the tested
+ * fallback semantics.
+ * @param bytes - bytes to encode
+ * @returns Lowercase hexadecimal string.
+ * @throws On wrong argument types. {@link TypeError}
+ * @example
+ * Convert bytes to lowercase hexadecimal.
+ * ```ts
+ * bytesToHex(Uint8Array.from([0xca, 0xfe, 0x01, 0x23])); // 'cafe0123'
+ * ```
+ */
+function bytesToHex(bytes) {
+    abytes(bytes);
+    // @ts-ignore
+    if (hasHexBuiltin)
+        return bytes.toHex();
+    // `hex += hexes[byte]` per byte would keep millions of tiny string pieces alive for large
+    // inputs. Joining 4096 bytes at a time adds one flat string per batch instead.
+    // for-of (not an index loop) throws TypeError on detached buffers instead of returning ''.
+    const batch = [];
+    let hex = '';
+    for (const byte of bytes) {
+        batch.push(hexes[byte]);
+        if (batch.length === 4096) {
+            hex += batch.join('');
+            batch.length = 0;
+        }
+    }
+    return hex + batch.join('');
+}
+/**
+ * Converts string to bytes using UTF8 encoding.
+ * Built-in doesn't validate input to be string: we do the check.
+ * Non-ASCII details are delegated to the platform `TextEncoder`.
+ * @param str - string to encode
+ * @returns UTF-8 encoded bytes.
+ * @throws On wrong argument types. {@link TypeError}
+ * @example
+ * Encode a string as UTF-8 bytes.
+ * ```ts
+ * utf8ToBytes('abc'); // Uint8Array.from([97, 98, 99])
+ * ```
+ */
+function utf8ToBytes(str) {
+    if (typeof str !== 'string')
+        throw new TypeError('string expected');
+    const encoded = new TextEncoder().encode(str);
+    try {
+        // Copy into the current realm for Firefox extension contexts. Callers that own the returned
+        // buffer can then wipe it independently of TextEncoder's temporary result.
+        return new Uint8Array(encoded); // https://bugzil.la/1681809
+    }
+    finally {
+        clean(encoded);
+    }
+}
+/**
+ * Wraps a stateful hash with a bounded direct path for ordinary byte arrays.
+ * Algorithm-specific padding, scratch leasing, reentry, and cleanup remain inside `direct`.
+ * @param stateful - Existing createHasher-compatible fallback.
+ * @param maxLen - Largest input length accepted by the direct path, inclusive.
+ * @param direct - Closed short-input implementation.
+ * @param onlyDefaultOpts - Whether any supplied options object must use the stateful path.
+ * @returns Frozen callable hash with the stateful wrapper's public metadata.
+ * @example
+ * Wrap a one-block implementation whose padding accepts at most 55 input bytes.
+ * ```ts
+ * const hash = _wrapShortHash(stateful, 55, direct);
+ * ```
+ */
+function _wrapShortHash(stateful, maxLen, direct, onlyDefaultOpts = false) {
+    const U8_PROTOTYPE = Uint8Array.prototype;
+    const GET_PROTOTYPE = Object.getPrototypeOf;
+    const IS_VIEW = ArrayBuffer.isView;
+    const HAS_OWN = Object.prototype.hasOwnProperty;
+    const GET_TAG = Object.getOwnPropertyDescriptor(GET_PROTOTYPE(U8_PROTOTYPE), Symbol.toStringTag).get;
+    const oneShot = (msg, opts) => 
+    // These intrinsic checks cannot invoke input-controlled code: Proxies fail isView before
+    // getPrototypeOf, while subclasses, Buffer, cross-realm views, and forged metadata stay on the
+    // stateful path. Passing all checks guarantees a plain Uint8Array, so abytes(msg) is skipped.
+    (onlyDefaultOpts && opts !== undefined) ||
+        !IS_VIEW(msg) ||
+        GET_PROTOTYPE(msg) !== U8_PROTOTYPE ||
+        GET_TAG.call(msg) !== 'Uint8Array' ||
+        HAS_OWN.call(msg, 'length') ||
+        HAS_OWN.call(msg, 'buffer') ||
+        HAS_OWN.call(msg, 'byteOffset') ||
+        HAS_OWN.call(msg, 'byteLength') ||
+        msg.length > maxLen
+        ? stateful(msg, opts)
+        : direct(msg, msg.length);
+    return Object.freeze(Object.assign(oneShot, stateful));
+}
+function _initHasher(hashC, hashCons, info) {
+    const tmp = hashCons(undefined);
+    hashC.outputLen = tmp.outputLen;
+    hashC.blockLen = tmp.blockLen;
+    hashC.canXOF = tmp.canXOF;
+    hashC.create = (opts) => hashCons(opts);
+    if (info)
+        Object.assign(hashC, info);
+    return Object.freeze(hashC);
+}
+/**
+ * Internal factory for library-owned fixed-output hashes with static metadata and `outputLen`.
+ * Avoids pulling `checkOpts` and `_checkOutputLength` into tree-shaken bundles.
+ * @param hashCons - hash constructor or factory
+ * @param info - library-owned metadata such as DER OID
+ * @returns Frozen callable hash wrapper with `.create()`.
+ * @example
+ * ```ts
+ * import { _createHasher } from '@noble/hashes/utils.js';
+ * import { sha256 } from '@noble/hashes/sha2.js';
+ * const wrapped = _createHasher(sha256.create);
+ * wrapped(new Uint8Array([1]));
+ * ```
+ * @internal
+ */
+function _createHasher(hashCons, info) {
+    const hashC = (msg, opts) => {
+        const h = hashCons(opts);
+        try {
+            return h.update(msg).digest();
+        }
+        catch (error) {
+            h.destroy();
+            throw error;
+        }
+    };
+    return _initHasher(hashC, hashCons, info);
+}
+/**
+ * Creates OID metadata for NIST hashes with prefix `06 09 60 86 48 01 65 03 04 02`.
+ * @param suffix - final OID byte for the selected hash.
+ *   The helper accepts any byte even though only the documented NIST hash
+ *   suffixes are meaningful downstream.
+ * @returns Object containing the DER-encoded OID.
+ * @example
+ * Build OID metadata for a NIST hash.
+ * ```ts
+ * oidNist(0x01);
+ * ```
+ */
+const oidNist = (suffix) => ({
+    // Current NIST hashAlgs suffixes used here fit in one DER subidentifier octet.
+    // Larger suffix values would need base-128 OID encoding and a different length byte.
+    oid: Uint8Array.from([0x06, 0x09, 0x60, 0x86, 0x48, 0x01, 0x65, 0x03, 0x04, 0x02, suffix]),
+});
+
+/**
+ * Internal Merkle-Damgard hash utils.
+ * @module
+ */
+/**
+ * Merkle-Damgard hash construction base class.
+ * Could be used to create MD5, RIPEMD, SHA1, SHA2.
+ * Accepts only byte-aligned `Uint8Array` input, even when the underlying spec describes bit
+ * strings with partial-byte tails.
+ * @param blockLen - internal block size in bytes
+ * @param outputLen - digest size in bytes
+ * @param padOffset - trailing length field size in bytes
+ * @param isLE - whether length and state words are encoded in little-endian
+ * @example
+ * Use a concrete subclass to get the shared Merkle-Damgard update/digest flow.
+ * ```ts
+ * import { _SHA1 } from '@noble/hashes/legacy.js';
+ * const hash = new _SHA1();
+ * hash.update(new Uint8Array([97, 98, 99]));
+ * hash.digest();
+ * ```
+ */
+class HashMD {
+    blockLen;
+    outputLen;
+    canXOF = false;
+    padOffset;
+    isLE;
+    // For partial updates less than block size
+    buffer;
+    view;
+    finished = false;
+    length = 0;
+    pos = 0;
+    destroyed = false;
+    constructor(blockLen, outputLen, padOffset, isLE) {
+        anumber(blockLen, 'blockLen');
+        anumber(outputLen, 'outputLen');
+        anumber(padOffset, 'padOffset');
+        abool(isLE, 'isLE');
+        this.blockLen = blockLen;
+        this.outputLen = outputLen;
+        this.padOffset = padOffset;
+        this.isLE = isLE;
+        this.buffer = new Uint8Array(blockLen);
+        this.view = createView(this.buffer);
+    }
+    update(data) {
+        aexists(this);
+        abytes(data);
+        const { view, buffer, blockLen } = this;
+        const len = data.length;
+        let processed = false;
+        for (let pos = 0; pos < len;) {
+            const take = Math.min(blockLen - this.pos, len - pos);
+            // Fast path only when there is no buffered partial block: `take === blockLen` implies
+            // `this.pos === 0`, so we can process full blocks directly from the input view.
+            if (take === blockLen) {
+                // A lone full block (e.g. HMAC's key pad) is cheaper to copy through the internal buffer
+                // than to wrap in a fresh DataView. Wipe the copy: it may be key material. The byteLength
+                // check keeps the DataView RangeError for inputs whose `length` overstates their bytes.
+                if (len - pos < 2 * blockLen && data.byteLength - pos >= blockLen) {
+                    buffer.set(len === blockLen ? data : data.subarray(pos, pos + blockLen));
+                    this.process(view, 0);
+                    buffer.fill(0);
+                    pos += blockLen;
+                    processed = true;
+                    continue;
+                }
+                const dataView = createView(data);
+                for (; blockLen <= len - pos; pos += blockLen)
+                    this.process(dataView, pos);
+                processed = true;
+                continue;
+            }
+            // When the whole input is buffered in one go (common for short messages), passing `data`
+            // directly avoids allocating a subarray view.
+            buffer.set(pos === 0 && take === len ? data : data.subarray(pos, pos + take), this.pos);
+            this.pos += take;
+            pos += take;
+            if (this.pos === blockLen) {
+                this.process(view, 0);
+                this.pos = 0;
+                processed = true;
+            }
+        }
+        this.length += data.length;
+        // Shared schedule buffers only pick up input-derived words inside process(); if everything
+        // was buffered without processing, there is nothing to zero.
+        if (processed)
+            this.roundClean();
+        return this;
+    }
+    digestInto(out) {
+        aexists(this);
+        aoutput(out, this);
+        this.finished = true;
+        // Padding
+        // We can avoid allocation of buffer for padding completely if it
+        // was previously not allocated here. But it won't change performance.
+        const { buffer, view, blockLen, isLE } = this;
+        let { pos } = this;
+        // append the bit '1' to the message, then zero-pad the rest of the block
+        buffer[pos++] = 0b10000000;
+        buffer.fill(0, pos);
+        // we have less than padOffset left in buffer, so we cannot put length in
+        // current block, need process it and pad again
+        if (this.padOffset > blockLen - pos) {
+            this.process(view, 0);
+            buffer.fill(0);
+        }
+        // `padOffset` reserves the whole length field. For SHA-384/512 the high 64 bits stay zero from
+        // the padding fill above, and JS will overflow before user input can make that half non-zero.
+        // So we only need to write the low 64 bits here (`length * 8` only scales the exponent of an
+        // integer below 2**53, so the split inside the helper stays exact).
+        setU64FromNum(view, blockLen - 8, this.length * 8, isLE);
+        this.process(view, 0);
+        // The final block above is processed outside update(), so the shared message-schedule
+        // buffers (e.g. SHA256_W) would otherwise retain input-derived words after digest().
+        this.roundClean();
+        const len = this.outputLen;
+        // NOTE: we do division by 4 later, which must be fused in single op with modulo by JIT
+        const outLen = len / 4;
+        const state = this.get();
+        // Subclass-misconfiguration invariant: outputLen must be 32-bit aligned and fit the state.
+        if (len % 4 || outLen > state.length)
+            throw new Error('invalid outputLen');
+        // Plain byte stores: a DataView over `out` would be a fresh allocation on every digest.
+        for (let i = 0, p = 0; i < outLen; i++, p += 4) {
+            const w = state[i];
+            if (isLE) {
+                out[p] = w;
+                out[p + 1] = w >>> 8;
+                out[p + 2] = w >>> 16;
+                out[p + 3] = w >>> 24;
+            }
+            else {
+                out[p] = w >>> 24;
+                out[p + 1] = w >>> 16;
+                out[p + 2] = w >>> 8;
+                out[p + 3] = w;
+            }
+        }
+    }
+    digest() {
+        const { buffer, outputLen } = this;
+        this.digestInto(buffer);
+        // Copy before destroy(): subclasses wipe `buffer` during cleanup, but `digest()` must return
+        // fresh bytes to the caller.
+        const res = buffer.slice(0, outputLen);
+        this.destroy();
+        return res;
+    }
+    _cloneIntoMeta(to) {
+        const { buffer, length, finished, destroyed, pos } = this;
+        to.destroyed = destroyed;
+        to.finished = finished;
+        to.length = length;
+        to.pos = pos;
+        // Only partial-block bytes need copying: when `length % blockLen === 0`, `pos === 0` and
+        // later `update()` / `digestInto()` overwrite `to.buffer` from the start before reading it.
+        if (pos)
+            to.buffer.set(buffer); // Avoid a hot modulo guard.
+        return to;
+    }
+    clone() {
+        return this._cloneInto();
+    }
+}
+/**
+ * Initial SHA-2 state: fractional parts of square roots of first 16 primes 2..53.
+ * Check out `test/misc/sha2-gen-iv.js` for recomputation guide.
+ */
+/**
+ * Derives the first 32 fractional bits of `fn(p)` for the first `out.length` primes `p`, verified
+ * against a 32-bit rolling checksum (`31 * h + w`) so a broken root implementation fails fast.
+ * @param out - destination typed array to fill
+ * @param fn - root function (`Math.sqrt` or `Math.cbrt`)
+ * @param check - expected 32-bit signed polynomial checksum over the derived words
+ * @returns The filled `out` array.
+ * @throws If the derived words fail the integrity checksum. {@link Error}
+ * @example
+ * ```ts
+ * import { _primeRoots } from '@noble/hashes/_md.js';
+ * const iv = _primeRoots(new Uint32Array(8), Math.sqrt, -1516613119);
+ * ```
+ * @internal
+ */
+function _primeRoots(out, fn, check) {
+    let h = 0;
+    for (let p = 2, i = 0; i < out.length; p++) {
+        let d = 2;
+        while (p % d)
+            d++;
+        if (d === p) {
+            const w = ((fn(p) % 1) * 2 ** 32) | 0;
+            out[i++] = w;
+            h = ((h << 5) - h + w) | 0;
+        }
+    }
+    if (h !== check)
+        throw new Error('invalid SHA2 constants');
+    return out;
+}
+/** Initial SHA256 state from RFC 6234 §6.1: the first 32 bits of the fractional parts of the
+ * square roots of the first eight prime numbers. Exported as a shared table; callers must treat
+ * it as read-only because constructors copy words from it by index. */
+const SHA256_IV = /* @__PURE__ */ _primeRoots(
+/* @__PURE__ */ new Uint32Array(8), Math.sqrt, -1516613119);
+
+/**
+ * SHA2 hash function. A.k.a. sha256, sha384, sha512, sha512_224, sha512_256.
+ * SHA256 is the fastest hash implementable in JS, even faster than Blake3.
+ * Check out {@link https://www.rfc-editor.org/rfc/rfc4634 | RFC 4634} and
+ * {@link https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.180-4.pdf | FIPS 180-4}.
+ * @module
+ */
+/**
+ * SHA-224 / SHA-256 round constants from RFC 6234 §5.1: the first 32 bits
+ * of the cube roots of the first 64 primes (2..311).
+ * Derived at import time with a 32-bit integrity checksum (~6,483-ULP margin to nearest boundary).
+ */
+const SHA256_K = /* @__PURE__ */ _primeRoots(
+/* @__PURE__ */ new Int32Array(64), Math.cbrt, -366505483);
+/**
+ * Reusable 16-word rolling SHA-224 / SHA-256 message schedule (off-heap Int32Array avoids
+ * V8 on-heap pointer arithmetic and JSC bit-31 deopts). Shared with the short one-shot path.
+ */
+const SHA256_W = /* @__PURE__ */ new Int32Array(/* @__PURE__ */ new ArrayBuffer(64));
+// Reuse the rolling schedule and chaining state for short one-shot calls. Reentrant calls get
+// private scratch; both are wiped after every call, including exceptional exits.
+let sha256OneShotBusy = false;
+function setBig32(out, pos, word) {
+    out[pos] = word >>> 24;
+    out[pos + 1] = word >>> 16;
+    out[pos + 2] = word >>> 8;
+    out[pos + 3] = word;
+}
+/** Reusable SHA-224 / SHA-256 chaining state for short one-shot calls. */
+const SHA256_S = /* @__PURE__ */ new Int32Array(8);
+// Shared two-round ring compressor used by both SHA2_32B.process() and the short one-shot path.
+// S is the chaining value (updated in place); W is the loaded block and is clobbered. S and W are
+// Int32Arrays: JSC deoptimizes Uint32Array loads with bit 31 set.
+// This stays outside the lease's try/finally: wrapping the hot loop in a finally region prevents
+// V8 from optimizing it.
+// BEGIN generated SHA-256 compression
+// Generated by test/misc/unrolled-sha2.js from FIPS 180-4. Do not edit by hand.
+// prettier-ignore
+function sha256Compress(S, W) {
+    let A = S[0], B = S[1], C = S[2], D = S[3], E = S[4], F = S[5], G = S[6], H = S[7];
+    let T1 = 0, T2 = 0;
+    for (let i = 0; i < 64; i += 2) {
+        const j = i & 15;
+        let w0 = W[j];
+        if (i >= 16) {
+            const W15 = W[(j + 1) & 15], W2 = W[(j + 14) & 15];
+            w0 = (((w0 + (((W15 >>> 7) | (W15 << 25)) ^ ((W15 >>> 18) | (W15 << 14)) ^ (W15 >>> 3))) | 0) + ((W[(j + 9) & 15] + (((W2 >>> 17) | (W2 << 15)) ^ ((W2 >>> 19) | (W2 << 13)) ^ (W2 >>> 10))) | 0)) | 0;
+            W[j] = w0;
+        }
+        T1 = (((((H + SHA256_K[i]) | 0) + w0) | 0) + (G ^ (E & (F ^ G)))) | 0;
+        T1 = (T1 + (((E >>> 6) | (E << 26)) ^ ((E >>> 11) | (E << 21)) ^ ((E >>> 25) | (E << 7)))) | 0;
+        T2 = ((((A >>> 2) | (A << 30)) ^ ((A >>> 13) | (A << 19)) ^ ((A >>> 22) | (A << 10))) + ((A & B) ^ (C & (A ^ B)))) | 0;
+        H = G;
+        G = F;
+        F = E;
+        E = (D + T1) | 0;
+        D = C;
+        C = B;
+        B = A;
+        A = (T1 + T2) | 0;
+        const j1 = (i + 1) & 15;
+        let w1 = W[j1];
+        if (i >= 16) {
+            const W15 = W[(j1 + 1) & 15], W2 = W[(j1 + 14) & 15];
+            w1 = (((w1 + (((W15 >>> 7) | (W15 << 25)) ^ ((W15 >>> 18) | (W15 << 14)) ^ (W15 >>> 3))) | 0) + ((W[(j1 + 9) & 15] + (((W2 >>> 17) | (W2 << 15)) ^ ((W2 >>> 19) | (W2 << 13)) ^ (W2 >>> 10))) | 0)) | 0;
+            W[j1] = w1;
+        }
+        T1 = (((((H + SHA256_K[i + 1]) | 0) + w1) | 0) + (G ^ (E & (F ^ G)))) | 0;
+        T1 = (T1 + (((E >>> 6) | (E << 26)) ^ ((E >>> 11) | (E << 21)) ^ ((E >>> 25) | (E << 7)))) | 0;
+        T2 = ((((A >>> 2) | (A << 30)) ^ ((A >>> 13) | (A << 19)) ^ ((A >>> 22) | (A << 10))) + ((A & B) ^ (C & (A ^ B)))) | 0;
+        H = G;
+        G = F;
+        F = E;
+        E = (D + T1) | 0;
+        D = C;
+        C = B;
+        B = A;
+        A = (T1 + T2) | 0;
+    }
+    S[0] = (A + S[0]) | 0;
+    S[1] = (B + S[1]) | 0;
+    S[2] = (C + S[2]) | 0;
+    S[3] = (D + S[3]) | 0;
+    S[4] = (E + S[4]) | 0;
+    S[5] = (F + S[5]) | 0;
+    S[6] = (G + S[6]) | 0;
+    S[7] = (H + S[7]) | 0;
+}
+// END generated SHA-256 compression
+// Messages of 0..55 bytes pad to one block and 56..119 bytes to exactly two. Both geometries go
+// through one loop and one compressor: separately spelled-out one- and two-block cores would
+// each carry another textual copy of the round function into every sha256 bundle.
+// The caller owns and wipes W and S.
+function sha256OneShotCore(input, len, IV, outputLen, W, S) {
+    // The exported IV tables are mutable for backwards compatibility; read them on every call.
+    // Native conversion avoids JSC int32-overflow OSR exits on bit-31 IV words.
+    S.set(IV);
+    for (let start = 0;; start += 64) {
+        // Message bytes inside this block: 0 when the second block holds only padding.
+        const blockLen = Math.min(64, Math.max(0, len - start));
+        let pos = 0;
+        for (; pos + 4 <= blockLen; pos += 4) {
+            const offset = start + pos;
+            W[pos >>> 2] =
+                (input[offset] << 24) |
+                    (input[offset + 1] << 16) |
+                    (input[offset + 2] << 8) |
+                    input[offset + 3];
+        }
+        // Initialize every remaining padding word, even if a stateful call used W earlier.
+        for (let i = pos >>> 2; i < 16; i++)
+            W[i] = 0;
+        let word = 0;
+        let shift = 24;
+        for (; pos < blockLen; pos++, shift -= 8)
+            word |= input[start + pos] << shift;
+        // The 0x80 terminator follows the last message byte: it lands in the block where the message
+        // ends, which is the second one only if the message fills the first block completely.
+        if (len >= start && blockLen < 64)
+            W[pos >>> 2] = word | (0x80 << shift);
+        // The 64-bit length needs 8 bytes after the terminator; len <= 119 keeps the high word zero.
+        const last = len - start < 56;
+        if (last)
+            W[15] = len * 8;
+        sha256Compress(S, W);
+        if (last)
+            break;
+    }
+    const out = new Uint8Array(outputLen);
+    for (let pos = 0; pos < outputLen; pos += 4)
+        setBig32(out, pos, S[pos >>> 2]);
+    return out;
+}
+function sha256HashOneShot(input, len, IV, outputLen) {
+    const shared = !sha256OneShotBusy;
+    const W = shared ? SHA256_W : new Int32Array(16);
+    const S = shared ? SHA256_S : new Int32Array(8);
+    if (shared)
+        sha256OneShotBusy = true;
+    try {
+        return sha256OneShotCore(input, len, IV, outputLen, W, S);
+    }
+    finally {
+        for (let i = 0; i < 16; i++)
+            W[i] = 0;
+        for (let i = 0; i < 8; i++)
+            S[i] = 0;
+        if (shared)
+            sha256OneShotBusy = false;
+    }
+}
+function sha256Wrap(stateful, IV) {
+    const outputLen = stateful.outputLen;
+    return _wrapShortHash(stateful, 119, (input, len) => sha256HashOneShot(input, len, IV, outputLen));
+}
+/** Internal SHA-224 / SHA-256 compression engine from RFC 6234 §6.2. */
+class SHA2_32B extends HashMD {
+    // Chaining value in one Int32Array(8), updated in place by the shared sha256Compress().
+    S;
+    constructor(outputLen, IV) {
+        super(64, outputLen, 8, false);
+        const S = new Int32Array(8);
+        S.set(IV);
+        this.S = S;
+    }
+    get() {
+        // Live view, not a copy: `digestInto()` only reads `outputLen / 4` words from it, and a copy
+        // would leave an unwipeable duplicate of the state behind.
+        return this.S;
+    }
+    _cloneInto(to) {
+        (to ||= new this.constructor()).S.set(this.S);
+        return this._cloneIntoMeta(to);
+    }
+    process(view, offset) {
+        for (let i = 0; i < 16; i++, offset += 4)
+            SHA256_W[i] = view.getInt32(offset, false);
+        sha256Compress(this.S, SHA256_W);
+    }
+    roundClean() {
+        for (let i = 0; i < 16; i++)
+            SHA256_W[i] = 0;
+    }
+    destroy() {
+        // HashMD callers route post-destroy usability through `destroyed`; zeroizing alone still leaves
+        // update()/digest() callable on reused instances.
+        this.destroyed = true;
+        this.buffer.fill(0);
+        for (let i = 0; i < 8; i++)
+            this.S[i] = 0;
+    }
+}
+/** Internal SHA-256 hash class grounded in RFC 6234 §6.2. */
+class _SHA256 extends SHA2_32B {
+    constructor() {
+        super(32, SHA256_IV);
+    }
+}
+/**
+ * SHA2-256 hash function from RFC 4634. In JS it's the fastest: even faster than Blake3. Some info:
+ *
+ * - Trying 2^128 hashes would get 50% chance of collision, using birthday attack.
+ * - BTC network is doing 2^70 hashes/sec (2^95 hashes/year) as per 2025.
+ * - Each sha256 hash is executing 2^18 bit operations.
+ * - Good 2024 ASICs can do 200Th/sec with 3500 watts of power, corresponding to 2^36 hashes/joule.
+ * @param msg - message bytes to hash
+ * @param opts - Reserved hash options.
+ * @returns Digest bytes.
+ * @example
+ * Hash a message with SHA2-256.
+ * ```ts
+ * sha256(new Uint8Array([97, 98, 99]));
+ * ```
+ */
+const sha256 = /* @__PURE__ */ sha256Wrap(
+/* @__PURE__ */ _createHasher(() => new _SHA256(), /* @__PURE__ */ oidNist(0x01)), SHA256_IV);
+
+const CHAT_TARGET_FORMAT = 'chat-targets-v1';
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const clone = value => structuredClone(value);
+
+// Structural edits need a whole-chat conflict guard, not a whole-chat backup.
+// Stream one message at a time into SHA-256; works on HTTP origins without SubtleCrypto.
+function remainderHash(messages, targets) {
+    const omitted = new Set(targets.map(target => target.index));
+    const hash = sha256.create();
+    for (let i = 0; i < messages.length; i++) {
+        if (omitted.has(i)) continue;
+        const bytes = utf8ToBytes(JSON.stringify(messages[i]));
+        hash.update(utf8ToBytes(bytes.length + ':'));
+        hash.update(bytes);
+    }
+    return bytesToHex(hash.digest());
+}
+
+function side(messages, refs, name, structural) {
+    const targets = refs.flatMap((message, slot) => {
+        const index = messages.indexOf(message);
+        if (index < 0) {
+            if (!structural) throw new Error('수정 대상 메시지가 이동하거나 교체되어 결과를 확인할 수 없습니다. 변경 기록을 확인하세요.');
+            return [];
+        }
+        return [{ slot, index, message: clone(message) }];
+    });
+    return { name, targets, ...(structural ? { total: messages.length, remainderHash: remainderHash(messages, targets) } : {}) };
+}
+
+function beginChatTargetSnapshot(messages, indices, name, structural = false) {
+    if (!Array.isArray(messages) || indices.some(i => !Number.isInteger(i) || i < 0 || i >= messages.length)) throw new Error('수정 대상 메시지 번호가 올바르지 않습니다.');
+    const refs = [...new Set(indices)].map(i => messages[i]);
+    const data = { format: CHAT_TARGET_FORMAT, mode: structural ? 'splice' : 'edit', before: side(messages, refs, name, structural), after: null };
+    return { data, refs };
+}
+
+function finishChatTargetSnapshot(snapshot, messages, name) {
+    const { data, refs } = snapshot;
+    const after = side(messages, refs, name, data.mode === 'splice');
+    // Do not attribute unrelated concurrent edits to this operation or make them undoable.
+    if (name !== data.before.name || (data.mode === 'splice' && after.remainderHash !== data.before.remainderHash)) {
+        throw new Error('저장하는 동안 다른 채팅 내용도 바뀌어 결과를 확정하지 못했습니다. 변경 기록을 확인하세요.');
+    }
+    return { ...data, after };
+}
+
+function validSide(value, structural) {
+    if (!value || !Object.hasOwn(value, 'name') || !Array.isArray(value.targets)) return false;
+    const slots = new Set(), indices = new Set();
+    for (const t of value.targets) {
+        if (!t || !Number.isInteger(t.slot) || t.slot < 0 || slots.has(t.slot) || !Number.isInteger(t.index) || t.index < 0 || indices.has(t.index) || !t.message || typeof t.message !== 'object' || Array.isArray(t.message)) return false;
+        slots.add(t.slot); indices.add(t.index);
+    }
+    return !structural || (Number.isInteger(value.total) && value.total >= 0 && value.targets.every(t => t.index < value.total) && /^[a-f0-9]{64}$/.test(value.remainderHash));
+}
+
+function isValidChatTargetSnapshot(data) {
+    if (data?.format !== CHAT_TARGET_FORMAT || !['edit', 'splice'].includes(data.mode) || !validSide(data.before, data.mode === 'splice')) return false;
+    if (data.after == null) return true;
+    if (!validSide(data.after, data.mode === 'splice')) return false;
+    if (data.before.name !== data.after.name) return false;
+    if (data.mode === 'splice') return data.before.remainderHash === data.after.remainderHash && data.before.total - data.before.targets.length === data.after.total - data.after.targets.length;
+    return data.before.targets.length === data.after.targets.length && data.before.targets.every(t => data.after.targets.some(a => a.slot === t.slot));
+}
+
+function locateTargets(targets, messages) {
+    const wanted = new Map();
+    const positions = new Map(targets.map(t => [t.slot, []]));
+    for (const target of targets) {
+        const text = JSON.stringify(target.message);
+        if (!wanted.has(text)) wanted.set(text, []);
+        wanted.get(text).push(target.slot);
+    }
+    messages.forEach((message, index) => {
+        for (const slot of wanted.get(JSON.stringify(message)) || []) positions.get(slot).push(index);
+    });
+    if ([...positions.values()].some(indices => indices.length !== 1)) return null;
+    const indices = [...positions.values()].map(list => list[0]);
+    if (new Set(indices).size !== indices.length) return null;
+    return new Map([...positions].map(([slot, indices]) => [slot, indices[0]]));
+}
+
+function chatTargetSideMatches(data, value, messages, name) {
+    if (!isValidChatTargetSnapshot(data) || !value || !Array.isArray(messages) || value.name !== name) return false;
+    if (data.mode === 'edit') return locateTargets(value.targets, messages) !== null;
+    return messages.length === value.total && value.targets.every(t => same(messages[t.index], t.message)) && remainderHash(messages, value.targets) === value.remainderHash;
+}
+
+function inspectChatTargetSnapshot(data, messages, name) {
+    if (!isValidChatTargetSnapshot(data)) return 'unavailable';
+    return chatTargetSideMatches(data, data.after, messages, name) ? 'after'
+        : chatTargetSideMatches(data, data.before, messages, name) ? 'before' : 'conflict';
+}
+
+// Returns a plan without touching live messages. Untargeted objects retain their identity.
+function planChatTargetUndo(data, messages, name) {
+    if (!data?.after || inspectChatTargetSnapshot(data, messages, name) !== 'after') throw new Error('채팅 대상이 바뀌었습니다. 이후 변경을 보호하기 위해 되돌리기를 막았습니다.');
+    let result;
+    const replacements = [];
+    if (data.mode === 'edit') {
+        result = [...messages];
+        const positions = locateTargets(data.after.targets, messages);
+        for (const target of data.before.targets) {
+            const index = positions.get(target.slot), replacement = clone(target.message);
+            replacements.push({ index, previous: messages[index], replacement, expected: JSON.stringify(replacement) });
+            result[index] = replacement;
+        }
+    } else {
+        const removed = new Set(data.after.targets.map(t => t.index));
+        result = messages.filter((_, index) => !removed.has(index));
+        for (const target of [...data.before.targets].sort((a, b) => a.index - b.index)) result.splice(target.index, 0, clone(target.message));
+    }
+    if (!chatTargetSideMatches(data, data.before, result, data.before.name)) throw new Error('이 기록의 복구 위치를 안전하게 확인할 수 없습니다.');
+    return { messages: result, name: data.before.name, replacements };
+}
+
+function rollbackChatTargetUndo(plan, previous, messages, data, name) {
+    if (data.mode === 'edit') {
+        for (const change of plan.replacements) {
+            const index = messages.indexOf(change.replacement);
+            if (index >= 0 && JSON.stringify(messages[index]) === change.expected) messages[index] = change.previous;
+        }
+    } else if (messages.length === plan.messages.length && messages.every((message, i) => message === plan.messages[i]) && chatTargetSideMatches(data, data.before, messages, name)) {
+        messages.splice(0, messages.length, ...previous);
+    }
+}
+
 /** Absolute indices of the last `depth` messages (never negative, never past the start). */
 function _lastIndices(total, depth) {
     if (!(depth > 0)) return [];
@@ -19037,6 +19941,49 @@ async function logChatEditHistory$1(changes, statusStr, afterMsgId = null) {
     } catch(_) {}
 }
 
+// Match the existing apply branches, selecting only messages whose text will change.
+function projectedChatContent(change, content) {
+    if (change.action === 'overwrite') return change.content || '';
+    if (change.action === 'append') return content + (change.content || '');
+    if (change.action === 'prepend') return (change.content || '') + content;
+    if (change.action === 'replace') {
+        for (const patch of change.patches || []) {
+            const result = applySearchReplaceToField(content, patch.search || patch.anchor || '', patch.replace || '');
+            if (!result.matched) return null;
+            content = result.result;
+        }
+    } else if (change.action === 'bulk_replace') {
+        for (const patch of change.replacements || []) {
+            if (patch.search || patch.anchor) content = applyBulkReplacement(content, patch.search || patch.anchor, patch.replace || '').result;
+        }
+    } else if (change.action === 'regex') {
+        const match = (change.regex || '').match(/^\/([\s\S]+)\/([a-z]*)$/i);
+        const expression = match ? new RegExp(match[1], match[2]) : new RegExp(change.regex, 'g');
+        content = content.replace(expression, change.replace || '');
+    }
+    return content;
+}
+
+function chatSnapshotIndices(change, messages) {
+    if (change.action === 'add') return [];
+    let indices;
+    if (Array.isArray(change.msg_indices) && change.msg_indices.length) indices = change.msg_indices;
+    else if (['bulk_replace', 'regex', 'hide', 'unhide'].includes(change.action)) {
+        let start = 0, end = messages.length - 1;
+        if (Array.isArray(change.msg_range)) [start, end] = change.msg_range;
+        else if (change.msg_index !== undefined) start = end = change.msg_index;
+        if (!Number.isInteger(start) || !Number.isInteger(end)) throw new Error('메시지 범위가 올바르지 않습니다.');
+        indices = [];
+        for (let i = Math.max(0, start); i <= Math.min(messages.length - 1, end); i++) indices.push(i);
+    } else indices = [change.msg_index];
+    indices = [...new Set(indices)].filter(i => Number.isInteger(i) && i >= 0 && i < messages.length);
+    if (['delete', 'hide', 'unhide'].includes(change.action)) return indices;
+    return indices.filter(i => {
+        const before = messages[i].mes || '', after = projectedChatContent(change, before);
+        return after !== null && before !== after;
+    });
+}
+
 async function applyChatChanges(changes, afterMsgId = null, { deferReport = false, journaled = false } = {}) {
     if (journaled && changes.some(change => change.action === 'rename_chat')) {
         const error = new Error('Chat rename proposals cannot preserve the session binding. Rename the chat in SillyTavern. No chat write was attempted.');
@@ -19051,15 +19998,23 @@ async function applyChatChanges(changes, afterMsgId = null, { deferReport = fals
 
     for (const change of changes) {
         let writeProgress = { attempted: false, persisted: 0 };
-        let undoData;
+        let undoData, snapshot;
         if (journaled) {
-            undoData = { identity: JSON.parse(getChatStorageIdentity()).slice(0, 3), before: readChatJournalValue(), after: null };
+            assertCurrent();
+            const validation = validateLiveBulkChatChange(change, msgs);
+            if (!validation.valid) throw new Error(validation.reason);
+            snapshot = beginChatTargetSnapshot(msgs, chatSnapshotIndices(change, msgs), ctx.chatMetadata?.name ?? null, ['add', 'delete'].includes(change.action));
+            undoData = { ...snapshot.data, identity: JSON.parse(getChatStorageIdentity()).slice(0, 3) };
+            snapshot.data = undoData;
             if (!await prepareChangeProposalEvent(getCurrentSession(), change.proposalId, {
                 undoData, reversible: true, reason: '', applyPending: true, operationOwner: change,
-            })) throw new Error('The local chat snapshot could not be saved.');
+            })) throw new Error('수정 대상의 복구 사본을 저장하지 못해 적용을 중단했습니다. 원문은 변경하지 않았습니다.');
         }
         try {
             assertCurrent();
+            if (snapshot && (!chatTargetSideMatches(undoData, undoData.before, msgs, ctx.chatMetadata?.name ?? null) || snapshot.refs.some((ref, slot) => msgs[undoData.before.targets[slot].index] !== ref))) {
+                throw new Error('복구 사본을 저장하는 동안 수정 대상이 바뀌었습니다. 새 수정안을 확인하세요.');
+            }
             const validation = validateLiveBulkChatChange(change, msgs);
             if (!validation.valid) throw new Error(validation.reason);
             if (change.action === 'rename_chat') {
@@ -19144,6 +20099,7 @@ async function applyChatChanges(changes, afterMsgId = null, { deferReport = fals
                 }
                 assertCurrent();
                 msgs.splice(insertIdx, 0, newMsg);
+                snapshot?.refs.push(newMsg);
                 assertCurrent();
                 writeProgress.attempted = true;
                 try { await _saveChatAfterDelete(ctx); }
@@ -19330,10 +20286,18 @@ async function applyChatChanges(changes, afterMsgId = null, { deferReport = fals
                 toastr.warning(`[ChatEdit] Outcome uncertain: ${writeProgress.persisted} earlier message(s) saved; the last save may also have reached storage.`, EXT_DISPLAY, { timeOut: 10000 });
             } else toastr.error(`[ChatEdit] Failed on change: ${e.message}`, EXT_DISPLAY, { timeOut: 10000 });
         } finally {
-            if (undoData && current()) {
-                undoData.after = readChatJournalValue();
+            if (undoData && current() && writeProgress.attempted) {
+                // A failed save may have rolled one target back; reject any third-party text.
+                if (!['add', 'delete', 'hide', 'unhide'].includes(change.action)) {
+                    for (const target of undoData.before.targets) {
+                        const message = snapshot.refs[target.slot];
+                        const intended = projectedChatContent(change, target.message.mes || '');
+                        if (message.mes !== target.message.mes && message.mes !== intended) throw new Error('수정 중 대상 문장이 다시 바뀌어 결과를 확정하지 못했습니다. 변경 기록을 확인하세요.');
+                    }
+                }
+                undoData = finishChatTargetSnapshot(snapshot, msgs, ctx.chatMetadata?.name ?? null);
                 if (!await prepareChangeProposalEvent(getCurrentSession(), change.proposalId, { undoData, reversible: JSON.stringify(undoData.before) !== JSON.stringify(undoData.after), reason: '', operationOwner: change })) {
-                    throw new Error('The local chat outcome could not be saved. Open Change Journal before retrying.');
+                    throw new Error('채팅 수정 결과의 기록을 저장하지 못했습니다. 다시 적용하기 전에 변경 기록과 원문을 확인하세요.');
                 }
             }
         }
@@ -19377,12 +20341,25 @@ function chatJournalMatches(data, value) {
 }
 
 function inspectChatProposal(data) {
+    if (data?.format) {
+        if (data.format !== CHAT_TARGET_FORMAT) return 'unavailable';
+        try {
+            if (JSON.stringify(data.identity) !== JSON.stringify(JSON.parse(getChatStorageIdentity()).slice(0, 3))) return 'conflict';
+            const ctx = SillyTavern.getContext();
+            return inspectChatTargetSnapshot(data, ctx.chat, ctx.chatMetadata?.name ?? null);
+        } catch { return 'unavailable'; }
+    }
     try { return chatJournalMatches(data, data.after) ? 'after' : chatJournalMatches(data, data.before) ? 'before' : 'conflict'; }
     catch { return 'unavailable'; }
 }
 
 function previewChatUndo(data) {
     if (inspectChatProposal(data) !== 'after') throw new Error("채팅 대상이 바뀌었습니다. 이후 변경을 보호하기 위해 되돌리기를 막았습니다.");
+    if (data.format === CHAT_TARGET_FORMAT) {
+        const ctx = SillyTavern.getContext();
+        const plan = planChatTargetUndo(data, ctx.chat, ctx.chatMetadata?.name ?? null);
+        return { messages: structuredClone(plan.messages), name: plan.name };
+    }
     const result = readChatJournalValue(), delta = chatJournalDelta(data);
     if (!delta) return structuredClone(data.before);
     for (const change of delta) {
@@ -19397,6 +20374,21 @@ async function undoChatProposal(data) {
     if (!data?.before || !data?.after || inspectChatProposal(data) !== 'after') return { status: 'conflict' };
     const current = captureChangeTargetGuard(), ctx = SillyTavern.getContext();
     const previous = [...ctx.chat];
+    if (data.format === CHAT_TARGET_FORMAT) {
+        const plan = planChatTargetUndo(data, ctx.chat, ctx.chatMetadata?.name ?? null);
+        if (data.mode === 'edit') for (const change of plan.replacements) ctx.chat[change.index] = change.replacement;
+        else ctx.chat.splice(0, ctx.chat.length, ...plan.messages);
+        try {
+            await _saveChatAfterDelete(ctx);
+            if (!current()) return { status: 'unconfirmed', reason: '되돌리는 동안 채팅이 바뀌었습니다.' };
+            const status = inspectChatProposal(data) === 'before' ? 'undone' : 'conflict';
+            _refreshSTChatDOM(ctx);
+            return { status };
+        } catch (error) {
+            if (current()) rollbackChatTargetUndo(plan, previous, ctx.chat, data, ctx.chatMetadata?.name ?? null);
+            return { status: 'unconfirmed', reason: error.message };
+        }
+    }
     const delta = chatJournalDelta(data);
     const replacements = delta?.map(change => ({ index: ctx.chat.findIndex(message => JSON.stringify(message) === JSON.stringify(change.after)), before: structuredClone(change.before) }));
     if (replacements) for (const change of replacements) ctx.chat[change.index] = change.before;

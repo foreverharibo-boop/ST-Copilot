@@ -28,6 +28,7 @@ await page.evaluate(async()=>{
  app.restoreWindowState(document.getElementById('scp-window'),document.getElementById('scp-dock-icon'));app.setGhostMode(true);
 });
 await (await import('./storage.browser.mjs')).runStorageScenarios(page);
+await (await import('./chat-edits.browser.mjs')).runChatEditScenarios(page);
 // Settings help must never enter the live toolbar or push its numeric depth offscreen.
 assert.equal(await page.locator('#scp-window .scp-setting-detail').count(), 0);
 assert.equal(await page.locator('#scp-depth-slider-detail').count(), 0);

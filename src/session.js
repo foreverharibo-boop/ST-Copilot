@@ -3147,6 +3147,7 @@ export async function persistChangeJournal(session) {
         return true;
     } catch (error) {
         console.warn('[ST-Copilot] Local journal save failed:', error);
+        _dbgAdd('JOURNAL_SAVE_FAILED', { name: error?.name || 'Error', message: error?.message || String(error) });
         return false;
     }
 }
