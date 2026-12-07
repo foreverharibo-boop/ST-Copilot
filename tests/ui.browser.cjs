@@ -28,6 +28,28 @@ await page.evaluate(async()=>{
  app.restoreWindowState(document.getElementById('scp-window'),document.getElementById('scp-dock-icon'));app.setGhostMode(true);
 });
 await (await import('./storage.browser.mjs')).runStorageScenarios(page);
+// Settings help must never enter the live toolbar or push its numeric depth offscreen.
+assert.equal(await page.locator('#scp-window .scp-setting-detail').count(), 0);
+assert.equal(await page.locator('#scp-depth-slider-detail').count(), 0);
+assert.equal(await page.locator('#scp-sp-depth-slider-detail').count(), 1);
+await page.evaluate(() => {
+ const w=document.getElementById('scp-window');w.style.display='flex';w.style.left='8px';w.style.top='8px';w.style.width='374px';w.style.height='780px';
+ app.setupDepthClickEdit();
+});
+await page.setViewportSize({width:390,height:900});
+for (const visible of [true,false]) {
+ await page.evaluate(visible=>{const toggle=document.getElementById('scp-show-descriptions');toggle.checked=visible;toggle.dispatchEvent(new Event('change',{bubbles:true}));},visible);
+ const bounds=await page.locator('#scp-depth-val').evaluate(n=>{const r=n.getBoundingClientRect(),w=document.getElementById('scp-window').getBoundingClientRect();return {left:r.left,right:r.right,windowRight:w.right,width:r.width,text:n.textContent};});
+ assert(bounds.width>0 && bounds.left>=8 && bounds.right<=bounds.windowRight, 'depth number must stay visible');
+ assert.match(bounds.text,/^\d+$/);
+}
+await page.locator('#scp-depth-val').click();
+assert.equal(await page.locator('#scp-window .scp-depth-input').count(),1);
+await page.locator('#scp-window .scp-depth-input').press('Enter');
+assert.equal(await page.locator('#scp-depth-val').count(),1);
+await page.evaluate(()=>{const toggle=document.getElementById('scp-show-descriptions');toggle.checked=true;toggle.dispatchEvent(new Event('change',{bubbles:true}));});
+console.log('Toolbar regression passed: no settings help, visible depth number, click-to-edit preserved.');
+
 for(const mode of ['light','dark']){
  const palette=mode==='light'?['rgba(246,242,231,.2)','#403647','#866588']:['rgba(25,30,38,.2)','#e1e7ec','#86beb0'];
  await page.evaluate(p=>{const s=document.documentElement.style;s.setProperty('--SmartThemeBlurTintColor',p[0]);s.setProperty('--SmartThemeBodyColor',p[1]);s.setProperty('--SmartThemeEmColor',p[1]);s.setProperty('--SmartThemeQuoteColor',p[2]);s.setProperty('--SmartThemeBorderColor',p[2]);},palette);

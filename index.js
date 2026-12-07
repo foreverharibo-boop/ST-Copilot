@@ -488,6 +488,9 @@ const KNOWN_DEFAULT_PROMPT_HASHES = [
 
     // ─── Changelog Data ──────────────────────────────────────────────────────────
 const CHANGELOG = [
+    { version: '3.0.9', date: '12/07/2026', announce: false, notes: [
+        '<strong>대화창 범위 표시 복구</strong> — 설정용 설명이 대화창 상단에 잘못 삽입되어 범위 숫자를 밀어내던 문제를 수정했습니다. 설명은 설정창에만 표시되며 슬라이더와 숫자 직접 입력은 유지됩니다.',
+    ] },
     { version: '3.0.8', date: '12/07/2026', announce: false, notes: [
         '<strong>확장 메뉴 정리</strong> — 확장 메뉴의 «코파일럿 검색과 명령» 바로가기를 제거했습니다. ST-Copilot 실행 버튼은 유지됩니다.',
     ] },
@@ -20582,6 +20585,8 @@ const CHARACTER_HELP = {
 function addHelp(id, text, placement = 'auto') {
     const control = document.getElementById(id);
     if (!control || !text || document.getElementById(`${id}-detail`)) return;
+    // Registry IDs also include the live chat toolbar. Help belongs only in settings.
+    if (!control.closest('.st-copilot-settings, #scp-settings-overlay')) return;
     const help = document.createElement('small');
     help.id = `${id}-detail`;
     help.className = 'scp-setting-detail';

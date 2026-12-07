@@ -67,6 +67,8 @@ const CHARACTER_HELP = {
 function addHelp(id, text, placement = 'auto') {
     const control = document.getElementById(id);
     if (!control || !text || document.getElementById(`${id}-detail`)) return;
+    // Registry IDs also include the live chat toolbar. Help belongs only in settings.
+    if (!control.closest('.st-copilot-settings, #scp-settings-overlay')) return;
     const help = document.createElement('small');
     help.id = `${id}-detail`;
     help.className = 'scp-setting-detail';

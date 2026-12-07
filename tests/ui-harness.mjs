@@ -10,3 +10,5 @@ export { actionAppearance } from '../src/ui/ui-icons.js';
 
 export { initChatBucket, getChatBucket, getActiveSession, getSessionRecoveryStatus, commitBucketChanges, setActiveSession, saveSessionsToMetadata, captureChatStorageBinding, previewJournalCleanup, cleanupCompletedJournal, deleteUnusedSessionFile, isSessionFileProtected, readSessionFile } from '../src/session.js';
 export { openJournalCleanup, runOrphanCleanup } from '../src/features/feature-storage-cleanup.js';
+
+export { setupDepthClickEdit } from '../src/ui/ui-chat.js';
