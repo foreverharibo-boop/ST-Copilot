@@ -353,6 +353,10 @@ export const KNOWN_DEFAULT_PROMPT_HASHES = [
 
     // ─── Changelog Data ──────────────────────────────────────────────────────────
 export const CHANGELOG = [
+    { version: '3.0.7', date: '12/07/2026', announce: false, notes: [
+        '<strong>설정 열 정렬</strong> — 설명을 켜거나 꺼도 나란한 체크박스·제목·입력칸이 같은 줄에 놓입니다. 제목과 설명 길이가 달라도 열이 어긋나지 않습니다.',
+        '<strong>더 작은 설명</strong> — 기능 설명 글씨를 11px에서 9px로 줄였습니다. 설정 제목과 입력값 크기는 유지합니다.',
+    ] },
     { version: '3.0.6', date: '12/07/2026', announce: false, notes: [
         '<strong>시작 시 업데이트 내역 숨김</strong> — 시작·새로고침·업데이트 후 변경 내역을 자동으로 열지 않습니다. 설정의 업데이트 내역 버튼으로 직접 확인할 수 있습니다.',
         '<strong>기능별 자세한 설명</strong> — 설정 아래에 기능과 적용 범위를 작은 글씨로 안내합니다. 기본 설정의 기능별 자세한 설명 표시로 한 번에 켜거나 끌 수 있습니다.',

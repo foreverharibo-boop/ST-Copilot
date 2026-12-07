@@ -5538,7 +5538,7 @@ details.scp-cl-entry[open] .scp-cl-entry-summary::before { transform: rotate(90d
 .st-copilot-settings.scp-compact-settings .scp-ext-section-body > * + * { margin-top: 6px; }
 .st-copilot-settings.scp-compact-settings .scp-ext-grid {
     display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 8px !important;
-    width: 100%; align-items: center;
+    width: 100%; align-items: start;
 }
 .st-copilot-settings.scp-compact-settings .scp-ext-actions { margin-top: 6px; }
 .st-copilot-settings.scp-compact-settings .scp-ext-field { display: flex; flex-direction: column; gap: 3px; }
@@ -5588,7 +5588,7 @@ details.scp-cl-entry[open] .scp-cl-entry-summary::before { transform: rotate(90d
 }
 .st-copilot-settings.scp-compact-settings #scp-ext-pane-connection > .scp-ext-section:first-child > .scp-ext-section-body > * { grid-column: 1 / -1; margin: 0; }
 .st-copilot-settings.scp-compact-settings #scp-ext-pane-connection > .scp-ext-section:first-child > .scp-ext-section-body > :is(.scp-ext-field:has(#scp-max-tokens), div:has(#scp-st-stream-auto)) { grid-column: auto; }
-.st-copilot-settings.scp-compact-settings .scp-ext-settings div:has(> #scp-st-stream-auto) { display: flex; flex-wrap: nowrap; gap: 2px; margin-top: 3px; }
+.st-copilot-settings.scp-compact-settings .scp-ext-settings div:has(> #scp-st-stream-auto) { display: flex; flex-wrap: nowrap; gap: 2px; margin-top: 0; }
 .st-copilot-settings.scp-compact-settings #scp-custom-profile-group > .scp-ext-field + .scp-ext-field { margin-top: 5px; }
 .st-copilot-settings.scp-compact-settings #scp-sound-settings { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 6px; align-items: end; }
 .st-copilot-settings.scp-compact-settings #scp-sound-settings > .scp-ext-sound-volume { grid-column: 1 / -1; }
@@ -5598,9 +5598,11 @@ details.scp-cl-entry[open] .scp-cl-entry-summary::before { transform: rotate(90d
 /* Optional setting help, scoped to Copilot; keep compact controls and tab layout. */
 :is(.st-copilot-settings.scp-compact-settings, #scp-settings-overlay) .scp-setting-detail {
     display: block;
-    font-size: 11px;
+    font-size: 9px !important;
     font-weight: 400;
-    line-height: 1.5;
+    line-height: 1.45;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
     color: var(--scp-text-muted);
     margin: 3px 0 5px;
     min-width: 0;
@@ -5619,3 +5621,51 @@ details.scp-cl-entry[open] .scp-cl-entry-summary::before { transform: rotate(90d
 #scp-settings-overlay.scp-hide-details .scp-tool-card:not(.is-unavailable) .scp-tool-toggle-desc {
     display: none !important;
 }
+
+/* Adjacent options share title/help tracks, even when only one title wraps. */
+.st-copilot-settings.scp-compact-settings .scp-ext-settings .checkbox_label {
+    align-items: flex-start;
+}
+.st-copilot-settings.scp-compact-settings .scp-ext-settings .scp-ext-options > .checkbox_label {
+    display: grid !important;
+    grid-template-columns: 13px minmax(0, 1fr);
+    grid-template-rows: subgrid;
+    grid-row: span 2;
+    align-self: stretch;
+    align-items: start;
+    row-gap: 0 !important;
+}
+.st-copilot-settings.scp-compact-settings .scp-ext-options > .checkbox_label > input {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: start;
+    margin-top: 1px !important;
+}
+.st-copilot-settings.scp-compact-settings .scp-ext-options > .checkbox_label > span {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    row-gap: 0;
+}
+.st-copilot-settings.scp-compact-settings .scp-ext-options .scp-setting-title { grid-row: 1; }
+.st-copilot-settings.scp-compact-settings .scp-ext-options .scp-setting-detail { grid-row: 2; }
+.st-copilot-settings.scp-compact-settings.scp-hide-details .scp-ext-options > .checkbox_label,
+.st-copilot-settings.scp-compact-settings.scp-hide-details .scp-ext-options > .checkbox_label > span {
+    grid-row: span 1;
+}
+/* Numeric/select pairs share three tracks: label, control, optional help. */
+.st-copilot-settings.scp-compact-settings .scp-ext-grid > .scp-ext-field,
+.st-copilot-settings.scp-compact-settings #scp-ext-pane-connection > .scp-ext-section:first-child > .scp-ext-section-body > .scp-ext-field {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: span 3;
+    align-items: start;
+    row-gap: 3px;
+}
+.st-copilot-settings.scp-compact-settings .scp-ext-field > label { margin: 0; }
+.st-copilot-settings.scp-compact-settings.scp-hide-details .scp-ext-grid > .scp-ext-field,
+.st-copilot-settings.scp-compact-settings.scp-hide-details #scp-ext-pane-connection > .scp-ext-section:first-child > .scp-ext-section-body > .scp-ext-field {
+    grid-row: span 2;
+}
+#scp-settings-overlay #scp-sp-tools-list .scp-tool-toggle-desc { font-size: 9px; line-height: 1.45; }

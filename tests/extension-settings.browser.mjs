@@ -54,6 +54,57 @@ export async function inspectExtensionSettings(page, temp) {
             if(width===390 && ['basic','connection','context','editing'].includes(key)) await page.screenshot({path:path.join(temp,`extension-${key}-390.png`)});
         }
     }
+    // Different title/description lengths must share rows, both with and without help.
+    for (const width of [320, 390, 900]) {
+        await page.setViewportSize({ width, height: 1000 });
+        await page.evaluate(width => document.querySelector('.st-copilot-settings').style.width = Math.min(width - 32, 560) + 'px', width);
+        for (const visible of [true, false]) {
+            await page.evaluate(visible => {
+                const toggle = document.getElementById('scp-show-descriptions');
+                toggle.checked = visible; toggle.dispatchEvent(new Event('change', { bubbles: true }));
+            }, visible);
+            for (const category of ['context', 'editing', 'tools', 'display', 'connection']) {
+                await page.locator(`[data-scp-category="${category}"]`).click();
+                const errors = await page.evaluate(visible => {
+                    const pane = document.querySelector('.scp-ext-pane:not([hidden])');
+                    const errors = [];
+                    const top = n => n.getBoundingClientRect().top;
+                    const check = (a, b, name) => { if (a && b && Math.abs(top(a) - top(b)) > 1) errors.push(name + ': ' + top(a) + ' / ' + top(b)); };
+                    for (const grid of pane.querySelectorAll('.scp-ext-options')) {
+                        const labels = [...grid.children].filter(n => n.matches('label'));
+                        for (let i = 0; i + 1 < labels.length; i += 2) {
+                            const [a, b] = labels.slice(i, i + 2);
+                            check(a.querySelector('input'), b.querySelector('input'), 'checkbox row');
+                            check(a.querySelector(':scope > span'), b.querySelector(':scope > span'), 'title row');
+                            if (visible) check(a.querySelector('.scp-setting-detail'), b.querySelector('.scp-setting-detail'), 'help row');
+                        }
+                    }
+                    for (const grid of pane.querySelectorAll('.scp-ext-grid')) {
+                        const fields = [...grid.children].filter(n => n.matches('.scp-ext-field'));
+                        for (let i = 0; i + 1 < fields.length; i += 2) {
+                            const [a, b] = fields.slice(i, i + 2);
+                            check(a.querySelector('label'), b.querySelector('label'), 'field title row');
+                            check(a.querySelector('input,select'), b.querySelector('input,select'), 'input row');
+                            if (visible) check(a.querySelector('.scp-setting-detail'), b.querySelector('.scp-setting-detail'), 'field help row');
+                        }
+                    }
+                    if (pane.id === 'scp-ext-pane-connection') {
+                        check(pane.querySelector('#scp-max-tokens'), pane.querySelector('#scp-st-stream-auto'), 'connection control row');
+                    }
+                    for (const help of pane.querySelectorAll('.scp-setting-detail')) {
+                        if (getComputedStyle(help).fontSize !== '9px') errors.push('help font must be 9px');
+                    }
+                    return errors;
+                }, visible);
+                assert.deepEqual(errors, [], `${width}px ${category} help=${visible}: aligned rows`);
+                if (width === 390 && category === 'editing') await page.screenshot({ path: path.join(temp, `aligned-editing-${visible}.png`), fullPage: true });
+            }
+        }
+    }
+    await page.evaluate(() => {
+        const toggle = document.getElementById('scp-show-descriptions');
+        toggle.checked = true; toggle.dispatchEvent(new Event('change', { bubbles: true }));
+    });
     // Help changes only visibility, synchronizes both surfaces and survives a settings refresh.
     await page.locator('[data-scp-category="basic"]').click();
     assert.equal(await page.locator('#scp-show-descriptions').isChecked(), true);
@@ -82,7 +133,7 @@ export async function inspectExtensionSettings(page, temp) {
         document.getElementById('scp-sp-open-changelog').click();
     });
     await page.waitForFunction(() => document.getElementById('scp-changelog-modal').style.display === 'flex');
-    assert.match(await page.locator('#scp-changelog-modal').textContent(), /3\.0\.6/);
+    assert.match(await page.locator('#scp-changelog-modal').textContent(), /3\.0\.7/);
     await page.evaluate(() => document.getElementById('scp-changelog-close').click());
     assert.equal(await page.locator('#scp-changelog-modal').evaluate(n => n.style.display), 'none');
     // Changing categories must retain unsaved input text and existing change handlers.

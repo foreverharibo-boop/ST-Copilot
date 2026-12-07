@@ -75,7 +75,12 @@ function addHelp(id, text, placement = 'auto') {
         ? control.closest('label')?.querySelector(':scope > span') : null;
     if (placement === 'parent') (control.closest('.scp-sp-ov-wrap') || control.parentElement).after(help);
     else if (control.closest('.scp-ext-shortcut') || (control.matches('input[type="checkbox"]') && /hotkey-enabled$/.test(id))) control.closest('.scp-ext-shortcut, .scp-sp-row').after(help);
-    else if (checkboxText) checkboxText.append(help);
+    else if (checkboxText) {
+        const title = document.createElement('span');
+        title.className = 'scp-setting-title';
+        title.append(...checkboxText.childNodes);
+        checkboxText.append(title, help);
+    }
     else {
         // Keep paired fields, range labels and shortcut inputs on their original row.
         const row = control.closest('.scp-sp-ov-wrap, .scp-ext-shortcut, .scp-sp-row');
