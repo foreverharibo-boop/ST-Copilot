@@ -5594,3 +5594,28 @@ details.scp-cl-entry[open] .scp-cl-entry-summary::before { transform: rotate(90d
 .st-copilot-settings.scp-compact-settings #scp-sound-settings > .scp-ext-sound-volume { grid-column: 1 / -1; }
 .st-copilot-settings.scp-compact-settings #scp-sound-settings .scp-ext-sound-type > div { margin: 0 !important; gap: 4px !important; }
 .st-copilot-settings.scp-compact-settings #scp-sound-settings .scp-ext-sound-actions { gap: 4px !important; }
+
+/* Optional setting help, scoped to Copilot; keep compact controls and tab layout. */
+:is(.st-copilot-settings.scp-compact-settings, #scp-settings-overlay) .scp-setting-detail {
+    display: block;
+    font-size: 11px;
+    font-weight: 400;
+    line-height: 1.5;
+    color: var(--scp-text-muted);
+    margin: 3px 0 5px;
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    grid-column: 1 / -1;
+}
+:is(.st-copilot-settings.scp-compact-settings, #scp-settings-overlay) label:has(.scp-setting-detail) {
+    align-items: flex-start;
+}
+:is(.st-copilot-settings.scp-compact-settings, #scp-settings-overlay) label > span:has(.scp-setting-detail) {
+    min-width: 0;
+}
+:is(.st-copilot-settings, #scp-settings-overlay).scp-hide-details .scp-setting-detail,
+#scp-settings-overlay.scp-hide-details .scp-tool-card:not(.is-unavailable) .scp-tool-toggle-desc {
+    display: none !important;
+}

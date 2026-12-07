@@ -15,7 +15,7 @@ import { setupLorebookManagerListeners, openLorebookManager } from './features/f
 import { setupCharacterManagerListeners, openCharacterManager } from './features/feature-character-manager-ui.js';
 import { updateMemoryDot } from './features/feature-memory.js';
 import { setupChatPickerListeners, onChatChanged, updateDepthSlidersMax, renderSession, regenerateLastResponse, openSearch, navigateSearch, performSearch, closeSearch, openChatPicker, toggleSearchWholeWord, setupDepthClickEdit, updateMsgCount, setupSearchHotkey, setupMessagesScrollTracking, openChangeJournal } from './ui/ui-chat.js';
-import { checkChangelogAutoShow, setupChangelogListeners, openChangelog, openFavoritesPanel, closeFavoritesPanel, openInspector, closeInspector, ensureInspectorJsonRendered, rememberInspectorPosition, restoreInspectorPosition, renderQuickPromptsBar } from './ui/ui-widgets.js';
+import { setupChangelogListeners, openChangelog, openFavoritesPanel, closeFavoritesPanel, openInspector, closeInspector, ensureInspectorJsonRendered, rememberInspectorPosition, restoreInspectorPosition, renderQuickPromptsBar } from './ui/ui-widgets.js';
 import { _setupAttachButton, _renderAttachmentPreviews } from './features/feature-attachments.js';
 
 import * as apiMod from './api.js';
@@ -597,7 +597,7 @@ async function init() {
 
     await loadActiveChat();
     addWandButton();
-    if (!setupOnboarding()) checkChangelogAutoShow();
+    setupOnboarding(); // Release notes are opened only by an explicit user action.
     _takeProfileSnapshot();
     updateMemoryDot();
 

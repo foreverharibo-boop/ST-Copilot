@@ -353,6 +353,10 @@ export const KNOWN_DEFAULT_PROMPT_HASHES = [
 
     // ─── Changelog Data ──────────────────────────────────────────────────────────
 export const CHANGELOG = [
+    { version: '3.0.6', date: '12/07/2026', announce: false, notes: [
+        '<strong>시작 시 업데이트 내역 숨김</strong> — 시작·새로고침·업데이트 후 변경 내역을 자동으로 열지 않습니다. 설정의 업데이트 내역 버튼으로 직접 확인할 수 있습니다.',
+        '<strong>기능별 자세한 설명</strong> — 설정 아래에 기능과 적용 범위를 작은 글씨로 안내합니다. 기본 설정의 기능별 자세한 설명 표시로 한 번에 켜거나 끌 수 있습니다.',
+    ] },
     { version: '3.0.5', date: '12/07/2026', announce: true, notes: [
         '<strong>플로팅 그림자 제거</strong> — 플로팅 버튼과 내부 아이콘의 그림자·광택 필터를 제거했습니다. 마우스를 올리거나 누를 때도 그림자가 생기지 않습니다.',
     ] },

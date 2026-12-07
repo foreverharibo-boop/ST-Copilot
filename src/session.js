@@ -110,7 +110,7 @@ export function getSettings() {
         activeQuickPromptSet: '',
         promptPresets: {},
         stats: { g:{}, c:{}, ch:{} },
-        changelogAutoShow: true,
+        showDetailedDescriptions: true,
         lastSeenVersion: '',
         starredMessages: {},
         forceStreaming: 'auto',

@@ -676,20 +676,6 @@ export function closeChangelog() {
     if (modal) modal.style.display = 'none';
 }
 
-export function checkChangelogAutoShow() {
-    const s = getSettings();
-    const current = CHANGELOG[0];
-    const currentVersion = current?.version || '';
-    if (s.changelogAutoShow && current?.announce !== false && s.lastSeenVersion !== currentVersion) {
-        s.lastSeenVersion = currentVersion;
-        saveSettings();
-        setTimeout(openChangelog, 800);
-    } else if (s.lastSeenVersion !== currentVersion) {
-        s.lastSeenVersion = currentVersion;
-        saveSettings();
-    }
-}
-
 export function setupChangelogListeners() {
     const modal = document.getElementById('scp-changelog-modal');
     if (!modal) return;

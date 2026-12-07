@@ -2,6 +2,27 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 
 export async function inspectExtensionSettings(page, temp) {
+    // Optional help must stay below controls, including session override rows with reset buttons.
+    await page.evaluate(() => {
+        const overlay = document.getElementById('scp-settings-overlay');
+        for (const node of [...document.body.children]) node.style.display = node.contains(overlay) ? 'block' : 'none';
+        document.getElementById('scp-settings-overlay').style.display = 'flex';
+        document.getElementById('scp-settings-overlay').classList.add('visible');
+    });
+    for (const width of [320, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        for (const tab of ['global', 'session', 'memory', 'tools']) {
+            await page.evaluate(tab => {
+                document.querySelectorAll('.scp-sp-tab-pane').forEach(p => p.style.display = p.id === 'scp-sp-pane-' + tab ? 'block' : 'none');
+            }, tab);
+            assert.equal(await page.locator('.scp-sp-ov-wrap > .scp-setting-detail').count(), 0, 'help must not squeeze the reset row');
+            const overflow = await page.evaluate(() => [...document.querySelectorAll('#scp-settings-overlay .scp-setting-detail')]
+                .filter(n => n.getClientRects().length && n.getBoundingClientRect().right > innerWidth + 1).map(n => n.id));
+            assert.deepEqual(overflow, [], `${width}px overlay ${tab} help overflow`);
+            if (width === 390 && tab === 'session') await page.screenshot({ path: path.join(temp, 'session-help-390.png') });
+        }
+    }
+    await page.evaluate(() => document.getElementById('scp-settings-overlay').style.display = 'none');
     await page.evaluate(() => {
         const root = document.querySelector('.st-copilot-settings');
         for (const node of [...document.body.children]) node.style.display = node.contains(root) ? 'block' : 'none';
@@ -33,6 +54,37 @@ export async function inspectExtensionSettings(page, temp) {
             if(width===390 && ['basic','connection','context','editing'].includes(key)) await page.screenshot({path:path.join(temp,`extension-${key}-390.png`)});
         }
     }
+    // Help changes only visibility, synchronizes both surfaces and survives a settings refresh.
+    await page.locator('[data-scp-category="basic"]').click();
+    assert.equal(await page.locator('#scp-show-descriptions').isChecked(), true);
+    assert(await page.locator('#scp-enabled-detail').isVisible());
+    const helpCount = await page.locator('.scp-setting-detail').count();
+    assert(helpCount > 100, 'drawer, overlay and session fields have explanations');
+    await page.locator('#scp-show-descriptions').uncheck();
+    assert.equal(await page.evaluate(() => app.getSettings().showDetailedDescriptions), false);
+    assert.equal(await page.locator('#scp-sp-show-descriptions').isChecked(), false);
+    assert.equal(await page.locator('.scp-setting-detail:visible').count(), 0);
+    await page.evaluate(() => { app.updateSettingsUI(); app.syncSPFromSettings(); });
+    assert.equal(await page.locator('#scp-show-descriptions').isChecked(), false);
+    assert.equal(await page.locator('.scp-setting-detail').count(), helpCount, 'refresh must not duplicate help');
+    // Exercise the overlay toggle even while this fixture isolates the extension drawer.
+    await page.evaluate(() => {
+        const box = document.getElementById('scp-sp-show-descriptions');
+        box.checked = true; box.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    assert.equal(await page.locator('#scp-show-descriptions').isChecked(), true);
+    assert(await page.locator('#scp-enabled-detail').isVisible());
+    assert.equal(await page.locator('#scp-sp-enabled-detail').evaluate(n => getComputedStyle(n).display), 'block');
+    assert.equal(await page.locator('#scp-sp-changelog-auto').count(), 0);
+    // Release notes remain explicitly available without the removed startup preference.
+    await page.evaluate(() => {
+        app.setupChangelogListeners();
+        document.getElementById('scp-sp-open-changelog').click();
+    });
+    await page.waitForFunction(() => document.getElementById('scp-changelog-modal').style.display === 'flex');
+    assert.match(await page.locator('#scp-changelog-modal').textContent(), /3\.0\.6/);
+    await page.evaluate(() => document.getElementById('scp-changelog-close').click());
+    assert.equal(await page.locator('#scp-changelog-modal').evaluate(n => n.style.display), 'none');
     // Changing categories must retain unsaved input text and existing change handlers.
     await page.locator('[data-scp-category="connection"]').click();
     await page.locator('#scp-max-tokens').fill('4096');
@@ -49,5 +101,5 @@ export async function inspectExtensionSettings(page, temp) {
     assert.equal(await page.locator('.scp-ext-tab[aria-selected="true"]').getAttribute('data-scp-category'),'storage');
     await page.keyboard.press('Home');
     assert.equal(await page.locator('.scp-ext-tab[aria-selected="true"]').getAttribute('data-scp-category'),'basic');
-    console.log('Extension settings passed: seven categories, keyboard navigation, retained values, no overflow at 320/390/900px.');
+    console.log('Help toggle/manual release notes passed. Extension settings passed: seven categories, keyboard navigation, retained values, no overflow at 320/390/900px.');
 }

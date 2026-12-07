@@ -1,3 +1,4 @@
+import { setupSettingDescriptions, updateSettingDescriptions } from './ui-setting-descriptions.js';
 import { setupExtensionSettingsTabs } from './ui-extension-settings.js';
 import { CHANGELOG, THEME_PRESETS, THEME_VAR_DEFS, THEME_CSS_MAP, EXT_DISPLAY, DEFAULT_SYSTEM_PROMPT, DEFAULT_CHAR_EDIT_DIRECTIVE, DEFAULT_LB_MANAGE_PROMPT, DEFAULT_CHAT_EDIT_DIRECTIVE, TOOL_DEFINITIONS, DEFAULT_TOOLS_PROMPT, DEFAULT_MEMORY_PROMPT, I, DEFAULT_QP_ICON, getQPIconLabel, renderQPIcon } from '../constants.js';
 import { mountSupporters } from '../features/feature-supporters.js';
@@ -111,7 +112,8 @@ const _SETTINGS_DEF = [
       onChange: () => import('./ui-window.js').then(m => m.applyCustomTheme(getSettings().customTheme || THEME_PRESETS.default)) },
 
 
-    { key: 'changelogAutoShow',    stId: null, spId: 'scp-sp-changelog-auto', type: 'checkbox' },
+    { key: 'showDetailedDescriptions', stId: 'scp-show-descriptions', spId: 'scp-sp-show-descriptions', type: 'checkbox',
+      onChange: updateSettingDescriptions },
     { key: 'includeSummaryception', stId: 'scp-include-summaryception', spId: 'scp-sp-include-summaryception', type: 'checkbox', fromSetting: s => s.includeSummaryception !== false },
     { key: 'useAspectEvolutia',    stId: 'scp-use-aspect-evolutia',    spId: 'scp-sp-use-aspect-evolutia',    type: 'checkbox', fromSetting: s => s.useAspectEvolutia !== false },
     { key: 'autoExpandMacros',     stId: 'scp-auto-expand-macros',     spId: 'scp-sp-auto-expand-macros',     type: 'checkbox' },
@@ -624,6 +626,7 @@ export function syncOverlayUI(key, val) {
 
 export function updateSettingsUI() {
     const s = getSettings();
+    updateSettingDescriptions(s.showDetailedDescriptions);
     for (const def of _SETTINGS_DEF) {
         const val = _readFromSettings(def);
         if (def.stId) _writeToEl(document.getElementById(def.stId), def, val);
@@ -654,6 +657,7 @@ export function updateSettingsUI() {
 
 export function syncSPFromSettings() {
     const s = getSettings(); const ov = getSessionOverrides(); const eff = getEffectiveSettings();
+    updateSettingDescriptions(s.showDetailedDescriptions);
     import('./ui-chat.js').then(m => { if (m.updateDepthSlidersMax) m.updateDepthSlidersMax(); });
 
     for (const def of _SETTINGS_DEF) {
@@ -1128,6 +1132,8 @@ export async function clearCurrentChatSessions(source, confirm = showCustomDialo
 
 export function setupSettingsHandlers() {
     setupExtensionSettingsTabs();
+    setupSettingDescriptions(_SETTINGS_DEF, _CE_FIELDS_DEF, _OV_EL_MAP);
+    updateSettingDescriptions(getSettings().showDetailedDescriptions);
     setupDefaultPromptPreviews();
     for (const id of ['scp-reset-prompt-editing', 'scp-sp-reset-prompt-editing']) document.getElementById(id)?.addEventListener('click', () =>
         _resetPrompt('promptProposalGuidance', DEFAULT_PROMPT_EDITING_INSTRUCTIONS, 'scp-proposal-guidance', 'scp-sp-proposal-guidance', "프롬프트 수정 지시문"));
