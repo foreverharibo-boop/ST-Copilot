@@ -1,6 +1,6 @@
 import { icon } from './ui/ui-icons.js';
 import { setupOnboarding } from './features/feature-onboarding.js';
-import { EXT_NAME, EXT_DISPLAY, CHANGELOG, I, WIN_ID, ICON_ID, MODAL_ID, ICON_STORAGE_KEY } from './constants.js';
+import { EXT_NAME, EXT_DISPLAY, CHANGELOG, I, WIN_ID, ICON_ID, DOCK_ICON_SIZE, MODAL_ID, ICON_STORAGE_KEY } from './constants.js';
 import { state } from './state.js';
 import { setupExpansion } from './features/feature-expansion.js';
 import { sortSessions, sessionTagBadges, openSessionOrganizer } from './features/feature-session-organizer.js';
@@ -192,7 +192,7 @@ function attachWindowListeners() {
         if (iconEl && iconEl.style.display !== 'none') {
             const vw = window.innerWidth;
             const vh = window.innerHeight;
-            const iconSize = 46;
+            const iconSize = DOCK_ICON_SIZE;
             const savedIconPos = localStorage.getItem(ICON_STORAGE_KEY);
             if (savedIconPos) {
                 try {

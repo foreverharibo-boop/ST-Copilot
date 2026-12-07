@@ -661,8 +661,9 @@
     position: fixed;
     bottom: 80px;
     right: 20px;
-    width: 46px;
-    height: 46px;
+    box-sizing: border-box;
+    width: 30px;
+    height: 30px;
     border-radius: 50%;
     background: var(--scp-accent-bg);
     border: 1px solid var(--scp-accent-dim);
@@ -672,7 +673,7 @@
     align-items: center;
     justify-content: center;
     z-index: var(--scp-z-dock);
-    box-shadow: 0 4px 20px color-mix(in srgb, var(--scp-bg) 60%, transparent);
+    box-shadow: 0 2px 6px color-mix(in srgb, var(--scp-bg) 60%, transparent);
     transition: transform 0.2s;
     touch-action: none;
     -webkit-tap-highlight-color: transparent;
@@ -681,13 +682,13 @@
 @media (hover: hover) and (pointer: fine) {
     .scp-dock-icon:hover {
         background: var(--scp-accent); color: var(--scp-text);
-        box-shadow: 0 4px 24px color-mix(in srgb, var(--scp-bg) 50%, transparent), 0 0 20px var(--scp-accent-dim);
-        transform: scale(1.08);
+        box-shadow: 0 2px 8px color-mix(in srgb, var(--scp-bg) 50%, transparent);
+        transform: scale(1.04);
     }
 }
 .scp-dock-icon.scp-icon-pressed {
     transform: scale(0.93);
-    box-shadow: 0 2px 14px color-mix(in srgb, var(--scp-bg) 60%, transparent), 0 0 14px var(--scp-accent-dim);
+    box-shadow: 0 1px 4px color-mix(in srgb, var(--scp-bg) 50%, transparent);
 }
 .scp-dock-icon.scp-icon-dragging {
     transition: none !important;
@@ -696,10 +697,11 @@
     transform: scale(1.0) !important;
 }
 .scp-dock-pulse {
-    position: absolute; width: 10px; height: 10px; border-radius: 50%;
+    position: absolute; width: 6px; height: 6px; border-radius: 50%;
     background: var(--scp-success); top: 2px; right: 2px;
-    border: 2px solid color-mix(in srgb, var(--scp-bg) 50%, transparent);
+    border: 1px solid color-mix(in srgb, var(--scp-bg) 50%, transparent);
 }
+.scp-dock-icon > svg { width: 14px; height: 14px; }
 @keyframes scp-dock-appear {
     from { transform: scale(0.4); opacity: 0; }
     to   { transform: scale(1); opacity: 1; }

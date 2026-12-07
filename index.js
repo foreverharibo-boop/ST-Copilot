@@ -137,6 +137,7 @@ const EXT_NAME = 'st_copilot';
 const EXT_DISPLAY = 'ST-Copilot';
 const WIN_ID = 'scp-window';
 const ICON_ID = 'scp-dock-icon';
+const DOCK_ICON_SIZE = 30;
 const MODAL_ID = 'scp-ctx-modal';
 const ICON_STORAGE_KEY = 'scp-icon-position';
 const EMBEDDED_BOOK_KEY = '__char_embedded__';
@@ -487,6 +488,9 @@ const KNOWN_DEFAULT_PROMPT_HASHES = [
 
     // ─── Changelog Data ──────────────────────────────────────────────────────────
 const CHANGELOG = [
+    { version: '3.0.4', date: '12/07/2026', announce: true, notes: [
+        '<strong>작은 플로팅 아이콘</strong> — 플로팅 버튼을 30px로 줄이고 그림자와 상태 표시점도 작게 조정했습니다. 클릭·드래그와 화면 가장자리 배치는 유지됩니다.',
+    ] },
     {
         version: '3.0.3', date: '12/07/2026', announce: true,
         notes: [
@@ -26243,8 +26247,8 @@ function makeIconDraggable(iconTarget) {
         const viewportWidth = window.innerWidth;
         const viewportHeight = window.innerHeight;
 
-        tx = Math.max(0, Math.min(viewportWidth - 46, rawX));
-        ty = Math.max(0, Math.min(viewportHeight - 46, rawY));
+        tx = Math.max(0, Math.min(viewportWidth - DOCK_ICON_SIZE, rawX));
+        ty = Math.max(0, Math.min(viewportHeight - DOCK_ICON_SIZE, rawY));
 
         const moveDist = Math.sqrt((tx - startX) * (tx - startX) + (ty - startY) * (ty - startY));
         const dragThreshold = e.pointerType === 'touch' ? 10 : 6;
@@ -26362,7 +26366,7 @@ function restoreWindowState(windowEl, iconEl) {
         let posValid = false;
         const vw = window.innerWidth;
         const vh = window.innerHeight;
-        const iconSize = 46;
+        const iconSize = DOCK_ICON_SIZE;
 
         if (savedIconPos) {
             try {
@@ -31508,7 +31512,7 @@ function attachWindowListeners() {
         if (iconEl && iconEl.style.display !== 'none') {
             const vw = window.innerWidth;
             const vh = window.innerHeight;
-            const iconSize = 46;
+            const iconSize = DOCK_ICON_SIZE;
             const savedIconPos = localStorage.getItem(ICON_STORAGE_KEY);
             if (savedIconPos) {
                 try {

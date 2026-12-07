@@ -1,6 +1,6 @@
 import { getSettings, saveSettings } from '../session.js';
 import { state } from '../state.js';
-import { THEME_CSS_MAP, THEME_PRESETS, ICON_STORAGE_KEY, WIN_ID, EXT_DISPLAY } from '../constants.js';
+import { THEME_CSS_MAP, THEME_PRESETS, ICON_STORAGE_KEY, WIN_ID, EXT_DISPLAY, DOCK_ICON_SIZE } from '../constants.js';
 import { scrollToBottom, saveScrollPosition, restoreScrollPosition } from './ui-chat.js';
 
 const WIN_POS_STORAGE_KEY = 'scp-win-pos';
@@ -343,8 +343,8 @@ export function makeIconDraggable(iconTarget) {
         const viewportWidth = window.innerWidth;
         const viewportHeight = window.innerHeight;
 
-        tx = Math.max(0, Math.min(viewportWidth - 46, rawX));
-        ty = Math.max(0, Math.min(viewportHeight - 46, rawY));
+        tx = Math.max(0, Math.min(viewportWidth - DOCK_ICON_SIZE, rawX));
+        ty = Math.max(0, Math.min(viewportHeight - DOCK_ICON_SIZE, rawY));
 
         const moveDist = Math.sqrt((tx - startX) * (tx - startX) + (ty - startY) * (ty - startY));
         const dragThreshold = e.pointerType === 'touch' ? 10 : 6;
@@ -462,7 +462,7 @@ export function restoreWindowState(windowEl, iconEl) {
         let posValid = false;
         const vw = window.innerWidth;
         const vh = window.innerHeight;
-        const iconSize = 46;
+        const iconSize = DOCK_ICON_SIZE;
 
         if (savedIconPos) {
             try {
