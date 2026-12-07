@@ -125,7 +125,7 @@ export async function evaluateNativeLorebook(options) {
             parents = [];
         messages.slice(start, depth).forEach((value, index) => {
             if (buffer._matchKeys(value, keyword, entry))
-                sources.push(options.sourceLabels?.[start + index] || 'Scan message #' + (start + index));
+                sources.push(options.sourceLabels?.[start + index] || "검색 메시지 #" + (start + index));
         });
         const fields = {
             matchPersonaDescription: 'personaDescription',
@@ -140,7 +140,7 @@ export async function evaluateNativeLorebook(options) {
                 sources.push(name);
         for (const [name, prompt] of Object.entries(context.extensionPrompts || {}))
             if (prompt.scan && buffer._matchKeys(prompt.value || '', keyword, entry))
-                sources.push('Extension prompt: ' + name);
+                sources.push("확장 프롬프트: " + name);
         if (state !== 3)
             for (const [id, content] of expandedContents) {
                 const previous = trace.get(id);
@@ -900,7 +900,7 @@ export async function evaluateNativeLorebook(options) {
                     continue;
                 }
                 if (options.disableKeywordMatching) {
-                    log('Keyword activation is disabled by the Copilot Auto-keywords setting');
+                    log("코파일럿의 키워드 자동 포함 설정이 꺼져 있습니다");
                     continue;
                 }
 
@@ -912,7 +912,7 @@ export async function evaluateNativeLorebook(options) {
                 });
 
                 if (!primaryKeyMatch) {
-                    log('No primary keyword matches within the effective scan depth and sources');
+                    log("검색 범위와 원문에서 일치하는 기본 키워드가 없습니다");
                     continue;
                 }
 
@@ -929,7 +929,7 @@ export async function evaluateNativeLorebook(options) {
 
                 const selectiveLogic = entry.selectiveLogic ?? 0;
                 log(
-                    'Entry with primary key match',
+                    "기본 키워드가 일치한 항목",
                     primaryKeyMatch,
                     'has secondary keywords. Checking with logic logic',
                     Object.entries(world_info_logic).find((x) => x[1] === entry.selectiveLogic),
@@ -1008,7 +1008,7 @@ export async function evaluateNativeLorebook(options) {
             for (const entry of newEntries) {
                 ignoresBudget -= entry.ignoreBudget ? 1 : 0;
                 if (token_budget_overflowed && !entry.ignoreBudget) {
-                    record(entry, { reason: 'Not admitted: native world info token budget was exhausted' });
+                    record(entry, { reason: "제외됨: 실리태번 월드 인포 토큰 한도를 모두 사용했습니다" });
                     if (ignoresBudget > 0) {
                         continue;
                     }
@@ -1035,7 +1035,7 @@ export async function evaluateNativeLorebook(options) {
                     }
 
                     failedProbabilityChecks.add(entry);
-                    record(entry, { reason: 'Rejected by native probability roll' });
+                    record(entry, { reason: "실리태번 확률 추첨에서 제외됨" });
                     return false;
                 }
 
@@ -1056,18 +1056,18 @@ export async function evaluateNativeLorebook(options) {
                         console.debug('[WI] --- BUDGET OVERFLOW CHECK ---');
                         if (world_info_overflow_alert) {
                             console.warn(
-                                `[WI] budget of ${budget} reached, stopping after ${allActivatedEntries.size} entries`,
+                                `[WI] budget of ${budget} reached, stopping after ${allActivatedEntries.size} 개 항목`,
                             );
                             toastr.warning(
                                 `World info budget reached after ${allActivatedEntries.size} entries.`,
-                                'World Info',
+                                "월드 인포",
                             );
                         } else {
                             console.debug(
-                                `[WI] budget of ${budget} reached, stopping after ${allActivatedEntries.size} entries`,
+                                `[WI] budget of ${budget} reached, stopping after ${allActivatedEntries.size} 개 항목`,
                             );
                         }
-                        record(entry, { reason: 'Native world info token budget reached' });
+                        record(entry, { reason: "실리태번 월드 인포 토큰 한도 도달" });
                         token_budget_overflowed = true;
                     }
                     continue;
@@ -1300,7 +1300,7 @@ export async function evaluateNativeLorebook(options) {
         timedEffects.cleanUp();
 
         console.log(
-            `[WI] ${isDryRun ? 'Hypothetically adding' : 'Adding'} ${allActivatedEntries.size} entries to prompt`,
+            `[WI] ${isDryRun ? "가상 추가" : 'Adding'} ${allActivatedEntries.size} entries to prompt`,
             Array.from(allActivatedEntries.values()),
         );
         console.debug(`[WI] --- DONE${isDryRun ? ' (DRY RUN)' : ''} ---`);
@@ -1374,7 +1374,7 @@ export async function evaluateNativeLorebook(options) {
                         `removed as a non-sticky loser from inclusion group '${key}'`,
                         entry,
                     );
-                    removeEntry(entry, 'Lost inclusion group to an active sticky entry');
+                    removeEntry(entry, "같은 그룹의 유지 중인 항목이 우선됨");
                 }
 
                 hasStickyMap.set(key, true);
@@ -1387,7 +1387,7 @@ export async function evaluateNativeLorebook(options) {
                     cooldownEntries,
                 );
                 for (const entry of cooldownEntries) {
-                    removeEntry(entry, 'Excluded by inclusion-group cooldown');
+                    removeEntry(entry, "그룹 재활성 대기 때문에 제외됨");
                 }
             }
 
@@ -1398,7 +1398,7 @@ export async function evaluateNativeLorebook(options) {
                     delayEntries,
                 );
                 for (const entry of delayEntries) {
-                    removeEntry(entry, 'Excluded by inclusion-group delay');
+                    removeEntry(entry, "그룹 지연 때문에 제외됨");
                 }
             }
         }
@@ -1429,12 +1429,12 @@ export async function evaluateNativeLorebook(options) {
             return;
         }
 
-        const removeEntry = (entry, reason = 'Excluded by inclusion group') => {
+        const removeEntry = (entry, reason = "그룹 조건 때문에 제외됨") => {
             record(entry, { reason });
             const index = newEntries.indexOf(entry);
             if (index >= 0) newEntries.splice(index, 1);
         };
-        function removeAllBut(group, chosen, logging = true, reason = 'Lost inclusion group to the selected winner') {
+        function removeAllBut(group, chosen, logging = true, reason = "같은 그룹의 다른 항목이 선택됨") {
             for (const entry of group) {
                 if (entry === chosen) {
                     continue;
@@ -1454,7 +1454,7 @@ export async function evaluateNativeLorebook(options) {
         filterGroupsByScoring(grouped, buffer, removeEntry, scanState, hasStickyMap);
 
         for (const [key, group] of Object.entries(grouped)) {
-            console.debug(`[WI] Checking inclusion group '${key}' with ${group.length} entries`, group);
+            console.debug(`[WI] Checking inclusion group '${key}' with ${group.length} 개 항목`, group);
 
             const hasAnySticky = hasStickyMap.get(key);
             if (hasAnySticky) {
@@ -1464,7 +1464,7 @@ export async function evaluateNativeLorebook(options) {
 
             if (Array.from(allActivatedEntries.values()).some((x) => x.group === key)) {
                 console.debug(`[WI] Skipping inclusion group check, group '${key}' was already activated`);
-                removeAllBut(group, null, false, 'Inclusion group already has an activated entry');
+                removeAllBut(group, null, false, "같은 그룹에 이미 활성화된 항목이 있음");
                 continue;
             }
 
@@ -1484,7 +1484,7 @@ export async function evaluateNativeLorebook(options) {
                     group,
                     prios[0],
                     true,
-                    'Lost inclusion group to a higher-priority override: ' + prios[0].comment,
+                    "우선순위가 높은 그룹 항목에 밀림: " + prios[0].comment,
                 );
                 continue;
             }
@@ -1518,7 +1518,7 @@ export async function evaluateNativeLorebook(options) {
                 group,
                 winner,
                 true,
-                'Lost weighted inclusion-group selection to ' +
+                "가중치 추첨에서 선택된 항목: " +
                     (winner.comment || winner.uid) +
                     ' (roll ' +
                     rollValue.toFixed(3) +
@@ -1597,7 +1597,7 @@ export async function evaluateNativeLorebook(options) {
             uid: entry.uid,
             name: entry.comment || String(entry.uid),
             activated: false,
-            reason: 'Not reached before the native scan stopped',
+            reason: "실리태번 검색이 멈추기 전에 확인되지 않음",
             events: [],
             matches: [],
             position: entry.position,
@@ -1634,9 +1634,9 @@ export async function evaluateNativeLorebook(options) {
             }
         }
         if (row.activated && !row.reason.includes('activated'))
-            row.reason = row.scanState === 2 ? 'Activated during recursive scan' : 'Activated by native rules';
+            row.reason = row.scanState === 2 ? "재귀 검색에서 활성화됨" : "실리태번 규칙으로 활성화됨";
         if (!row.activated && /^activated/i.test(row.reason))
-            row.reason = 'Not admitted by native group, probability or budget checks; see decision trace';
+            row.reason = "그룹, 확률 또는 토큰 한도 검사에서 제외됨 · 판정 과정 참고";
     }
     if (exactTokenTasks.length) await Promise.all(exactTokenTasks);
     return {

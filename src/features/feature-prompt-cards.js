@@ -139,7 +139,7 @@ function promptChangePreview(change) {
         const label = operation.type.replaceAll('_', ' ');
         parts.push(label + (operation.target ? ' around: ' + operation.target : '') + (operation.text !== undefined ? '\n' + operation.text : ''));
     }
-    if (change.settings && Object.keys(change.settings).length) parts.push('Settings: ' + JSON.stringify(change.settings, null, 2));
+    if (change.settings && Object.keys(change.settings).length) parts.push("설정: " + JSON.stringify(change.settings, null, 2));
     return parts.join('\n\n');
 }
 
@@ -187,11 +187,11 @@ export function renderNativePromptReview(msg, wrap, session = getActiveSession(f
     const items = readNativePromptBlocks(msg.content).flatMap(block => block.changes);
     if (!items.length) return;
     const { card: frame, header, dismissButton, list, footer: batchFooter } = createProposalTemplate({
-        title: 'Proposed Prompt Changes', count: `${items.length} changes`, iconHtml: I.edit,
+        title: "프롬프트 수정 제안", count: `${items.length} changes`, iconHtml: I.edit,
     });
     frame.className += ' scp-native-prompt-review-frame scp-native-prompt-card';
     frame.dataset.for = msg.id;
-    dismissButton.title = 'Dismiss all';
+    dismissButton.title = "모두 거절";
     dismissButton.disabled = true;
     frame.append(header, list, batchFooter);
     const actions = body.querySelector('.scp-msg-actions');
@@ -218,7 +218,7 @@ export function renderNativePromptReview(msg, wrap, session = getActiveSession(f
         preview.textContent = isLong ? previewText.slice(0, 120) + '…' : previewText;
         if (isLong) {
             let expanded = false;
-            preview.title = 'Click to expand'; preview.style.cursor = 'pointer';
+            preview.title = "클릭하여 펼치기"; preview.style.cursor = 'pointer';
             preview.addEventListener('click', event => {
                 event.stopPropagation();
                 if (window.getSelection()?.toString()) return;
@@ -229,12 +229,12 @@ export function renderNativePromptReview(msg, wrap, session = getActiveSession(f
         }
         if (entry?.status === 'applied') card.className += ' scp-lb-item-applied';
         if (entry?.status === 'rejected') card.className += ' scp-lb-item-rejected';
-        itemMeta.append(el('span', 'Edit', 'scp-lb-proposal-action'), title, badge);
+        itemMeta.append(el('span', "수정", 'scp-lb-proposal-action'), title, badge);
         itemHeader.append(itemMeta, actions); card.append(itemHeader, preview); list.append(card);
         const bound = sourceCurrent() && isValidNativePromptUndoData(row.undo);
-        if (!bound) { badge.textContent = 'Read-only proposal. Request a new proposal for this prompt in the active preset.'; continue; }
-        badge.textContent = 'SillyTavern prompt · ' + (entry.persistence || entry.status);
-        const diff = document.createElement('button'); diff.type = 'button'; diff.className = 'scp-lb-proposal-diff-btn'; diff.title = 'View diff'; diff.setAttribute('aria-label', 'View diff'); diff.innerHTML = I.diff;
+        if (!bound) { badge.textContent = "읽기 전용 제안입니다. 현재 프리셋의 프롬프트에 대해 새 제안을 요청하세요."; continue; }
+        badge.textContent = "실리태번 프롬프트 · " + (entry.persistence || entry.status);
+        const diff = document.createElement('button'); diff.type = 'button'; diff.className = 'scp-lb-proposal-diff-btn'; diff.title = "변경 비교"; diff.setAttribute('aria-label', "변경 비교"); diff.innerHTML = I.diff;
         diff.addEventListener('click', () => openTextDiffModal(entry.target, row.undo.beforeSettings ? JSON.stringify(row.undo.beforeSettings, null, 2) : row.undo.before, row.undo.afterSettings ? JSON.stringify(row.undo.afterSettings, null, 2) : row.undo.after));
         if (entry.status !== 'pending' || entry.applyPending || entry.persistence || isChangeProposalOperationLive(entry)) {
             actions.append(diff);
@@ -243,7 +243,7 @@ export function renderNativePromptReview(msg, wrap, session = getActiveSession(f
         pendingIds.push(entry.id);
         const apply = document.createElement('button'), reject = document.createElement('button');
         apply.type = reject.type = 'button'; apply.className = 'menu_button scp-lb-proposal-item-manual scp-lb-proposal-item-apply'; reject.className = 'scp-lb-proposal-item-reject';
-        apply.textContent = 'Apply'; apply.title = 'Apply and keep a local snapshot for Undo.'; reject.textContent = '✕'; reject.title = 'Reject this change'; reject.setAttribute('aria-label', 'Reject this change');
+        apply.textContent = "적용"; apply.title = "적용하고 되돌리기용 사본 저장"; reject.textContent = '✕'; reject.title = "이 변경 거절"; reject.setAttribute('aria-label', "이 변경 거절");
 
         const canUse = () => sourceCurrent() && card.isConnected && entry.status === 'pending' && !entry.persistence;
         const refresh = () => {
@@ -256,17 +256,17 @@ export function renderNativePromptReview(msg, wrap, session = getActiveSession(f
             const label = status === 'applied' ? '✓ **ACCEPTED**' : '✕ **REJECTED**';
             chat.addHistoryToSwipe?.(msg.id, [`${label}: ✎ EDIT SillyTavern prompt "${entry.target}"`]);
         };
-        const edit = document.createElement('button'); edit.type = 'button'; edit.className = 'scp-lb-proposal-edit-toggle'; edit.textContent = '✎'; edit.title = 'Edit before applying'; edit.setAttribute('aria-label', 'Edit before applying');
+        const edit = document.createElement('button'); edit.type = 'button'; edit.className = 'scp-lb-proposal-edit-toggle'; edit.textContent = '✎'; edit.title = "적용 전 수정"; edit.setAttribute('aria-label', "적용 전 수정");
         edit.addEventListener('click', () => {
             if (!canUse() || isChangeProposalOperationLive(entry)) return;
             const existing = card.querySelector('.scp-native-prompt-editor');
             if (existing) { existing.remove(); return; }
             const panel = document.createElement('div'); panel.className = 'scp-lb-proposal-edit-panel scp-native-prompt-editor';
             const field = document.createElement('textarea'); field.className = 'scp-lb-pe-textarea'; field.rows = 8;
-            field.value = row.undo.after; field.setAttribute('aria-label', 'Edit proposed prompt text');
+            field.value = row.undo.after; field.setAttribute('aria-label', "제안된 프롬프트 수정");
             const save = document.createElement('button'), cancel = document.createElement('button');
             save.type = cancel.type = 'button'; save.className = cancel.className = 'scp-action-btn';
-            save.textContent = 'Save proposal'; cancel.textContent = 'Cancel';
+            save.textContent = "제안 저장"; cancel.textContent = "취소";
             cancel.addEventListener('click', () => panel.remove());
             save.addEventListener('click', async () => {
                 if (!canUse() || isChangeProposalOperationLive(entry)) return;
@@ -286,33 +286,33 @@ export function renderNativePromptReview(msg, wrap, session = getActiveSession(f
                     rows: [{ id: row.undo.id, name: row.undo.beforeSettings?.name || change.id, content: row.undo.before, settings: row.undo.beforeSettings }] });
                 refresh();
             });
-            panel.append(el('label', 'Proposed text'), field, save, cancel); card.append(panel); field.focus();
+            panel.append(el('label', "제안 내용"), field, save, cancel); card.append(panel); field.focus();
         });
         actions.append(edit, diff, apply, reject);
         const rejectAction = async () => {
             if (!canUse() || isChangeProposalOperationLive(entry)) return;
             apply.disabled = reject.disabled = true;
             if (await transitionChangeProposalEvent(session, entry.id, 'rejected')) { await notifyDecision('rejected'); refresh(); }
-            else { badge.textContent = 'The session file did not confirm this rejection.'; reject.disabled = false; }
+            else { badge.textContent = "세션 파일에서 거절 저장을 확인하지 못했습니다."; reject.disabled = false; }
         };
         reject.addEventListener('click', rejectAction);
         const applyAction = async () => {
             if (!canUse() || isChangeProposalOperationLive(entry)) return;
             const allowed = () => sourceCurrent() && getEffectiveSettings(session).nativePromptProposals !== false;
-            if (!allowed() || inspectNativePrompt(row.undo) !== 'before') { badge.textContent = 'The preset, prompt text, or proposal setting changed. Request a fresh edit.'; return; }
+            if (!allowed() || inspectNativePrompt(row.undo) !== 'before') { badge.textContent = "프리셋, 프롬프트 내용 또는 제안 설정이 바뀌었습니다. 새 수정안을 요청하세요."; return; }
             apply.disabled = reject.disabled = true;
             const owner = {};
             try {
                 if (!await prepareChangeProposalEvent(session, entry.id, { undoData: row.undo, reversible: true, applyPending: true, operationOwner: owner })) {
-                    badge.textContent = 'The session file did not confirm the apply request.'; return;
+                    badge.textContent = "세션 파일에서 적용 요청을 확인하지 못했습니다."; return;
                 }
-                if (!allowed()) { badge.textContent = 'The active source changed.'; return; }
+                if (!allowed()) { badge.textContent = "현재 원문이 바뀌었습니다."; return; }
                 if (row.undo.beforeSettings) await writeNativePromptSettings(row.undo, row.undo.beforeSettings, row.undo.afterSettings, allowed);
                 else await writeNativePromptText(row.undo, row.undo.before, row.undo.after, allowed);
                 if (await transitionChangeProposalEvent(session, entry.id, 'applied', { operationOwner: owner })) { await notifyDecision('applied'); refresh(); }
-                else badge.textContent = 'Preset saved. Open the Journal to check the session record.';
+                else badge.textContent = "프리셋을 저장했습니다. 변경 기록에서 세션 기록을 확인하세요.";
             } catch (error) {
-                badge.textContent = error.message || 'The preset save could not be confirmed. Open the Journal to check it.';
+                badge.textContent = error.message || "프리셋 저장을 확인하지 못했습니다. 변경 기록을 열어 확인하세요.";
             } finally {
                 releaseChangeProposalOperation(session, entry.id, owner);
                 if (sourceCurrent() && !entry.applyPending && !entry.persistence && entry.status === 'pending') apply.disabled = reject.disabled = false;
@@ -325,7 +325,7 @@ export function renderNativePromptReview(msg, wrap, session = getActiveSession(f
     if (pendingIds.length) {
         const footer = batchFooter;
         footer.className += ' scp-native-prompt-card scp-native-prompt-batch';
-        for (const [label, method, outcome, className] of [['Apply All', '_applyProposal', 'applied', 'scp-lb-proposal-apply'], ['Reject All', '_rejectProposal', 'rejected', 'scp-lb-proposal-reject']]) {
+        for (const [label, method, outcome, className] of [["모두 적용", '_applyProposal', 'applied', 'scp-lb-proposal-apply'], ["모두 거절", '_rejectProposal', 'rejected', 'scp-lb-proposal-reject']]) {
             const button = document.createElement('button'); button.type = 'button'; button.textContent = label; button.className = className;
             button.disabled = nativeBatchSessions.has(session);
             const runBatch = async () => {

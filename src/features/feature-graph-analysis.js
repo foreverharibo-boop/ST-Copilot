@@ -2,7 +2,7 @@ import { promptHash } from '../utils/util-text.js';
 import { canonical } from '../ui/ui-expansion.js';
 
 const tokens = value => Math.ceil((typeof value === 'string' ? value : JSON.stringify(value)).length / 4);
-const stopped = () => Object.assign(new Error('Graph analysis stopped.'), { name: 'AbortError' });
+const stopped = () => Object.assign(new Error("관계도 분석을 멈췄습니다."), { name: 'AbortError' });
 const assertCurrent = check => { if (check && !check()) throw stopped(); };
 const bounded = (value, fallback, min, max) => Math.max(min, Math.min(max, Math.trunc(Number(value) || fallback)));
 const connectionKey = settings => Object.fromEntries(['connectionSource', 'connectionProfileId', 'customUrl', 'customModel', 'maxTokens', 'analysisReasoning', 'forceStreaming'].map(key => [key, settings?.[key]]));
@@ -37,15 +37,15 @@ export function planGraphExtraction(graph, selectedIds, analysis) {
         let offset = 0, part = 1;
         do {
             const record = { id, part, name: node.name, book: node.book, aliases: node.aliases || [], content: '' };
-            if (!fits([record])) throw new Error('Extraction input budget is too small for the prompt and entry metadata. Increase its input token budget.');
+            if (!fits([record])) throw new Error("추출 프롬프트와 항목 정보를 담기에는 입력 토큰 한도가 너무 작습니다. 한도를 늘려주세요.");
             let lo = 0, hi = content.length - offset;
             while (lo < hi) {
                 const mid = Math.ceil((lo + hi) / 2);
                 if (fits([{ ...record, content: content.slice(offset, offset + mid) }])) lo = mid; else hi = mid - 1;
             }
-            if (!lo && offset < content.length) throw new Error('Extraction input budget leaves no room for entry text.');
+            if (!lo && offset < content.length) throw new Error("항목 본문을 넣을 입력 토큰 여유가 없습니다.");
             if (lo && /[\uD800-\uDBFF]/.test(content[offset + lo - 1]) && offset + lo < content.length) lo--;
-            if (!lo && offset < content.length) throw new Error('Extraction input budget is too small for source text.');
+            if (!lo && offset < content.length) throw new Error("원문을 넣기에는 추출 입력 토큰 한도가 너무 작습니다.");
             chunks.push({ ...record, content: content.slice(offset, offset + lo) });
             offset += lo; part++;
         } while (offset < content.length);
@@ -67,7 +67,7 @@ export function planGraphExtraction(graph, selectedIds, analysis) {
 
 export function validateGraphExtraction(result, payload) {
     if (!result || !Array.isArray(result.entries) || result.entries.length !== payload.records.length)
-        throw new Error('Extraction must return exactly one entry for every supplied id/part. Completed batches were retained.');
+        throw new Error("제공된 각 항목에 정확히 하나의 추출 결과가 필요합니다. 완료된 결과는 보관했습니다.");
     const seen = new Set();
     return result.entries.map(row => {
         const key = row && `${row.id}:${row.part}`;
@@ -76,7 +76,7 @@ export function validateGraphExtraction(result, payload) {
             !Array.isArray(row.entities) || row.entities.length > 40 || row.entities.some(value => typeof value !== 'string' || !value.trim() || value.length > 160) ||
             !Array.isArray(row.facts) || row.facts.length > payload.limits.facts_per_record || row.facts.some(fact =>
                 !fact || typeof fact.text !== 'string' || !fact.text.trim() || fact.text.length > 600 || typeof fact.quote !== 'string' || !fact.quote.trim() || fact.quote.length > 600 || !source.content.includes(fact.quote)))
-            throw new Error('Extraction returned invalid ids, limits, or a quote absent from the supplied source. This batch was not accepted.');
+            throw new Error("추출 결과의 ID, 제한값 또는 원문 인용이 올바르지 않아 이번 결과를 반영하지 않았습니다.");
         seen.add(key);
         return { id: row.id, part: row.part, summary: row.summary, entities: [...new Set(row.entities)],
             facts: row.facts.map(fact => ({ text: fact.text, quote: fact.quote })) };
@@ -123,7 +123,7 @@ function relationPlan(records, graph, selectedIds, analysis, pending = []) {
         const relations = [...new Set(rows.flatMap(row => adjacency.get(row.node.id)))]
             .filter(edge => ids.has(edge.source) && ids.has(edge.target) && (edge.origin !== 'local' || edge.directed || edge.confidence >= 0.6))
             .map(edge => ({ source: byOriginal.get(edge.source).id, target: byOriginal.get(edge.target).id,
-                origin: edge.origin || 'pending', label: edge.label || 'Related', directed: !!edge.directed,
+                origin: edge.origin || 'pending', label: edge.label || "관련", directed: !!edge.directed,
                 reason: String(edge.reason || edge.reasons?.join('; ') || '').slice(0, 320) }));
         return { stage: 'relationships', focus_ids: centers.map(row => row.id),
             records: rows.map(({ node, ...record }) => record), existing_relations: relations };
@@ -142,7 +142,7 @@ function relationPlan(records, graph, selectedIds, analysis, pending = []) {
     for (const record of focal) {
         let next = rows.includes(record) ? rows : [...rows, record];
         if (centers.length && (next.length > maxRows || !fits(next, [...centers, record]))) { flush(); next = [record]; }
-        if (!fits(next, [...centers, record])) throw new Error('Relationship input budget is too small for one extracted record. Increase it or lower summary/fact limits.');
+        if (!fits(next, [...centers, record])) throw new Error("추출 기록 하나를 담기에도 관계 분석 입력 한도가 작습니다. 한도를 늘리거나 요약·사실 수를 줄이세요.");
         rows = next; centers.push(record);
         const scores = new Map();
         for (const edge of adjacency.get(record.node.id)) {
@@ -169,9 +169,9 @@ function relationPlan(records, graph, selectedIds, analysis, pending = []) {
 
 export function decodeGraphRelations(result, batch) {
     if (!batch.analysisIds) return result;
-    if (!result || !Array.isArray(result.edges) || !Array.isArray(result.categories)) throw new Error('Expected relationship edges and categories arrays.');
+    if (!result || !Array.isArray(result.edges) || !Array.isArray(result.categories)) throw new Error("관계와 분류 배열이 필요합니다.");
     const id = value => {
-        if (!Object.hasOwn(batch.analysisIds, value)) throw new Error('Analysis returned an unknown compact record id.');
+        if (!Object.hasOwn(batch.analysisIds, value)) throw new Error("분석 결과에 알 수 없는 기록 ID가 있습니다.");
         return batch.analysisIds[value];
     };
     return { edges: result.edges.map(edge => ({ ...edge, source: id(edge?.source), target: id(edge?.target) })),

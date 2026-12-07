@@ -41,7 +41,7 @@ async function _collectReferencedIds(ctx) {
     });
     if (!res.ok) throw new Error(`Chat list failed: HTTP ${res.status}`);
     const chats = await res.json();
-    if (!Array.isArray(chats)) throw new Error('Chat list was invalid');
+    if (!Array.isArray(chats)) throw new Error("채팅 목록이 올바르지 않습니다");
     for (const chat of chats) {
         addMeta(chat.chat_metadata);
         const chatId = String(chat.file_name ?? chat.chat_id ?? '').replace(/\.jsonl$/i, '');
@@ -57,14 +57,14 @@ async function _collectReferencedIds(ctx) {
 export async function runOrphanCleanup() {
     const ctx = SillyTavern.getContext();
     try {
-        toastr.info('Scanning Copilot session files…', EXT_DISPLAY);
+        toastr.info("코파일럿 세션 파일 검색 중…", EXT_DISPLAY);
         const [onDisk, referenced] = await Promise.all([_listSessionFilesOnDisk(ctx), _collectReferencedIds(ctx)]);
         const candidates = [...onDisk].filter(id => !referenced.has(id));
         _dbgAdd('CLEANUP_SCAN', { onDisk: onDisk.size, referenced: referenced.size, candidates: candidates.length });
         const rows = candidates.slice(0, MAX_LIST_ROWS);
         const more = candidates.length > rows.length ? `\n…and ${candidates.length - rows.length} more` : '';
         await showCustomDialog({
-            type: 'alert', title: 'Session file scan',
+            type: 'alert', title: "세션 파일 검색",
             message: `${candidates.length} file(s) were not referenced by scanned chats. Some chats may not have been scanned, so no files were deleted.${rows.length ? `\n\n${rows.join('\n')}${more}` : ''}`,
         });
     } catch (e) {

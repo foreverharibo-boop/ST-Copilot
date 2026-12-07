@@ -6,15 +6,15 @@ export function createLocalJournalStore(storage, key) {
         revision = raw;
         if (!raw) return null;
         const data = JSON.parse(raw);
-        if (data.version !== 1 || !Array.isArray(data.entries)) throw new Error('Unsupported local journal data.');
+        if (data.version !== 1 || !Array.isArray(data.entries)) throw new Error("지원하지 않는 로컬 변경 기록입니다.");
         return data.entries;
     };
     const write = entries => {
         if (revision === undefined) read();
-        if (storage.getItem(key) !== revision) throw new Error('This journal changed in another tab. Reload before applying another change.');
+        if (storage.getItem(key) !== revision) throw new Error("다른 탭에서 변경 기록이 바뀌었습니다. 새로고침한 뒤 다시 적용하세요.");
         const raw = JSON.stringify({ version: 1, entries });
         storage.setItem(key, raw);
-        if (storage.getItem(key) !== raw) throw new Error('The local journal could not be saved.');
+        if (storage.getItem(key) !== raw) throw new Error("로컬 변경 기록을 저장하지 못했습니다.");
         revision = raw;
     };
     return { read, write };

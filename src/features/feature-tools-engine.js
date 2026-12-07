@@ -188,7 +188,7 @@ async function fetchGitHubJson(url, { accept, maxBytes, signal, key, parse, miss
         if (response.status === 404) throw new ReadmeLookupError(missing);
         if (response.status === 429 || (response.status === 403 &&
             (response.headers.get('x-ratelimit-remaining') === '0' || response.headers.has('retry-after')))) {
-            throw new ReadmeLookupError('GitHub rate limit reached. Try again later.');
+            throw new ReadmeLookupError("GitHub 요청 한도에 도달했습니다. 잠시 후 다시 시도하세요.");
         }
         if (response.status === 403) throw new ReadmeLookupError('GitHub refused public access. The repository may be unavailable or rate limited.');
         throw new ReadmeLookupError('GitHub could not serve this public documentation (HTTP ' + response.status + ').');
@@ -230,7 +230,7 @@ function parseReadme(data, repository) {
     try {
         contentPath = typeof data.path === 'string' ? data.path : filePath.slice(1).map(part => decodeURIComponent(part)).join('/');
         if (!contentPath || contentPath.startsWith('/') || contentPath.includes('\\') || contentPath.split('/').some(part => !part || part === '.' || part === '..')) {
-            throw new Error('Invalid path');
+            throw new Error("경로가 올바르지 않습니다");
         }
     } catch {
         throw new ReadmeLookupError('GitHub returned an unsafe documentation path.');
@@ -251,7 +251,7 @@ function rankReadmeParagraphs(text, topic) {
     const words = [...new Set((topic.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) || []).slice(0, 12))];
     const terms = words.map(word => new RegExp(word, 'iu'));
     const paragraphs = [];
-    let heading = 'Introduction';
+    let heading = "소개";
     let lineNumber = 1;
     let startLine = 1;
     let lines = [];
@@ -323,8 +323,8 @@ function selectReadmeExcerpts(document, repository, topic, page) {
     const sections = parsed.sections;
     const detail = sections[0]?.text.split(/\r?\n/).find(line => /[\p{L}]{3,}/u.test(line) && !/^\s*(?:[#>*-]|\[)/.test(line.trim()));
     let summary = sections.length
-        ? `${parsed.complex ? 'Relevant documentation sections' : 'Relevant section'}: ${sections.map(section => section.section_path).join('; ')}.`
-        : 'No matching section was found in this document. Open the source or request a related linked document.';
+        ? `${parsed.complex ? "관련 문서 구역" : "관련 구역"}: ${sections.map(section => section.section_path).join('; ')}.`
+        : "문서에서 일치하는 구역을 찾지 못했습니다. 원문을 열거나 연결된 관련 문서를 요청하세요.";
     if (detail) summary += ' ' + clipText(detail.trim(), 180);
     return {
         repository: repository.owner + '/' + repository.repo,
@@ -483,9 +483,9 @@ async function lookupExtensionReadme(input, { userRequest, signal: callerSignal,
         return result;
     } catch (error) {
         if (callerSignal?.aborted) throw error;
-        if (timeout.aborted) return { error: 'GitHub documentation lookup timed out.' };
+        if (timeout.aborted) return { error: "GitHub 문서 조회 시간이 초과되었습니다." };
         if (error instanceof ReadmeLookupError) return { error: error.message };
-        return { error: 'GitHub documentation could not be reached. Check the connection and try again.' };
+        return { error: "GitHub 문서에 연결하지 못했습니다. 연결을 확인하고 다시 시도하세요." };
     }
 }
 
@@ -505,10 +505,10 @@ export async function lookupExtensionDocumentation(input, options = {}) {
                 }
             } catch (error) {
                 if (options.signal?.aborted) throw error;
-                return { error: timeout.aborted ? 'Local documentation lookup timed out.' : 'The installed documentation could not be read.' };
+                return { error: timeout.aborted ? "로컬 문서 조회 시간이 초과되었습니다." : "설치된 문서를 읽지 못했습니다." };
             }
-            if (input.source === 'local') return { error: 'No README.md is available in this installed extension folder.' };
-        } else if (input.source === 'local') return { error: 'No unique installed extension matches that name or id.' };
+            if (input.source === 'local') return { error: "이 확장 폴더에 README.md가 없습니다." };
+        } else if (input.source === 'local') return { error: "해당 이름이나 ID의 확장을 하나로 특정할 수 없습니다." };
     }
     return lookupExtensionReadme(input, options);
 }
@@ -555,7 +555,7 @@ export async function executeTool(toolName, toolInput, options) {
                 }
 
                 if (matched) {
-                    const entry = { index: i, role: m.is_user ? 'user' : 'assistant', name: m.name || (m.is_user ? (ctx.name1 || 'User') : (ctx.name2 || 'Character')) };
+                    const entry = { index: i, role: m.is_user ? 'user' : 'assistant', name: m.name || (m.is_user ? (ctx.name1 || "사용자") : (ctx.name2 || "캐릭터")) };
                     if (includeContent) entry.content = text.length > 500 ? text.slice(0, 500) + '...[truncated]' : text;
                     results.push(entry);
                     if (results.length >= maxResults) break;
@@ -707,7 +707,7 @@ export async function executeTool(toolName, toolInput, options) {
         }
         case 'get_char_info': {
             const charInfoFull = getCharInfo();
-            if (!charInfoFull) return { error: 'No active character.' };
+            if (!charInfoFull) return { error: "활성 캐릭터가 없습니다." };
             const charCtx = ctx.characters?.[ctx.characterId];
             const requestedFields = toolInput.fields || ['description', 'personality', 'scenario'];
             const result = { name: charInfoFull.name };
@@ -736,8 +736,8 @@ export async function executeTool(toolName, toolInput, options) {
                 approx_tokens: Math.ceil(totalChars / 3.5),
                 first_message_index: 0,
                 last_message_index: msgs.length - 1,
-                char_name: ctx.name2 || 'Character',
-                user_name: ctx.name1 || 'User',
+                char_name: ctx.name2 || "캐릭터",
+                user_name: ctx.name1 || "사용자",
             };
         }
         case 'get_recent_messages': {
@@ -754,7 +754,7 @@ export async function executeTool(toolName, toolInput, options) {
                 messages: filtered.map(m => ({
                     index: m._idx,
                     role: m.is_user ? 'user' : 'assistant',
-                    name: m.name || (m.is_user ? (ctx.name1 || 'User') : (ctx.name2 || 'Character')),
+                    name: m.name || (m.is_user ? (ctx.name1 || "사용자") : (ctx.name2 || "캐릭터")),
                     content: (m.mes || '').length > 600 ? m.mes.slice(0, 600) + '...[truncated]' : (m.mes || ''),
                 })),
                 note: 'Use "index" values in chat-changes proposals for precise targeting.',

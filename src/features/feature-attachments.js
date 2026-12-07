@@ -110,7 +110,7 @@ export function _renderAttachmentPreviews() {
         const removeBtn = document.createElement('button');
         removeBtn.className = 'scp-att-remove';
         removeBtn.innerHTML = '×';
-        removeBtn.title = 'Remove';
+        removeBtn.title = "제거";
         removeBtn.addEventListener('click', e => {
             e.stopPropagation();
             _dbgAdd('ATTACHMENT_REMOVE', { id: att.id });
@@ -176,7 +176,7 @@ export async function _openTextLightbox(att) {
     let text = att.textContent;
     if (!text && att.file) {
         try { text = await att.file.text(); att.textContent = text; }
-        catch(e) { text = 'Error reading file.'; }
+        catch(e) { text = "파일을 읽지 못했습니다."; }
     }
     pre.textContent = text || 'Loading...';
 

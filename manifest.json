@@ -1,12 +1,12 @@
 {
-    "display_name": "Copilot (ST)",
-    "loading_order": 60,
-    "requires": [],
-    "optional": [],
-    "js": "index.js",
-    "css": "style.css",
-    "author": "QQ-Corporation",
-    "version": "3.0.0",
-    "homePage": "https://github.com/Supker/ST-Copilot",
-    "auto_update": true
+  "display_name": "코파일럿 (ST)",
+  "loading_order": 60,
+  "requires": [],
+  "optional": [],
+  "js": "index.js",
+  "css": "style.css",
+  "author": "QQ-Corporation",
+  "version": "3.0.1",
+  "homePage": "https://github.com/foreverharibo-boop/ST-Copilot",
+  "auto_update": true
 }

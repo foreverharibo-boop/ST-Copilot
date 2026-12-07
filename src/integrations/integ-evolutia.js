@@ -12,7 +12,7 @@ export function _getAspectEvolutiaCharFields() {
         const fields = Array.isArray(activeEgo?.fields) ? activeEgo.fields : (Array.isArray(state.fields) ? state.fields : []);
         const enabled = fields.filter(f => f.enabled !== false && f.content?.trim());
         if (!enabled.length) return null;
-        return enabled.map(f => ({ id: f.id, name: f.name || 'Field', content: f.content }));
+        return enabled.map(f => ({ id: f.id, name: f.name || "항목", content: f.content }));
     } catch(_) { return null; }
 }
 
@@ -38,6 +38,6 @@ export function _getAspectEvolutiaPersonaFields() {
         const fields = Array.isArray(activeEgo?.fields) ? activeEgo.fields : (Array.isArray(personaState.fields) ? personaState.fields : []);
         const enabled = fields.filter(f => f.enabled !== false && f.content?.trim());
         if (!enabled.length) return null;
-        return enabled.map(f => ({ id: f.id, name: f.name || 'Field', content: f.content }));
+        return enabled.map(f => ({ id: f.id, name: f.name || "항목", content: f.content }));
     } catch(e) { return null; }
 }

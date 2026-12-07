@@ -1,6 +1,6 @@
 import { el, toggle } from './ui-expansion.js';
 
-export function multiSelectDropdown(label, options = [], { selected = 'all', allLabel = 'All' } = {}) {
+export function multiSelectDropdown(label, options = [], { selected = 'all', allLabel = "전체" } = {}) {
     const root = el('details', null, 'scp-x-multi-select');
     root.setAttribute('aria-label', label);
     const summary = el('summary', null, 'scp-x-multi-select-summary'),
@@ -12,7 +12,7 @@ export function multiSelectDropdown(label, options = [], { selected = 'all', all
     let rows = [], selectedIds = new Set(), allSelected = selected === 'all', selectAllFuture = selected === 'all', onChange = null;
     const values = () => [...selectedIds];
     const updateSummary = () => {
-        value.textContent = !rows.length ? 'No options' : allSelected ? allLabel : !selectedIds.size ? 'None' :
+        value.textContent = !rows.length ? "선택 항목 없음" : allSelected ? allLabel : !selectedIds.size ? "없음" :
             selectedIds.size <= 2 ? rows.filter(row => selectedIds.has(row.value)).map(row => row.label).join(' · ') : selectedIds.size + ' selected';
         summary.setAttribute('aria-label', label + ': ' + value.textContent);
     };

@@ -13,13 +13,13 @@ export function activationKind(row) {
     return 'direct';
 }
 export const ACTIVATION_TYPES = Object.freeze({
-    direct: { label: 'Direct', icon: 'check' },
-    recursive: { label: 'Recursive', icon: 'graph' },
-    constant: { label: 'Constant', icon: 'pin' },
-    manual: { label: 'Copilot override', icon: 'user' },
-    special: { label: 'Timed / external', icon: 'activity' },
-    restricted: { label: 'Restricted', icon: 'lock' },
-    inactive: { label: 'Inactive', icon: 'file' },
+    direct: { label: "직접", icon: 'check' },
+    recursive: { label: "재귀", icon: 'graph' },
+    constant: { label: "상시 활성", icon: 'pin' },
+    manual: { label: "코파일럿 개별 설정", icon: 'user' },
+    special: { label: "유지 효과 / 외부", icon: 'activity' },
+    restricted: { label: "제한됨", icon: 'lock' },
+    inactive: { label: "비활성", icon: 'file' },
 });
 export function activationAncestors(model, selectedId) {
     const found = new Set(selectedId ? [selectedId] : []);

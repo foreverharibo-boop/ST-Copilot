@@ -40,20 +40,20 @@ export function sortSessions(sessions) {
 export async function showSession(session, messageId) {
     const bucket = getChatBucket(),
         activation = getSessionActivationToken();
-    if (!bucket.sessions.includes(session)) throw new Error('This session is no longer available.');
+    if (!bucket.sessions.includes(session)) throw new Error("더 이상 사용할 수 없는 세션입니다.");
     const current = getCurrentSession();
     if (
         current !== session &&
         current?.isTemporary &&
         !(await showCustomDialog({
             type: 'confirm',
-            title: 'Switch session?',
-            message: 'The current temporary session will be deleted.',
+            title: "세션을 바꿀까요?",
+            message: "현재 임시 세션이 삭제됩니다.",
         }))
     )
         return;
     if (getChatBucket() !== bucket || getSessionActivationToken() !== activation)
-        throw new Error('The active chat or session changed. Reopen the session list.');
+        throw new Error("채팅 또는 세션이 바뀌었습니다. 세션 목록을 다시 여세요.");
     setActiveSession(session.id);
     const selectedActivation = getSessionActivationToken();
     const [chat, app, windowUI] = await Promise.all([
@@ -88,14 +88,14 @@ export async function branchFromMessage(messageId) {
         !source ||
         !(await showCustomDialog({
             type: 'confirm',
-            title: 'Branch conversation?',
+            title: "여기서 대화를 분기할까요?",
             message:
-                'Create an independent conversation through this message? Existing world changes remain applied. Copied proposals are historical and cannot be applied again.',
+                "이 메시지까지의 내용을 복사해 별도의 대화를 만듭니다. 이미 적용한 변경은 유지되며, 복사한 이전 제안은 다시 적용할 수 없습니다. 진행할까요?",
         }))
     )
         return;
     if (source !== getCurrentSession() || activation !== getSessionActivationToken())
-        throw new Error('The active session changed.');
+        throw new Error("현재 세션이 바뀌었습니다.");
     const branch = branchSessionAtMessage(source, messageId);
     await showSession(branch);
 }
@@ -119,7 +119,7 @@ function formatSessionRelativeTime(session) {
     if (!ts || !Number.isFinite(Number(ts))) return '';
     const diffMs = Math.max(0, Date.now() - Number(ts));
     const mins = Math.floor(diffMs / 60000);
-    if (mins < 1) return 'Just now';
+    if (mins < 1) return "방금";
     if (mins < 60) return `${mins}m ago`;
     const hours = Math.floor(mins / 60);
     if (hours < 24) return `${hours}h ago`;
@@ -138,27 +138,27 @@ function getSessionPreview(session) {
     const last = msgs[msgs.length - 1];
     const raw = String(last?.content || '').replace(/```[\s\S]*?```/g, '[code]').replace(/\s+/g, ' ').trim();
     if (!raw) return '';
-    const prefix = last.role === 'user' ? 'You: ' : last.role === 'assistant' ? 'Copilot: ' : '';
+    const prefix = last.role === 'user' ? "사용자: " : last.role === 'assistant' ? "코파일럿: " : '';
     const clipped = raw.length > 105 ? raw.slice(0, 104).trimEnd() + '…' : raw;
     return prefix + clipped;
 }
 
 export function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = {}) {
-    const view = modal('scp-session-organizer', tagsOnly ? 'Session tags' : 'Copilot sessions');
+    const view = modal('scp-session-organizer', tagsOnly ? "세션 태그" : "코파일럿 세션");
     view.dialog?.classList?.add('scp-so-dialog');
     const bucket = getChatBucket();
     const valid = () => getChatBucket() === bucket;
     view.overlay._scpContextCheck = valid;
     const search = input('', 'search');
-    search.placeholder = tagsOnly ? 'Search tags…' : 'Search session names, previews, or tags…';
+    search.placeholder = tagsOnly ? "태그 검색…" : "세션 이름, 미리보기 또는 태그 검색…";
     const filter = el('select', null, 'scp-sp-select');
     const redrawFilters = () => {
         const previous = filter.value;
         filter.replaceChildren();
         for (const [value, text] of [
-            ['all', 'All sessions'],
-            ['pinned', 'Pinned sessions'],
-            ['untagged', 'Untagged'],
+            ['all', "모든 세션"],
+            ['pinned', "고정한 세션"],
+            ['untagged', "태그 없음"],
             ...Object.entries(getSessionTags()).map(([id, tag]) => [id, tag.name]),
         ]) {
             const option = el('option', text);
@@ -178,8 +178,8 @@ export function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = 
     const bannerDesc = el(
         'p',
         tagsOnly
-            ? 'Create reusable colored tags to group related Copilot threads across your chats.'
-            : 'Switch between Copilot conversations for this chat, pin key threads to the top, or organize them with colored tags.',
+            ? "재사용할 수 있는 색상 태그를 만들어 관련된 코파일럿 대화를 묶어보세요."
+            : "이 채팅의 코파일럿 대화를 바꾸거나, 중요한 대화를 위에 고정하거나, 색상 태그로 정리하세요.",
         'scp-so-banner-desc',
     );
     const bannerMeta = el('div', null, 'scp-so-banner-meta');
@@ -188,18 +188,18 @@ export function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = 
 
     if (!tagsOnly) {
         const newSessionBtn = decorateAction(
-            action('New session', async () => {
-                if (!valid()) throw new Error('Chat changed.');
+            action("새 세션", async () => {
+                if (!valid()) throw new Error("채팅이 바뀌었습니다.");
                 const current = getCurrentSession();
                 if (current?.isTemporary) {
                     const ok = await showCustomDialog({
                         type: 'confirm',
-                        title: 'Delete Temporary Session?',
-                        message: 'Your current session is temporary. Creating a new one will permanently delete it. Continue?',
+                        title: "임시 세션을 삭제할까요?",
+                        message: "현재 임시 세션은 새 세션을 만들면 영구 삭제됩니다. 계속할까요?",
                     });
                     if (!ok || !valid()) return;
                 }
-                const defaultName = `Session ${bucket.sessions.length + 1}`;
+                const defaultName = `세션 ${bucket.sessions.length + 1}`;
                 const result = await showSessionDialog({ defaultName });
                 if (result === null || !valid()) return;
                 const created = createSession(result.name.trim() || defaultName, result.isTemporary);
@@ -219,7 +219,7 @@ export function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = 
     let closePicker;
     const editTag = (id) => {
         const tag = getSessionTags()[id],
-            editor = modal('scp-tag-edit', tag ? 'Edit tag' : 'Create tag', {
+            editor = modal('scp-tag-edit', tag ? "태그 수정" : "태그 만들기", {
                 isCurrent: valid,
                 onClose: () => {
                     closePicker?.();
@@ -227,34 +227,25 @@ export function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = 
             }),
             name = input(tag?.name || '');
         let value = tag?.color || '#68b5d5';
-        const preview = el('span', name.value || 'Tag preview', 'scp-x-tag scp-tag-preview');
+        const preview = el('span', name.value || "태그 미리보기", 'scp-x-tag scp-tag-preview');
         const paint = () => {
             const colors = tagColors(value);
-            preview.textContent = name.value.trim() || 'Tag preview';
+            preview.textContent = name.value.trim() || "태그 미리보기";
             preview.style.background = colors.background;
             preview.style.color = colors.text;
             preview.style.borderColor = colors.background;
         };
-        const color = decorateAction(
-            action('Choose color', () => {
-                closePicker = showColorPicker(color, value, (next) => {
-                    value = next;
-                    paint();
-                });
-            }),
-            'tag',
-        );
-        name.setAttribute('aria-label', 'Tag name');
+        name.setAttribute('aria-label', "태그 이름");
         name.addEventListener('input', paint);
         paint();
         editor.body.append(
-            field('Tag name', name),
-            el('small', 'Tags help you find related conversations.', 'scp-x-muted'),
+            field("태그 이름", name),
+            el('small', "태그로 관련된 대화를 쉽게 찾을 수 있습니다.", 'scp-x-muted'),
             preview,
-            color,
-            action('Save', () => {
-                if (!valid()) throw new Error('Chat changed.');
-                if (!name.value.trim()) throw new Error('Enter a tag name.');
+            el('small', '태그 색상도 실리태번 테마를 따릅니다.', 'scp-x-muted'),
+            action("저장", () => {
+                if (!valid()) throw new Error("채팅이 바뀌었습니다.");
+                if (!name.value.trim()) throw new Error("태그 이름을 입력하세요.");
                 getSessionTags()[id || createId()] = { name: name.value.trim(), color: value };
                 saveSettings();
                 editor.close();
@@ -265,7 +256,7 @@ export function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = 
     };
     toolbar.append(
         decorateAction(
-            action('Create tag', () => editTag()),
+            action("태그 만들기", () => editTag()),
             'tag',
         ),
     );
@@ -273,12 +264,12 @@ export function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = 
     view.body.append(headerBanner, toolbar, list);
 
     const editTags = (session) => {
-        const edit = modal('scp-session-tags', 'Manage tags: ' + session.name);
+        const edit = modal('scp-session-tags', "태그 관리: " + session.name);
         for (const [id, tag] of Object.entries(getSessionTags())) {
             const row = el('div', null, 'scp-x-toolbar scp-so-tag-assign-row');
             row.append(
                 toggle(tag.name, (session.tags || []).includes(id), (checked) => {
-                    if (!valid()) throw new Error('Chat changed.');
+                    if (!valid()) throw new Error("채팅이 바뀌었습니다.");
                     session.tags = checked
                         ? [...new Set([...(session.tags || []), id])]
                         : (session.tags || []).filter((t) => t !== id);
@@ -288,17 +279,17 @@ export function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = 
             );
             row.prepend(sessionTagBadges({ tags: [id] }));
             row.append(
-                action('Edit tag', () => editTag(id)),
-                action('Delete tag', async () => {
+                action("태그 수정", () => editTag(id)),
+                action("태그 삭제", async () => {
                     if (
                         !(await showCustomDialog({
                             type: 'confirm',
-                            title: 'Delete tag?',
-                            message: 'Remove this tag from all sessions? Sessions will be kept.',
+                            title: "태그를 삭제할까요?",
+                            message: "모든 세션에서 이 태그를 지울까요? 세션은 유지됩니다.",
                         }))
                     )
                         return;
-                    if (!valid()) throw new Error('Chat changed.');
+                    if (!valid()) throw new Error("채팅이 바뀌었습니다.");
                     deleteSessionTag(id);
                     edit.close();
                     redrawFilters();
@@ -307,7 +298,7 @@ export function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = 
             );
             edit.body.append(row);
         }
-        if (!edit.body.childNodes.length) edit.body.append(el('p', 'Create a tag first to organize your sessions.', 'scp-x-empty'));
+        if (!edit.body.childNodes.length) edit.body.append(el('p', "먼저 태그를 만들어 세션을 정리하세요.", 'scp-x-empty'));
     };
 
     const buildSessionCard = (session) => {
@@ -333,16 +324,16 @@ export function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = 
         const nameEl = el('span', session.name, 'scp-so-name');
         titleRow.append(iconWrap, nameEl);
 
-        if (isActive) titleRow.append(el('span', 'Active', 'scp-so-badge scp-so-badge-active'));
-        if (session.isTemporary) titleRow.append(el('span', 'Temp', 'scp-so-badge scp-so-badge-temp'));
+        if (isActive) titleRow.append(el('span', "활성", 'scp-so-badge scp-so-badge-active'));
+        if (session.isTemporary) titleRow.append(el('span', "임시", 'scp-so-badge scp-so-badge-temp'));
         if (session.overrides && Object.keys(session.overrides).length > 0) {
-            titleRow.append(el('span', 'Custom', 'scp-so-badge scp-so-badge-custom'));
+            titleRow.append(el('span', "사용자 지정", 'scp-so-badge scp-so-badge-custom'));
         }
 
         const previewText = getSessionPreview(session);
         const previewEl = el(
             'div',
-            previewText || 'Empty session — click to open and start chatting',
+            previewText || "빈 세션 · 클릭하여 대화 시작",
             `scp-so-preview${previewText ? '' : ' is-empty'}`,
         );
 
@@ -357,7 +348,7 @@ export function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = 
         mainBtn.append(titleRow, previewEl, metaRow);
 
         const actions = el('div', null, 'scp-so-actions');
-        const pinBtn = action(session.pinned ? 'Unpin' : 'Pin', () => {
+        const pinBtn = action(session.pinned ? "고정 해제" : "고정", () => {
             session.pinned = !session.pinned;
             saveSessionsToMetadata();
             render();
@@ -365,14 +356,14 @@ export function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = 
         pinBtn.classList.add('scp-so-act-btn');
         if (session.pinned) pinBtn.classList.add('is-pinned');
 
-        const tagsBtn = action('Tags', () => editTags(session));
+        const tagsBtn = action("태그", () => editTags(session));
         tagsBtn.classList.add('scp-so-act-btn');
 
-        const renameBtn = action('Rename', async () => {
+        const renameBtn = action("이름 변경", async () => {
             const name = await showCustomDialog({
                 type: 'prompt',
-                title: 'Rename session',
-                message: 'Session name:',
+                title: "세션 이름 변경",
+                message: "세션 이름:",
                 defaultValue: session.name,
             });
             if (typeof name === 'string' && name.trim() && valid()) {
@@ -391,7 +382,7 @@ export function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = 
             const branchRow = el('div', null, 'scp-so-branch');
             const origin = bucket.sessions.find((s) => s.id === session.branchedFrom.sessionId);
             if (origin) {
-                const jumpBtn = action('Branched from: ' + session.branchedFrom.name, () => {
+                const jumpBtn = action("분기 원본: " + session.branchedFrom.name, () => {
                     view.close();
                     return showSession(origin, session.branchedFrom.messageId);
                 });
@@ -399,7 +390,7 @@ export function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = 
                 branchRow.append(jumpBtn);
             } else {
                 branchRow.append(
-                    el('small', 'Branched from: ' + session.branchedFrom.name + ' (source unavailable)', 'scp-x-muted'),
+                    el('small', "분기 원본: " + session.branchedFrom.name + ' (source unavailable)', 'scp-x-muted'),
                 );
             }
             card.append(branchRow);
@@ -410,7 +401,7 @@ export function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = 
     const render = () => {
         list.replaceChildren();
         if (!valid()) {
-            list.append(el('p', 'The chat changed. Reopen the session list.', 'scp-x-empty'));
+            list.append(el('p', "채팅이 바뀌었습니다. 세션 목록을 다시 여세요.", 'scp-x-empty'));
             return;
         }
         if (tagsOnly) {
@@ -427,13 +418,13 @@ export function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = 
                 );
                 const right = el('div', null, 'scp-so-actions');
                 right.append(
-                    action('Edit tag', () => editTag(id)),
-                    action('Delete tag', async () => {
+                    action("태그 수정", () => editTag(id)),
+                    action("태그 삭제", async () => {
                         if (
                             await showCustomDialog({
                                 type: 'confirm',
-                                title: 'Delete tag?',
-                                message: 'Remove this tag from every session?',
+                                title: "태그를 삭제할까요?",
+                                message: "모든 세션에서 이 태그를 지울까요?",
                             })
                         ) {
                             if (!valid()) return;
@@ -450,7 +441,7 @@ export function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = 
                 list.append(
                     el(
                         'p',
-                        'Create your first tag, then assign it from a session’s Tags button.',
+                        "첫 태그를 만든 뒤 세션의 태그 버튼에서 지정하세요.",
                         'scp-x-empty',
                     ),
                 );
@@ -483,8 +474,8 @@ export function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = 
                 el(
                     'p',
                     query || filter.value !== 'all'
-                        ? 'No sessions match these filters.'
-                        : 'No sessions in this chat yet. Click “New session” to start one.',
+                        ? "조건에 맞는 세션이 없습니다."
+                        : "아직 이 채팅의 세션이 없습니다. 새 세션을 눌러 시작하세요.",
                     'scp-x-empty',
                 ),
             );
@@ -505,8 +496,8 @@ export function openSessionOrganizer({ pinnedOnly = false, tagsOnly = false } = 
             for (const s of sessions) list.append(buildSessionCard(s));
         };
 
-        appendGroup('Pinned', pinnedList);
-        appendGroup('All sessions', regularList);
+        appendGroup("고정됨", pinnedList);
+        appendGroup("모든 세션", regularList);
     };
     search.addEventListener('input', render);
     filter.addEventListener('change', render);

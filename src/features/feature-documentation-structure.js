@@ -8,7 +8,7 @@ export function parseDocumentationMarkdown(markdown) {
     const sections = [];
     const links = [];
     const headingStack = [];
-    let current = { heading: 'Introduction', level: 0, startLine: 1, lines: [] };
+    let current = { heading: "소개", level: 0, startLine: 1, lines: [] };
     let fence = null;
     const flush = () => {
         const body = current.lines.join('\n').trim();

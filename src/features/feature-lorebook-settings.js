@@ -41,22 +41,22 @@ export function patchLorebookSettings(entry, change) {
         if (!Object.hasOwn(change, key)) continue;
         const value = change[key];
         if (key === 'trigger') {
-            if (!['selective', 'constant', 'vectorized'].includes(value)) throw new Error('Invalid lorebook trigger.');
+            if (!['selective', 'constant', 'vectorized'].includes(value)) throw new Error("로어북 활성화 조건이 올바르지 않습니다.");
             entry.constant = value === 'constant';
             entry.vectorized = value === 'vectorized';
             entry.selective = true;
             continue;
         }
         if (key === 'outletName') {
-            if (typeof value !== 'string') throw new Error('Invalid outlet name.');
+            if (typeof value !== 'string') throw new Error("아웃렛 이름이 올바르지 않습니다.");
             entry.outletName = value.trim();
             continue;
         }
         if (key === 'position' && (!Number.isInteger(value) || value < 0 || value > 7))
-            throw new Error('Position must be 0–7.');
-        if (key === 'role' && ![0, 1, 2].includes(value)) throw new Error('Role must be 0, 1 or 2.');
+            throw new Error("삽입 위치는 0~7이어야 합니다.");
+        if (key === 'role' && ![0, 1, 2].includes(value)) throw new Error("역할은 0, 1, 2 중 하나여야 합니다.");
         if (key === 'selectiveLogic' && ![0, 1, 2, 3].includes(value))
-            throw new Error('Invalid secondary keyword logic.');
+            throw new Error("보조 키워드 조건이 올바르지 않습니다.");
         if (
             [
                 'order',
@@ -73,20 +73,20 @@ export function patchLorebookSettings(entry, change) {
             !(key === 'delayUntilRecursion' && typeof value === 'boolean') &&
             (!Number.isInteger(value) || value < 0 || value > 100000)
         )
-            throw new Error('Invalid numeric lorebook setting: ' + key);
-        if (key === 'probability' && value > 100) throw new Error('Probability must be 0–100.');
+            throw new Error("로어북 숫자 설정이 올바르지 않습니다: " + key);
+        if (key === 'probability' && value > 100) throw new Error("활성화 확률은 0~100이어야 합니다.");
         if (
             ['excludeRecursion', 'preventRecursion', 'useProbability', 'ignoreBudget', 'groupOverride'].includes(key) &&
             typeof value !== 'boolean'
         )
-            throw new Error('Invalid boolean lorebook setting: ' + key);
+            throw new Error("로어북 켜기/끄기 설정이 올바르지 않습니다: " + key);
         if (['caseSensitive', 'matchWholeWords'].includes(key) && value !== null && typeof value !== 'boolean')
-            throw new Error('Invalid matching option: ' + key);
+            throw new Error("검색 설정이 올바르지 않습니다: " + key);
         if (
             ['keysecondary', 'generationTriggers'].includes(key) &&
             (!Array.isArray(value) || value.some((v) => typeof v !== 'string'))
         )
-            throw new Error('Invalid keyword/trigger array.');
+            throw new Error("키워드 또는 생성 동작 목록이 올바르지 않습니다.");
         entry[key === 'generationTriggers' ? 'triggers' : key] = structuredClone(value);
         if (key === 'probability' && !Object.hasOwn(change, 'useProbability')) {
             entry.useProbability = true;
@@ -99,87 +99,87 @@ export function lorebookSettingsControls(base, change, { proposal = false } = {}
     const specs = [
         [
             'position',
-            'Position',
+            "위치",
             [
-                [0, 'Before character'],
-                [1, 'After character'],
-                [2, 'Before Author’s Note'],
-                [3, 'After Author’s Note'],
-                [4, 'In-chat at depth'],
-                [5, 'Before examples'],
-                [6, 'After examples'],
-                [7, 'Outlet'],
+                [0, "캐릭터 앞"],
+                [1, "캐릭터 뒤"],
+                [2, "작가 노트 앞"],
+                [3, "작가 노트 뒤"],
+                [4, "채팅 내 지정 깊이"],
+                [5, "대화 예시 앞"],
+                [6, "대화 예시 뒤"],
+                [7, "아웃렛"],
             ],
         ],
-        ['outletName', 'Outlet name'],
-        ['order', 'Insertion order'],
+        ['outletName', "아웃렛 이름"],
+        ['order', "삽입 순서"],
         [
             'trigger',
-            'Strategy',
+            "주입 방식",
             [
-                ['selective', 'Normal (keywords)'],
-                ['constant', 'Constant'],
-                ['vectorized', 'Vectorized'],
+                ['selective', "일반 (키워드)"],
+                ['constant', "상시 활성"],
+                ['vectorized', "벡터 검색"],
             ],
         ],
-        ['depth', 'In-chat depth'],
+        ['depth', "채팅 내 깊이"],
         [
             'role',
-            'In-chat role',
+            "채팅 내 역할",
             [
-                [0, 'System'],
-                [1, 'User'],
-                [2, 'Assistant'],
+                [0, "시스템"],
+                [1, "사용자"],
+                [2, "AI"],
             ],
         ],
         [
             'excludeRecursion',
             'Non-recursable',
             [
-                ['false', 'Disabled'],
-                ['true', 'Enabled'],
+                ['false', "비활성화"],
+                ['true', "활성화"],
             ],
         ],
         [
             'preventRecursion',
-            'Prevent further recursion',
+            "추가 재귀 방지",
             [
-                ['false', 'Disabled'],
-                ['true', 'Enabled'],
+                ['false', "비활성화"],
+                ['true', "활성화"],
             ],
         ],
-        ['delayUntilRecursion', 'Delay until recursion (0 = off)'],
+        ['delayUntilRecursion', "재귀 지연 (0 = 끄기)"],
         [
             'selectiveLogic',
-            'Secondary key logic',
+            "보조 키워드 조건",
             [
-                [0, 'AND ANY'],
-                [1, 'NOT ALL'],
-                [2, 'NOT ANY'],
-                [3, 'AND ALL'],
+                [0, "하나 이상 일치 (AND ANY)"],
+                [1, "모두 일치는 아님 (NOT ALL)"],
+                [2, "모두 불일치 (NOT ANY)"],
+                [3, "모두 일치 (AND ALL)"],
             ],
         ],
-        ['keysecondary', 'Secondary keys (comma separated)'],
-        ['scanDepth', 'Scan depth (empty = global)'],
+        ['keysecondary', "보조 키워드 (쉼표로 구분)"],
+        ['scanDepth', "검색 깊이 (빈칸 = 전체 설정)"],
         [
             'caseSensitive',
-            'Case sensitive',
+            "대소문자 구분",
             [
-                ['', 'Use global'],
-                ['false', 'No'],
-                ['true', 'Yes'],
+                ['', "전체 설정 사용"],
+                ['false', "아니요"],
+                ['true', "예"],
             ],
         ],
         [
             'matchWholeWords',
-            'Whole words',
+            "단어 단위 일치",
             [
-                ['', 'Use global'],
-                ['false', 'No'],
-                ['true', 'Yes'],
+                ['', "전체 설정 사용"],
+                ['false', "아니요"],
+                ['true', "예"],
             ],
         ],
-        ['probability', 'Trigger % (0–100)'],
+        ['probability', "활성화 확률 (0~100%)"],
     ];
 
     const fieldWraps = new Map();
@@ -243,13 +243,13 @@ export function lorebookSettingsControls(base, change, { proposal = false } = {}
         const isText = key === 'keysecondary' || key === 'outletName';
         const node = options
             ? select(
-                  proposal ? [['__keep', 'Keep original'], ...options] : options,
+                  proposal ? [['__keep', "원래 값 유지"], ...options] : options,
                   proposal && !hasChangeKey ? '__keep' : String(value),
               )
             : input(Array.isArray(value) ? value.join(', ') : value, isText ? 'text' : 'number');
         if (!options && proposal && !hasChangeKey) {
             node.value = '';
-            node.placeholder = key === 'outletName' ? 'Outlet macro name…' : 'Keep original';
+            node.placeholder = key === 'outletName' ? "아웃렛 매크로 이름…" : "원래 값 유지";
         }
         if (key === 'probability') {
             node.min = '0';
@@ -257,7 +257,7 @@ export function lorebookSettingsControls(base, change, { proposal = false } = {}
         }
         node.dataset.setting = key;
         if (['excludeRecursion', 'preventRecursion', 'delayUntilRecursion'].includes(key)) {
-            node.title = 'Recursion: excludeRecursion (non-recursable), preventRecursion (content won’t trigger other entries), delayUntilRecursion (0 = off, >0 = recursion level).';
+            node.title = "재귀 제외: 재귀 검색에서 제외 / 추가 재귀 방지: 본문이 다른 항목을 활성화하지 않음 / 재귀 지연: 0이면 끄기, 양수는 재귀 단계";
         }
         node.addEventListener('change', () => {
             if (node.value === '__keep') {

@@ -2035,8 +2035,8 @@ export async function buildLocalGraphEngine(books, preferences = {}, helpers) {
             const recipBonus = isUmbrellaRecip ? 0.05 : 0.10;
             const hubDamp = isUmbrellaRecip ? 0.06 : 0;
             weight = clamp01(Math.min(0.99, Math.max(wAB, wBA) + recipBonus - hubDamp));
-            reasons.push(...dAB.reasons, ...dBA.reasons, 'Reciprocal references');
-            if (theme) reasons.push('Shared distinctive terms: ' + theme.terms.join(', '));
+            reasons.push(...dAB.reasons, ...dBA.reasons, "서로 참조");
+            if (theme) reasons.push("공통된 특징어: " + theme.terms.join(', '));
         } else if (hasAB) {
             source = pair.idA;
             target = pair.idB;
@@ -2044,7 +2044,7 @@ export async function buildLocalGraphEngine(books, preferences = {}, helpers) {
             confidence = clamp01(dAB.conf);
             weight = computeDirectWeight(dAB, pair.idB, false, theme);
             reasons.push(...dAB.reasons);
-            if (theme) reasons.push('Shared distinctive terms: ' + theme.terms.join(', '));
+            if (theme) reasons.push("공통된 특징어: " + theme.terms.join(', '));
         } else if (hasBA) {
             source = pair.idB;
             target = pair.idA;
@@ -2052,14 +2052,14 @@ export async function buildLocalGraphEngine(books, preferences = {}, helpers) {
             confidence = clamp01(dBA.conf);
             weight = computeDirectWeight(dBA, pair.idA, false, theme);
             reasons.push(...dBA.reasons);
-            if (theme) reasons.push('Shared distinctive terms: ' + theme.terms.join(', '));
+            if (theme) reasons.push("공통된 특징어: " + theme.terms.join(', '));
         } else {
             source = pair.idA;
             target = pair.idB;
             directed = false;
             confidence = clamp01(theme.confidence);
             weight = clamp01(theme.score);
-            reasons.push('Shared distinctive terms: ' + theme.terms.join(', '));
+            reasons.push("공통된 특징어: " + theme.terms.join(', '));
         }
 
         if (weight < 0.15) continue;

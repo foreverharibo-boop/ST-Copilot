@@ -38,7 +38,7 @@ export function buildAltGreetingsPicker(container, isOverride = false) {
     if (!isEnabled) { container.style.display = 'none'; return; }
 
     if (!greetings.length) {
-        container.innerHTML = '<div style="font-size:11px;color:var(--scp-text-muted);font-style:italic;padding:4px">No alternate greetings found for current character.</div>';
+        container.innerHTML = "<div style=\"font-size:11px;color:var(--scp-text-muted);font-style:italic;padding:4px\">현재 캐릭터에 대체 첫 메시지가 없습니다.</div>";
         container.style.display = '';
         return;
     }
@@ -56,17 +56,17 @@ export function buildAltGreetingsPicker(container, isOverride = false) {
     }
 
     const label = document.createElement('div');
-    label.style.cssText = 'font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--scp-text-muted,#72728a);margin-bottom:5px';
-    label.textContent = 'Which greetings to include:';
+    label.style.cssText = "font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--scp-text-muted,var(--scp-bg));margin-bottom:5px";
+    label.textContent = "포함할 첫 메시지:";
     container.appendChild(label);
 
     const wrap = document.createElement('div');
-    wrap.style.cssText = 'display:flex;flex-direction:column;gap:3px;max-height:120px;overflow-y:auto;padding:4px;background:rgba(0,0,0,.15);border-radius:6px;border:1px solid rgba(255,255,255,.06)';
+    wrap.style.cssText = "display:flex;flex-direction:column;gap:3px;max-height:120px;overflow-y:auto;padding:4px;background:var(--scp-bg);border-radius:6px;border:1px solid var(--scp-text)";
 
     const allBtn = document.createElement('button');
     allBtn.type = 'button';
-    allBtn.style.cssText = 'font-size:10px;cursor:pointer;background:none;border:1px solid rgba(255,255,255,.1);border-radius:4px;color:var(--scp-text-muted,#888);padding:2px 8px;align-self:flex-start;margin-bottom:3px;font-family:inherit';
-    allBtn.textContent = targetArray.length === greetings.length ? 'Deselect All' : 'Select All';
+    allBtn.style.cssText = "font-size:10px;cursor:pointer;background:none;border:1px solid var(--scp-text);border-radius:4px;color:var(--scp-text-muted,var(--scp-bg));padding:2px 8px;align-self:flex-start;margin-bottom:3px;font-family:inherit";
+    allBtn.textContent = targetArray.length === greetings.length ? "전체 선택 해제" : "전체 선택";
 
     allBtn.addEventListener('click', () => {
         const isAll = targetArray.length === greetings.length;
@@ -89,7 +89,7 @@ export function buildAltGreetingsPicker(container, isOverride = false) {
         row.style.cssText = 'display:flex;align-items:flex-start;gap:6px;cursor:pointer;padding:3px 4px;border-radius:4px;transition:background .12s';
 
         const cb = document.createElement('input');
-        cb.type = 'checkbox'; cb.checked = isSelected; cb.style.cssText = 'flex-shrink:0;margin-top:2px;accent-color:var(--scp-accent,#7c6dfa)';
+        cb.type = 'checkbox'; cb.checked = isSelected; cb.style.cssText = "flex-shrink:0;margin-top:2px;accent-color:var(--scp-accent,var(--scp-accent))";
         cb.addEventListener('change', () => {
             let currentArr = [...targetArray];
             if (cb.checked) { if (!currentArr.includes(idx)) currentArr.push(idx); }
@@ -106,12 +106,12 @@ export function buildAltGreetingsPicker(container, isOverride = false) {
             }
 
             saveSettings();
-            allBtn.textContent = currentArr.length === greetings.length ? 'Deselect All' : 'Select All';
+            allBtn.textContent = currentArr.length === greetings.length ? "전체 선택 해제" : "전체 선택";
             targetArray = currentArr;
         });
 
         const text = document.createElement('span');
-        text.style.cssText = 'font-size:11px;color:var(--scp-text,#e2e2e6);line-height:1.4;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical';
+        text.style.cssText = "font-size:11px;color:var(--scp-text,var(--scp-text));line-height:1.4;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical";
         text.textContent = `#${idx + 1}: ${(greeting || '').slice(0, 80)}${greeting?.length > 80 ? '…' : ''}`;
 
         row.appendChild(cb); row.appendChild(text); wrap.appendChild(row);
@@ -242,7 +242,7 @@ export async function undoCharacterProposal(undoData) {
     const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     if (!same(getCharFieldValue(char, undoData.field), undoData.after)) return { status: 'conflict' };
     try { await saveCharacterField(char, undoData.field, structuredClone(undoData.before), { journaled: true, expectedValue: structuredClone(undoData.after) }); }
-    catch (error) { return { status: 'failed', reason: error?.message || 'Character save failed.' }; }
+    catch (error) { return { status: 'failed', reason: error?.message || "캐릭터를 저장하지 못했습니다." }; }
     return same(getCharFieldValue(char, undoData.field), undoData.before)
         ? { status: 'undone' }
         : { status: 'unconfirmed', reason: 'The saved character value did not match the captured prior field.' };
@@ -262,7 +262,7 @@ export function logCharEditHistory(changes, statusStr, afterMsgId = null, charNa
     if (!changes?.length) return;
     try {
         const getFieldLabel = (f) => {
-            const LBLS = { name:'Name', tags:'Tags', description:'Description', personality:'Personality', scenario:'Scenario', first_mes:'First Message', mes_example:'Example Dialogue', authors_note:"Author's Note", user_persona:"User Persona", alternate_greetings:'Alternate Greetings', creator_notes:"Creator's Notes", system_prompt:'Main Prompt Override', post_history_instructions:'Post-History Instructions' };
+            const LBLS = { name:"이름", tags:"태그", description:"설명", personality:"성격", scenario:"상황", first_mes:"첫 메시지", mes_example:"대화 예시", authors_note:"작가 노트", user_persona:"사용자 페르소나", alternate_greetings:"대체 첫 메시지", creator_notes:"제작자 노트", system_prompt:"메인 프롬프트 덮어쓰기", post_history_instructions:"대화 내역 뒤 지시문" };
             if (LBLS[f]) return LBLS[f];
             if (f && f.startsWith('evolutia_char:')) return `Aspect (Char): ${f.split('evolutia_char:')[1]}`;
             if (f && f.startsWith('evolutia_user:')) return `Aspect (User): ${f.split('evolutia_user:')[1]}`;
@@ -270,8 +270,8 @@ export function logCharEditHistory(changes, statusStr, afterMsgId = null, charNa
         };
         const session = originSession;
         if (getCurrentSession() !== session) return;
-        const icon = statusStr === 'Applied' ? '✓' : (statusStr === 'Rejected' ? '✕' : '·');
-        const actionText = statusStr === 'Applied' ? 'ACCEPTED' : (statusStr === 'Rejected' ? 'REJECTED' : 'DISMISSED (ignored)');
+        const icon = statusStr === "적용됨" ? '✓' : (statusStr === "거절됨" ? '✕' : '·');
+        const actionText = statusStr === "적용됨" ? 'ACCEPTED' : (statusStr === "거절됨" ? 'REJECTED' : "거절됨 (무시)");
 
         const newLines = changes.map(c => {
             const patches = c.patches ? ` (${c.patches.length} patch${c.patches.length !== 1 ? 'es' : ''})` : '';
@@ -290,9 +290,9 @@ export function logCharCreationHistory(creationData, statusStr, afterMsgId = nul
     try {
         const session = originSession;
         if (getCurrentSession() !== session) return;
-        const icon = statusStr === 'Applied' ? '✓' : (statusStr === 'Rejected' ? '✕' : '·');
-        const actionText = statusStr === 'Applied' ? 'ACCEPTED' : (statusStr === 'Rejected' ? 'REJECTED' : 'DISMISSED (ignored)');
-        const newLines = [`${icon} **${actionText}**: Character Creation Proposal for "${escHtml(creationData.name_suggestion || 'New Character')}"`];
+        const icon = statusStr === "적용됨" ? '✓' : (statusStr === "거절됨" ? '✕' : '·');
+        const actionText = statusStr === "적용됨" ? 'ACCEPTED' : (statusStr === "거절됨" ? 'REJECTED' : "거절됨 (무시)");
+        const newLines = [`${icon} **${actionText}**: Character Creation Proposal for "${escHtml(creationData.name_suggestion || "새 캐릭터")}"`];
 
         if (afterMsgId && addHistoryToSwipe(afterMsgId, newLines)) return;
 
@@ -395,7 +395,7 @@ export function renderCharCreationCard(creationData, msgEl) {
         }
         proposalIdAmbiguous = !resolved;
     }
-    const entry = proposalIdAmbiguous ? null : (priorVersionEntry && proposalId === baseProposalId ? priorVersionEntry : journal.find(item => item.id === proposalId && originMatches(item)) || recordChangeProposalEvent(journalSession, { id: proposalId, source: 'character', sourceMessageId: msgEl.dataset.id, sourceSwipeIndex, sourceSwipeId: sourceSwipeIdentity, sourceBlockVersion: creationBlockHash, target: 'Create character', preview: JSON.stringify(creationData).slice(0, 1200), reversible: false, reason: 'Created characters cannot be safely removed by journal undo.' }));
+    const entry = proposalIdAmbiguous ? null : (priorVersionEntry && proposalId === baseProposalId ? priorVersionEntry : journal.find(item => item.id === proposalId && originMatches(item)) || recordChangeProposalEvent(journalSession, { id: proposalId, source: 'character', sourceMessageId: msgEl.dataset.id, sourceSwipeIndex, sourceSwipeId: sourceSwipeIdentity, sourceBlockVersion: creationBlockHash, target: "캐릭터 만들기", preview: JSON.stringify(creationData).slice(0, 1200), reversible: false, reason: 'Created characters cannot be safely removed by journal undo.' }));
     if (entry?.status === 'pending' && !entry.readOnly && !entry.sourceBlockVersion) entry.sourceBlockVersion = creationBlockHash;
     const acknowledged = proposalIdAmbiguous ? { readOnly: true } : getAcknowledgedChangeJournal(journalSession).find(item => item.id === proposalId);
     const exactOwner = !proposalIdAmbiguous && isChangeProposalIdUnique(journalSession, proposalId) && originMatches(entry) && entry.sourceBlockVersion === creationBlockHash;
@@ -430,13 +430,13 @@ export function renderCharCreationCard(creationData, msgEl) {
     };
 
     const FIELDS = [
-        { key: 'name',        label: 'Name',            multiline: false },
-        { key: 'tags',        label: 'Tags',             multiline: false, hint: 'comma-separated' },
-        { key: 'description', label: 'Description',      multiline: true, rows: 4 },
-        { key: 'personality', label: 'Personality',      multiline: true, rows: 3 },
-        { key: 'scenario',    label: 'Scenario',         multiline: true, rows: 3 },
-        { key: 'first_mes',   label: 'First Message',    multiline: true, rows: 3 },
-        { key: 'mes_example', label: 'Example Dialogue', multiline: true, rows: 3 },
+        { key: 'name',        label: "이름",            multiline: false },
+        { key: 'tags',        label: "태그",             multiline: false, hint: 'comma-separated' },
+        { key: 'description', label: "설명",      multiline: true, rows: 4 },
+        { key: 'personality', label: "성격",      multiline: true, rows: 3 },
+        { key: 'scenario',    label: "상황",         multiline: true, rows: 3 },
+        { key: 'first_mes',   label: "첫 메시지",    multiline: true, rows: 3 },
+        { key: 'mes_example', label: "대화 예시", multiline: true, rows: 3 },
     ];
 
     const card = document.createElement('div');
@@ -464,12 +464,12 @@ export function renderCharCreationCard(creationData, msgEl) {
     header.className = 'scp-lb-proposal-header';
     const headerLeft = document.createElement('div');
     headerLeft.style.cssText = 'display:flex;align-items:center;gap:8px;flex:1;min-width:0';
-    headerLeft.innerHTML = `<span class="scp-lb-proposal-icon" style="color:var(--scp-success);display:flex"><i class="fa-solid fa-user-plus"></i></span><span class="scp-lb-proposal-title">New Character Proposal</span>`;
+    headerLeft.innerHTML = `<span class="scp-lb-proposal-icon" style="color:var(--scp-success);display:flex"><i class="fa-solid fa-user-plus"></i></span><span class="scp-lb-proposal-title">새 캐릭터 제안</span>`;
     const dismissBtn = document.createElement('button');
-    dismissBtn.className = 'scp-lb-proposal-dismiss'; dismissBtn.innerHTML = I.x; dismissBtn.title = 'Dismiss';
+    dismissBtn.className = 'scp-lb-proposal-dismiss'; dismissBtn.innerHTML = I.x; dismissBtn.title = "거절";
     dismissBtn.addEventListener('click', async () => {
-        if (!currentCard() || !await transitionChangeProposalEvent(journalSession, proposalId, 'rejected', { reason: 'Dismissed by owner.' }) || !currentCard()) return;
-        logCharCreationHistory(editableData, 'Dismissed', card.dataset.for);
+        if (!currentCard() || !await transitionChangeProposalEvent(journalSession, proposalId, 'rejected', { reason: "사용자가 거절했습니다." }) || !currentCard()) return;
+        logCharCreationHistory(editableData, "거절됨", card.dataset.for);
         stripAndRemove();
     });
     header.appendChild(headerLeft); header.appendChild(dismissBtn);
@@ -477,7 +477,7 @@ export function renderCharCreationCard(creationData, msgEl) {
 
     const hint = document.createElement('div');
     hint.style.cssText = 'font-size:11px;color:var(--scp-text-muted);padding:6px 2px 4px;font-style:italic';
-    hint.textContent = 'Review and edit the proposed character. Name is required.';
+    hint.textContent = "제안된 캐릭터를 검토하고 수정하세요. 이름은 필수입니다.";
     card.appendChild(hint);
 
     const fieldsWrap = document.createElement('div');
@@ -514,16 +514,16 @@ export function renderCharCreationCard(creationData, msgEl) {
 
     const createBtn = document.createElement('button');
     createBtn.className = 'scp-lb-proposal-apply';
-    createBtn.innerHTML = '<i class="fa-solid fa-user-plus"></i> Create Character';
+    createBtn.innerHTML = "<i class=\"fa-solid fa-user-plus\"></i> 캐릭터 만들기";
 
     const cancelBtn = document.createElement('button');
     cancelBtn.className = 'scp-lb-proposal-reject';
-    cancelBtn.textContent = 'Cancel';
+    cancelBtn.textContent = "취소";
 
     createBtn.addEventListener('click', async () => {
         if (!currentCard() || createBtn.disabled) return;
         if (!editableData.name?.trim()) {
-            toastr.warning('Character name is required.', EXT_DISPLAY);
+            toastr.warning("캐릭터 이름을 입력하세요.", EXT_DISPLAY);
             inputs.name.focus();
             return;
         }
@@ -531,26 +531,26 @@ export function renderCharCreationCard(creationData, msgEl) {
         const sourceCurrent = () => currentCard() && JSON.stringify([sourceMessage.content, sourceMessage.swipes?.[sourceSwipeIndex]?.content]) === actionSourceVersion;
         const proposal = structuredClone(editableData);
         createBtn.disabled = true;
-        createBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Creating…';
+        createBtn.innerHTML = "<i class=\"fa-solid fa-spinner fa-spin\"></i> 생성 중…";
         try {
             await createCharacterProposalWithIntent(journalSession, proposalId, proposal, creationData, sourceCurrent);
             if (!sourceCurrent()) return;
-            logCharCreationHistory(proposal, 'Applied', card.dataset.for, journalSession);
-            toastr.success(`Character "${escHtml(proposal.name)}" created!`, EXT_DISPLAY);
+            logCharCreationHistory(proposal, "적용됨", card.dataset.for, journalSession);
+            toastr.success(`캐릭터 "${escHtml(proposal.name)}" 생성 완료!`, EXT_DISPLAY);
             stripAndRemove();
         } catch (e) {
             if (!sourceCurrent()) return;
             await transitionChangeProposalEvent(journalSession, proposalId, 'failed', { reason: `Outcome uncertain: ${e.message}` });
             console.error('[ST-Copilot-Debug] Character creation UI error:', e);
-            toastr.error(`Failed: ${e.message}`, EXT_DISPLAY, { timeOut: 10000 });
+            toastr.error(`실패: ${e.message}`, EXT_DISPLAY, { timeOut: 10000 });
             if (e?.code === 'JOURNAL_HOST_UNAVAILABLE') {
                 createBtn.disabled = true;
                 createBtn.title = e.message;
-                createBtn.textContent = 'Creation unavailable';
+                createBtn.textContent = "생성 불가";
                 card.dataset.journalBlockReason = e.message;
             } else {
                 createBtn.disabled = false;
-                createBtn.innerHTML = '<i class="fa-solid fa-user-plus"></i> Create Character';
+                createBtn.innerHTML = "<i class=\"fa-solid fa-user-plus\"></i> 캐릭터 만들기";
             }
         }
     });
@@ -558,7 +558,7 @@ export function renderCharCreationCard(creationData, msgEl) {
         if (!currentCard()) return;
         if (!await transitionChangeProposalEvent(journalSession, proposalId, 'rejected')) return;
         if (!currentCard()) return;
-        logCharCreationHistory(editableData, 'Rejected', card.dataset.for, journalSession);
+        logCharCreationHistory(editableData, "거절됨", card.dataset.for, journalSession);
         stripAndRemove();
     });
 
@@ -624,9 +624,9 @@ function _syncAllCardsToMessage(msgId, originSession = getCurrentSession(), msgE
                 if (!entry) recordChangeProposalEvent(session, {
                     id: change.proposalId, source: 'character', sourceMessageId: msgId, sourceSwipeIndex: msg.swipeIndex || 0,
                     sourceSwipeId: getProposalSwipeIdentity(session, msgId), sourceItemVersion: change.sourceItemVersion,
-                    target: `${change.sourceAvatarId || change.char || 'Character'} / ${change.field || 'unknown field'}`,
+                    target: `${change.sourceAvatarId || change.char || "캐릭터"} / ${change.field || 'unknown field'}`,
                     preview: `${change.action}: ${String(change.value || '').slice(0, 1200)}`, reversible: false,
-                    reason: 'Edited source is persisted before any Apply attempt.',
+                    reason: "적용하기 전에 수정한 제안 원문을 저장합니다.",
                 });
                 const index = card._editableChanges.indexOf(change);
                 change.sourceOriginalProposalId = change.proposalId;
@@ -692,14 +692,14 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
             entry = recordChangeProposalEvent(journalSession, {
                 id: change.proposalId, source: 'character', sourceMessageId: msgId, sourceSwipeIndex, sourceSwipeId: sourceSwipeIdentity, sourceItemVersion: change.sourceItemVersion,
                 target, preview: `${change.action}: ${preview}`.slice(0, 1200), reversible: false,
-                reason: 'The exact character field value is captured before apply.',
+                reason: "적용 직전에 정확한 캐릭터 항목 값을 기록합니다.",
             });
         }
         return isProposalSourceIdentityBlocked(journalSession, change) ? 'pending' : entry.status;
     });
 
     const getFieldLabel = (f) => {
-        const LBLS = { name:'Name', tags:'Tags', description:'Description', personality:'Personality', scenario:'Scenario', first_mes:'First Message', mes_example:'Example Dialogue', authors_note:"Author's Note", user_persona:"User Persona", alternate_greetings:'Alternate Greetings', creator_notes:"Creator's Notes", system_prompt:'Main Prompt Override', post_history_instructions:'Post-History Instructions' };
+        const LBLS = { name:"이름", tags:"태그", description:"설명", personality:"성격", scenario:"상황", first_mes:"첫 메시지", mes_example:"대화 예시", authors_note:"작가 노트", user_persona:"사용자 페르소나", alternate_greetings:"대체 첫 메시지", creator_notes:"제작자 노트", system_prompt:"메인 프롬프트 덮어쓰기", post_history_instructions:"대화 내역 뒤 지시문" };
         if (LBLS[f]) return LBLS[f];
         if (f && f.startsWith('evolutia_char:')) return `Aspect (Char): ${f.split('evolutia_char:')[1]}`;
         if (f && f.startsWith('evolutia_user:')) return `Aspect (User): ${f.split('evolutia_user:')[1]}`;
@@ -793,10 +793,10 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
     const countBadge = document.createElement('span');
     countBadge.className = 'scp-lb-proposal-count';
     countBadge.textContent = `${editableChanges.length} pending`;
-    headerLeft.innerHTML = `<span class="scp-lb-proposal-icon" style="color:var(--scp-accent);display:flex"><i class="fa-solid fa-user-pen"></i></span><span class="scp-lb-proposal-title">Proposed Edits: ${escHtml(char.name)}</span>`;
+    headerLeft.innerHTML = `<span class="scp-lb-proposal-icon" style="color:var(--scp-accent);display:flex"><i class="fa-solid fa-user-pen"></i></span><span class="scp-lb-proposal-title">수정 제안: ${escHtml(char.name)}</span>`;
     headerLeft.appendChild(countBadge);
     const dismissBtn = document.createElement('button');
-    dismissBtn.className = 'scp-lb-proposal-dismiss'; dismissBtn.innerHTML = I.x; dismissBtn.title = 'Dismiss';
+    dismissBtn.className = 'scp-lb-proposal-dismiss'; dismissBtn.innerHTML = I.x; dismissBtn.title = "거절";
     dismissBtn.addEventListener('click', async () => {
         if (!currentCard()) return;
         if (persistEditedSourceBeforeDecision()) return;
@@ -804,12 +804,12 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
         for (let i = 0; i < editableChanges.length; i++) {
             const change = editableChanges[i];
             if (!currentCard()) return;
-            if (!isProposalSourceIdentityBlocked(journalSession, change) && itemStates[i] === 'pending' && await transitionChangeProposalEvent(journalSession, change.proposalId, 'rejected', { reason: 'Dismissed by owner.' })) {
+            if (!isProposalSourceIdentityBlocked(journalSession, change) && itemStates[i] === 'pending' && await transitionChangeProposalEvent(journalSession, change.proposalId, 'rejected', { reason: "사용자가 거절했습니다." })) {
                 if (!currentCard()) return;
                 itemStates[i] = 'rejected'; dismissed.push(change);
             }
         }
-        if (dismissed.length) logCharEditHistory(dismissed, 'Dismissed', msgId, char.name, journalSession);
+        if (dismissed.length) logCharEditHistory(dismissed, "거절됨", msgId, char.name, journalSession);
         _syncAllCardsToMessage(msgId, journalSession, msgEl, preserveUnroutableSource);
         refreshJournalItems(); checkAllResolved();
     });
@@ -833,7 +833,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
             : c.action === 'overwrite' ? '↺ Overwrite'
             : c.action === 'prepend' ? '⬆ Prepend'
             : c.action === 'append_text' ? '⬇ Append'
-            : `✎ Replace${patchCount}`;
+            : `✎ 교체${patchCount}`;
         meta.innerHTML = `<span class="scp-lb-proposal-action">${escHtml(actionLabel)}</span><span class="scp-lb-proposal-name">${escHtml(getFieldLabel(c.field))}${c.index?` #${c.index}`:''}</span>`;
 
         const btns = document.createElement('div');
@@ -841,7 +841,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
 
         if (c.action === 'replace' || c.action === 'overwrite' || c.action === 'prepend' || c.action === 'append_text') {
             const diffBtn = document.createElement('button');
-            diffBtn.className = 'scp-lb-proposal-diff-btn'; diffBtn.title = 'View diff'; diffBtn.innerHTML = I.diff;
+            diffBtn.className = 'scp-lb-proposal-diff-btn'; diffBtn.title = "변경 비교"; diffBtn.innerHTML = I.diff;
             diffBtn.addEventListener('click', e => {
                 e.stopPropagation();
                 const change = editableChanges[ci];
@@ -853,28 +853,28 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
                     original = String(getCharFieldValue(char, change.field));
                 }
                 const result = getAppliedResult(change);
-                const title = `Diff: ${getFieldLabel(c.field)}${c.index?` #${c.index}`:''} (${char.name})`;
+                const title = `변경 비교: ${getFieldLabel(c.field)}${c.index?` #${c.index}`:''} (${char.name})`;
                 openTextDiffModal(title, original, result);
             });
             btns.appendChild(diffBtn);
         }
 
         const editToggleBtn = document.createElement('button');
-        editToggleBtn.className = 'scp-lb-proposal-edit-toggle'; editToggleBtn.title = 'Edit before applying'; editToggleBtn.textContent = '✎';
+        editToggleBtn.className = 'scp-lb-proposal-edit-toggle'; editToggleBtn.title = "적용 전 수정"; editToggleBtn.textContent = '✎';
         btns.appendChild(editToggleBtn);
 
         const applyBtn = document.createElement('button');
-        applyBtn.className = 'scp-lb-proposal-item-apply'; applyBtn.title = 'Apply'; applyBtn.textContent = '✓';
+        applyBtn.className = 'scp-lb-proposal-item-apply'; applyBtn.title = "적용"; applyBtn.textContent = '✓';
 
         if (c.action === 'replace') {
             const { valid, reason } = validateReplaceChange(editableChanges[ci]);
             if (!valid) {
                 applyBtn.disabled = true;
-                applyBtn.title = reason || 'Cannot apply';
+                applyBtn.title = reason || "적용 불가";
                 item.style.borderLeftColor = 'var(--scp-danger)';
                 const warn = document.createElement('div');
                 warn.style.cssText = 'font-size:10px;color:var(--scp-danger);margin-top:4px';
-                warn.textContent = `\u26A0 ${reason || 'SEARCH text not found — this edit may be outdated.'}`;
+                warn.textContent = `\u26A0 ${reason || "찾을 원문이 없습니다. 오래된 수정안일 수 있습니다."}`;
                 meta.appendChild(warn);
             }
         }
@@ -904,7 +904,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
                     return;
                 }
                 if (!currentCard()) return;
-                logCharEditHistory([change], 'Applied', msgId, char.name, journalSession);
+                logCharEditHistory([change], "적용됨", msgId, char.name, journalSession);
                 toastr.success(`[CharEdit] Change applied to ${char.name}.`, EXT_DISPLAY);
                 itemStates[ci] = 'applied'; _syncAllCardsToMessage(msgId, journalSession, msgEl, preserveUnroutableSource);
 
@@ -916,7 +916,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
                 if (!currentCard()) return;
                 const lateEditPersisted = _syncAllCardsToMessage(msgId, journalSession, msgEl, preserveUnroutableSource);
                 if (!lateEditPersisted) toastr.warning('[CharEdit] A later editor value could not be confirmed in the proposal source; it remains visible for recovery.', EXT_DISPLAY);
-                toastr.error(`Failed: ${err.message}`, EXT_DISPLAY);
+                toastr.error(`실패: ${err.message}`, EXT_DISPLAY);
                 applyBtn.disabled = false; applyBtn.textContent = '\u2713';
             } finally {
                 refreshJournalItems();
@@ -924,7 +924,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
         });
 
         const rejectBtn = document.createElement('button');
-        rejectBtn.className = 'scp-lb-proposal-item-reject'; rejectBtn.title = 'Reject'; rejectBtn.textContent = '\u2715';
+        rejectBtn.className = 'scp-lb-proposal-item-reject'; rejectBtn.title = "거절"; rejectBtn.textContent = '\u2715';
         rejectBtn.addEventListener('click', async e => {
             e.stopPropagation();
             if (!currentCard()) return;
@@ -938,7 +938,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
             itemStates[ci] = 'rejected';
             item.classList.add('scp-lb-item-rejected');
             btns.querySelectorAll('button').forEach(b => { b.disabled = true; });
-            logCharEditHistory([editableChanges[ci]], 'Rejected', msgId, char.name, journalSession);
+            logCharEditHistory([editableChanges[ci]], "거절됨", msgId, char.name, journalSession);
             countBadge.textContent = `${getPending()} pending`; updateFooter();
             _syncAllCardsToMessage(msgId, journalSession, msgEl, preserveUnroutableSource);
             checkAllResolved();
@@ -954,7 +954,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
                 return change.patches.map((p, pi) => {
                     const s = (p.search || '').replace(/\n/g, '\u21B5').slice(0, 80);
                     const r = (p.replace || '').replace(/\n/g, '\u21B5').slice(0, 80);
-                    return `Patch ${pi+1}: "${s}" \u2192 "${r}"`;
+                    return `수정 ${pi+1}: "${s}" \u2192 "${r}"`;
                 }).join('\n');
             }
             return change.value || '';
@@ -970,7 +970,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
         };
         refreshPreview();
         previewEl.style.cursor = 'pointer';
-        previewEl.title = 'Click to expand/collapse';
+        previewEl.title = "클릭하여 펼치기 / 접기";
         previewEl.addEventListener('click', e => {
             if (window.getSelection()?.toString().length > 0) return;
             e.stopPropagation();
@@ -998,7 +998,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
                 (change.patches || []).forEach((patch, pi) => {
                     const pHdr = document.createElement('div');
                     pHdr.style.cssText = 'display:flex;align-items:center;justify-content:space-between;margin-bottom:4px';
-                    pHdr.innerHTML = `<span style="font-size:10px;font-weight:700;color:var(--scp-accent);text-transform:uppercase;letter-spacing:.04em">Patch ${pi+1}</span>`;
+                    pHdr.innerHTML = `<span style="font-size:10px;font-weight:700;color:var(--scp-accent);text-transform:uppercase;letter-spacing:.04em">수정 ${pi+1}</span>`;
                     if (change.patches.length > 1) {
                         const delP = document.createElement('button');
                         delP.style.cssText = 'background:none;border:none;color:var(--scp-danger);cursor:pointer;font-size:11px;padding:0;font-family:var(--scp-font)';
@@ -1017,30 +1017,30 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
                     searchTa.className = 'scp-lb-pe-textarea'; searchTa.rows = 2; searchTa.value = patch.search || '';
                     searchTa.placeholder = 'first unique words || last unique words';
                     searchTa.addEventListener('input', () => { editableChanges[ci].patches[pi].search = searchTa.value; });
-                    editPanel.appendChild(mkRow('Anchor', searchTa));
+                    editPanel.appendChild(mkRow("기준 문구", searchTa));
 
                     const replaceTa = document.createElement('textarea');
                     replaceTa.className = 'scp-lb-pe-textarea'; replaceTa.rows = 3; replaceTa.value = patch.replace || '';
                     replaceTa.addEventListener('input', () => { change.patches[pi].replace = replaceTa.value; refreshPreview(); });
-                    editPanel.appendChild(mkRow('Replace', replaceTa));
+                    editPanel.appendChild(mkRow("교체", replaceTa));
 
                     if (pi < change.patches.length - 1) {
                         const sep = document.createElement('div');
-                        sep.style.cssText = 'height:1px;background:rgba(255,255,255,.07);margin:8px 0';
+                        sep.style.cssText = "height:1px;background:var(--scp-text);margin:8px 0";
                         editPanel.appendChild(sep);
                     }
                 });
 
                 const addPatchBtn = document.createElement('button');
                 addPatchBtn.className = 'scp-action-btn'; addPatchBtn.style.marginTop = '8px';
-                addPatchBtn.innerHTML = `${I.plus}<span>Add Patch</span>`;
+                addPatchBtn.innerHTML = `${I.plus}<span>수정 추가</span>`;
                 addPatchBtn.addEventListener('click', () => { change.patches.push({ search: '', replace: '' }); rebuildEditPanel(); });
                 editPanel.appendChild(addPatchBtn);
             } else {
                 const valueTa = document.createElement('textarea');
                 valueTa.className = 'scp-lb-pe-textarea'; valueTa.rows = 5; valueTa.value = change.value || '';
                 valueTa.addEventListener('input', () => { change.value = valueTa.value; refreshPreview(); });
-                editPanel.appendChild(mkRow('Value', valueTa));
+                editPanel.appendChild(mkRow("값", valueTa));
             }
         };
         rebuildEditPanel();
@@ -1062,16 +1062,16 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
     const footer = document.createElement('div');
     footer.className = 'scp-lb-proposal-footer';
     const applyAllBtn = document.createElement('button');
-    applyAllBtn.className = 'scp-lb-proposal-apply'; applyAllBtn.textContent = 'Apply All';
+    applyAllBtn.className = 'scp-lb-proposal-apply'; applyAllBtn.textContent = "모두 적용";
     const rejectAllBtn = document.createElement('button');
-    rejectAllBtn.className = 'scp-lb-proposal-reject'; rejectAllBtn.textContent = 'Reject All';
+    rejectAllBtn.className = 'scp-lb-proposal-reject'; rejectAllBtn.textContent = "모두 거절";
 
     function updateFooter() {
         const p = getPending();
         applyAllBtn.style.display = p > 0 ? '' : 'none';
         rejectAllBtn.style.display = p > 0 ? '' : 'none';
         const actionable = editableChanges.some((change, i) => !isProposalSourceIdentityBlocked(journalSession, change) && itemStates[i] === 'pending' && !isChangeProposalOperationLive(getChangeJournal(journalSession).find(entry => entry.id === change.proposalId)) && !getChangeJournal(journalSession).find(entry => entry.id === change.proposalId)?.applyPending && !getChangeJournal(journalSession).find(entry => entry.id === change.proposalId)?.persistence);
-        applyAllBtn.disabled = !actionable || applyAllBtn.textContent.includes('Applying');
+        applyAllBtn.disabled = !actionable || applyAllBtn.textContent.includes("적용 중");
         rejectAllBtn.disabled = !actionable;
     }
     updateFooter();
@@ -1096,7 +1096,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
         try {
             for (const change of pending) {
                     if (!currentCard()) return;
-                if (!current()) throw new Error('The active session changed.');
+                if (!current()) throw new Error("현재 세션이 바뀌었습니다.");
                 prepared.push(change);
                 hostApplyStarted = true;
                 savedChanges.push(...await applyCharacterProposalWithIntent(journalSession, change, char, msgId, sourceCurrent));
@@ -1121,8 +1121,8 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
                 itemEls[index]?.querySelectorAll('button').forEach(b => { b.disabled = true; });
             }
             if (accepted.length) {
-                logCharEditHistory(accepted, 'Applied', msgId, char.name, journalSession);
-                toastr.success(`[CharEdit] ${accepted.length} change(s) applied to ${char.name}.`, EXT_DISPLAY);
+                logCharEditHistory(accepted, "적용됨", msgId, char.name, journalSession);
+                toastr.success(`[CharEdit] ${accepted.length} 개 변경 적용 대상: ${char.name}.`, EXT_DISPLAY);
             }
             _syncAllCardsToMessage(msgId, journalSession, msgEl, preserveUnroutableSource);
             countBadge.textContent = `${getPending()} pending`; updateFooter();
@@ -1132,8 +1132,8 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
             if (!hostApplyStarted) for (const change of prepared) await prepareChangeProposalEvent(journalSession, change.proposalId, { applyPending: undefined, operationOwner: change });
             const lateEditPersisted = _syncAllCardsToMessage(msgId, journalSession, msgEl, preserveUnroutableSource);
             if (!lateEditPersisted) toastr.warning('[CharEdit] A later editor value could not be confirmed in the proposal source; it remains visible for recovery.', EXT_DISPLAY);
-            toastr.error(`Failed: ${e.message}`, EXT_DISPLAY);
-            applyAllBtn.disabled = false; applyAllBtn.textContent = 'Apply All';
+            toastr.error(`실패: ${e.message}`, EXT_DISPLAY);
+            applyAllBtn.disabled = false; applyAllBtn.textContent = "모두 적용";
         } finally {
             refreshJournalItems();
         }
@@ -1155,7 +1155,7 @@ function _buildCharProposalCardForCharacter(changes, msgEl, char, reservedPropos
             rejected.push(change);
         }
         if (!currentCard()) return;
-        if (rejected.length) logCharEditHistory(rejected, 'Rejected', msgId, char.name, journalSession);
+        if (rejected.length) logCharEditHistory(rejected, "거절됨", msgId, char.name, journalSession);
         countBadge.textContent = `${getPending()} pending`; updateFooter();
         _syncAllCardsToMessage(msgId, journalSession, msgEl, preserveUnroutableSource);
         checkAllResolved();

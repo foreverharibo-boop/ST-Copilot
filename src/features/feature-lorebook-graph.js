@@ -1,3 +1,4 @@
+import { canvasThemeResolver, observeHostTheme } from '../ui/ui-theme.js';
 import { icon, decorateAction } from '../ui/ui-icons.js';
 import {
     GRAPH_DEFAULTS,
@@ -52,14 +53,14 @@ export function graphTerms(text) {
 function category(entry) {
     const text = (entry.comment + ' ' + entry.content.slice(0, 180)).toLocaleLowerCase();
     const tests = [
-        ['Locations', /\b(city|town|temple|forest|village|kingdom)\b|город|деревн|храм|королевств|локаци/u],
-        ['Organizations', /\b(order|guild|organization|faction|clan)\b|орден|гильди|организац|фракци/u],
-        ['Characters', /\b(character|lord|lady|born|he is|she is)\b|персонаж|родился|родилась/u],
-        ['Events', /\b(battle|war|event|festival)\b|событи|война|битва/u],
-        ['Items', /\b(artifact|weapon|sword|item)\b|артефакт|предмет|оружи/u],
-        ['Concepts', /\b(magic|religion|concept|belief)\b|магия|религ|концепц/u],
+        ["장소", /\b(city|town|temple|forest|village|kingdom)\b|город|деревн|храм|королевств|локаци/u],
+        ["조직", /\b(order|guild|organization|faction|clan)\b|орден|гильди|организац|фракци/u],
+        ["캐릭터", /\b(character|lord|lady|born|he is|she is)\b|персонаж|родился|родилась/u],
+        ["사건", /\b(battle|war|event|festival)\b|событи|война|битва/u],
+        ["물건", /\b(artifact|weapon|sword|item)\b|артефакт|предмет|оружи/u],
+        ["개념", /\b(magic|religion|concept|belief)\b|магия|религ|концепц/u],
     ];
-    return tests.find(([, re]) => re.test(text))?.[0] || 'Other';
+    return tests.find(([, re]) => re.test(text))?.[0] || "기타";
 }
 function mentions(text, alias) {
     const hay = text.toLocaleLowerCase(),
@@ -131,12 +132,12 @@ export function graphRejectionKey(proposal, batch) {
 }
 export function validateGraphAnalysis(result, batch) {
     const ids = new Set(batch.map(node => node.id));
-    if (!result || !Array.isArray(result.edges) || !Array.isArray(result.categories)) throw new Error('Invalid analysis format: expected edges and categories arrays. Nothing from this batch was accepted.');
-    if (result.edges.some(edge => !edge || !ids.has(edge.source) || !ids.has(edge.target) || edge.source === edge.target || typeof edge.reason !== 'string' || !edge.reason.trim() || typeof edge.label !== 'string' || !edge.label.trim() || typeof edge.directed !== 'boolean' || !Number.isFinite(edge.confidence) || edge.confidence < 0 || edge.confidence > 1 || (edge.remove !== undefined && typeof edge.remove !== 'boolean')) || result.categories.some(row => !row || !ids.has(row.id) || typeof row.category !== 'string' || !row.category.trim() || typeof row.reason !== 'string')) throw new Error('Analysis contained invalid ids, evidence or values. Nothing from this batch was accepted.');
+    if (!result || !Array.isArray(result.edges) || !Array.isArray(result.categories)) throw new Error("분석 형식이 올바르지 않습니다. 관계와 분류 배열이 필요하며, 이번 결과는 반영하지 않았습니다.");
+    if (result.edges.some(edge => !edge || !ids.has(edge.source) || !ids.has(edge.target) || edge.source === edge.target || typeof edge.reason !== 'string' || !edge.reason.trim() || typeof edge.label !== 'string' || !edge.label.trim() || typeof edge.directed !== 'boolean' || !Number.isFinite(edge.confidence) || edge.confidence < 0 || edge.confidence > 1 || (edge.remove !== undefined && typeof edge.remove !== 'boolean')) || result.categories.some(row => !row || !ids.has(row.id) || typeof row.category !== 'string' || !row.category.trim() || typeof row.reason !== 'string')) throw new Error("분석 결과의 ID, 근거 또는 값이 올바르지 않아 이번 결과는 반영하지 않았습니다.");
     return result;
 }
 async function askGraphJSON(prompt, payload, settings, isCurrent, onController) {
-    if (state.generating || state.abortController) throw new Error('Another generation is running.');
+    if (state.generating || state.abortController) throw new Error("다른 응답을 생성 중입니다.");
     const { callGenerate } = await import('../api.js');
     const session = getCurrentSession();
     state.generating = true;
@@ -163,11 +164,11 @@ async function askGraphJSON(prompt, payload, settings, isCurrent, onController) 
             },
         );
         if (!result?.text || result.isMaxTokens)
-            throw new Error('AI returned an empty/incomplete analysis. Completed batches are retained.');
+            throw new Error("AI 분석이 비어 있거나 불완전합니다. 완료된 결과는 보관했습니다.");
         const text = result.text.replace(/^\s*```(?:json)?\s*/, '').replace(/```\s*$/, '');
         let parsed;
         try { parsed = JSON.parse(text); }
-        catch { throw new Error('The analysis response was not valid JSON. Nothing from this batch was accepted; completed results are retained.'); }
+        catch { throw new Error("분석 응답이 올바른 JSON이 아닙니다. 이번 결과는 반영하지 않았으며 완료된 결과는 보관했습니다."); }
         return parsed;
     } finally {
         state.generating = false;
@@ -185,6 +186,7 @@ async function askGraphAI(batch, graph, config, pending, isCurrent, onController
 }
 export async function openLorebookGraph({ focusId } = {}) {
     const aiAnalysisVisible = false;
+    let stopThemeWatch = null;
     let closed = false,
         frame = null,
         running = false,
@@ -206,7 +208,7 @@ export async function openLorebookGraph({ focusId } = {}) {
         settingsTimer = setTimeout(flushSettings, 400);
     };
     const identity = getChatStorageIdentity();
-    const view = modal('scp-graph-modal', 'Lorebook Knowledge Graph', {
+    const view = modal('scp-graph-modal', "로어북 관계도", {
             wide: true,
             isCurrent: () => identity === getChatStorageIdentity(),
             onClose: () => {
@@ -224,6 +226,7 @@ export async function openLorebookGraph({ focusId } = {}) {
                 if (frame) cancelAnimationFrame(frame);
                 analysisController?.abort();
                 observer?.disconnect();
+                stopThemeWatch?.();
                 unsubscribe?.();
                 removeOutside?.();
             },
@@ -235,8 +238,8 @@ export async function openLorebookGraph({ focusId } = {}) {
     view.dialog.classList.add('scp-graph-dialog');
     const toolbar = el('div', null, 'scp-graph-toolbar'),
         search = input('', 'search');
-    search.placeholder = 'Find a world entry…';
-    search.setAttribute('aria-label', 'Search graph entries');
+    search.placeholder = "세계관 항목 검색…";
+    search.setAttribute('aria-label', "관계도 항목 검색");
     const makeMenu = (label, name) => {
         const details = el('details', null, 'scp-graph-menu'),
             summary = el('summary'),
@@ -246,9 +249,9 @@ export async function openLorebookGraph({ focusId } = {}) {
         toolbar.append(details);
         return { details, summary, content };
     };
-    const bookMenu = makeMenu('Lorebooks', 'book'),
-        aiMenu = makeMenu('AI Analysis', 'ai'),
-        controlMenu = makeMenu('Graph Controls', 'settings');
+    const bookMenu = makeMenu("로어북", 'book'),
+        aiMenu = makeMenu("AI 분석", 'ai'),
+        controlMenu = makeMenu("관계도 설정", 'settings');
     aiMenu.details.classList.add('scp-tone-ai');
     if (!aiAnalysisVisible) aiMenu.details.remove();
     const settingsPanel = controlMenu.content;
@@ -257,7 +260,7 @@ export async function openLorebookGraph({ focusId } = {}) {
     canvas.tabIndex = 0;
     canvas.setAttribute(
         'aria-label',
-        'Interactive lorebook graph. Drag to pan, pinch or scroll to zoom. Search to choose an entry.',
+        "로어북 관계도입니다. 드래그로 이동하고 스크롤이나 두 손가락으로 확대하세요. 검색하여 항목을 선택할 수 있습니다.",
     );
     const stage = el('div', null, 'scp-graph-stage'),
         panel = el('div', null, 'scp-graph-panel'),
@@ -265,7 +268,7 @@ export async function openLorebookGraph({ focusId } = {}) {
     const minimap = el('canvas', null, 'scp-graph-minimap');
     minimap.width = 180;
     minimap.height = 110;
-    minimap.setAttribute('aria-label', 'Graph overview. Click to move the camera.');
+    minimap.setAttribute('aria-label', "관계도 전체 보기. 클릭하면 해당 위치로 이동합니다.");
     minimap.tabIndex = 0;
     const graphStats = el('div', null, 'scp-graph-stats');
     graphStats.setAttribute('role', 'status');
@@ -274,20 +277,20 @@ export async function openLorebookGraph({ focusId } = {}) {
     toolbar.prepend(search);
     const viewTools = el('div', null, 'scp-graph-view-tools');
     const fitButton = decorateAction(
-            action('Fit to view', () => fit()),
+            action("화면에 맞추기", () => fit()),
             'fit',
         ),
         fullscreen = decorateAction(
-            action('Fullscreen', () => {
+            action("전체 화면", () => {
                 const expanded = view.dialog.classList.toggle('scp-graph-fullscreen');
                 fullscreen.setAttribute('aria-pressed', String(expanded));
-                fullscreen.title = expanded ? 'Exit fullscreen' : 'Use the full screen';
+                fullscreen.title = expanded ? "전체 화면 종료" : "전체 화면 사용";
                 wake();
             }),
             'expand',
         );
     const detailsButton = decorateAction(
-        action('Entry details', () => {
+        action("항목 세부 정보", () => {
             const hidden = workspace.classList.toggle('scp-graph-hide-panel');
             detailsButton.setAttribute('aria-pressed', String(!hidden));
             wake();
@@ -296,7 +299,7 @@ export async function openLorebookGraph({ focusId } = {}) {
     );
     detailsButton.setAttribute('aria-pressed', 'true');
     const returnButton = decorateAction(
-        action('Back to full graph', () => {
+        action("전체 관계도로", () => {
             focusOnly = false;
             localRoots.clear();
             filtered();
@@ -308,17 +311,17 @@ export async function openLorebookGraph({ focusId } = {}) {
     returnButton.hidden = true;
     const legend = el('details', null, 'scp-graph-legend');
     const legendTitle = el('summary');
-    legendTitle.append(icon('info'), el('span', 'Legend'));
+    legendTitle.append(icon('info'), el('span', "범례"));
     legend.append(legendTitle);
     const localDepth = select(
         [
-            ['1', 'Depth 1'],
-            ['2', 'Depth 2'],
-            ['3', 'Depth 3'],
+            ['1', "깊이 1"],
+            ['2', "깊이 2"],
+            ['3', "깊이 3"],
         ],
         String(options.localDepth || 1),
     );
-    localDepth.setAttribute('aria-label', 'Local graph depth');
+    localDepth.setAttribute('aria-label', "주변 관계도 깊이");
     localDepth.hidden = true;
     viewTools.append(fitButton, fullscreen, detailsButton, returnButton, localDepth, legend);
     const progress = el('div', null, 'scp-graph-progress'),
@@ -326,49 +329,49 @@ export async function openLorebookGraph({ focusId } = {}) {
         progressText = el('span');
     progress.hidden = true;
     progress.append(icon('ai'), progressText, progressBar);
-    const selectedAI = action('AI Refine Selected', () => refine([...selected])),
-        allAI = action('AI Refine All', async () => {
+    const selectedAI = action("선택 항목 AI 분석", () => refine([...selected])),
+        allAI = action("전체 AI 분석", async () => {
             if (
                 await showCustomDialog({
                     type: 'confirm',
-                    title: 'Analyze the whole graph?',
+                    title: "전체 관계도를 분석할까요?",
                     message:
-                        'Send entry batches to your configured AI? Every result requires review.',
+                        "설정한 AI에 항목을 나눠 보냅니다. 각 결과는 검토 후 적용합니다. 진행할까요?",
                 })
             )
                 await refine();
         }),
-        stopAI = action('Stop', () => {
+        stopAI = action("중지", () => {
             running = false;
             analysisController?.abort();
             syncAI();
         }),
-        reviewAI = action('Review AI proposals', reviewProposals),
-        clearExtractionCache = action('Clear extracted-facts cache', async () => {
+        reviewAI = action("AI 제안 검토", reviewProposals),
+        clearExtractionCache = action("추출한 사실 캐시 비우기", async () => {
             if (running) return;
             const count = Object.keys(preferences.extractionCache || {}).length;
             if (!count) return;
             preferences.extractionCache = {};
             saveSettings({ quiet: true });
-            view.status.textContent = `Cleared ${count} cached extraction batches.`;
+            view.status.textContent = `삭제 완료 ${count} 개의 추출 캐시 묶음.`;
             syncAI();
         });
     selectedAI.hidden = true;
     stopAI.hidden = true;
     const selectedAIHint = el('small', null, 'scp-x-muted'),
         analysisEstimate = el('div', null, 'scp-graph-analysis-estimate'),
-        analysisEstimateSummary = el('strong', 'Approximate input: calculating…'),
+        analysisEstimateSummary = el('strong', "예상 입력 토큰 계산 중…"),
         analysisEstimateDetails = el('details'),
         analysisSettingsAnchor = el('div', null, 'scp-graph-analysis-settings-anchor');
-    analysisEstimateDetails.append(el('summary', 'Batch breakdown'), el('pre', 'Calculating…'));
+    analysisEstimateDetails.append(el('summary', "요청 묶음별 상세"), el('pre', 'Calculating…'));
     analysisEstimate.append(analysisEstimateSummary, analysisEstimateDetails,
-        el('small', 'Approximate input tokens use characters ÷ 4 and include the current analysis prompt and batch payload. Two-stage estimates assume extraction cache misses; hits may skip requests. Lorebook filters hide entries visually; AI Refine All still includes the whole graph.', 'scp-x-muted'));
+        el('small', "입력 토큰은 글자 수 ÷ 4로 추정하며 분석 프롬프트와 전송 내용을 포함합니다. 2단계 추정은 캐시가 없다고 가정하므로 재사용 시 요청이 줄어듭니다. 로어북 필터는 화면 표시만 바꾸며 전체 AI 분석은 모든 항목을 포함합니다.", 'scp-x-muted'));
     let refreshAnalysisEstimate = () => {};
     const analysisSettingsChanged = () => refreshAnalysisEstimate();
     aiMenu.content.append(
         el(
             'p',
-            'AI analysis starts only when requested. Two-stage mode sends source entries for fact extraction, then analyzes compact facts; direct mode analyzes source entries. Every relation suggestion still requires review.',
+            "AI 분석은 직접 실행할 때만 시작합니다. 2단계 방식은 원문에서 사실을 추출한 뒤 관계를 분석하며, 직접 방식은 원문을 바로 분석합니다. 관계 제안은 항상 검토 후 적용합니다.",
             'scp-x-muted',
         ),
         selectedAI,
@@ -390,7 +393,7 @@ export async function openLorebookGraph({ focusId } = {}) {
         selectedAI.title = selected.size + ' selected entries';
         selectedAIHint.hidden = true;
         selectedAIHint.textContent =
-            'Selected: ' +
+            "선택: " +
             graph.nodes
                 .filter((node) => selected.has(node.id))
                 .map((node) => node.name)
@@ -399,13 +402,13 @@ export async function openLorebookGraph({ focusId } = {}) {
             (selected.size > 6 ? ' and ' + (selected.size - 6) + ' more' : '');
         reviewAI.replaceChildren(
             icon('layers'),
-            el('span', 'Review proposals'),
+            el('span', "제안 검토"),
             el('b', String(preferences.pending.length), 'scp-count-badge'),
         );
         reviewAI.disabled = !preferences.pending.length;
         clearExtractionCache.disabled = !Object.keys(preferences.extractionCache || {}).length || running;
         aiMenu.summary.querySelector('span').textContent =
-            'AI Analysis' + (preferences.pending.length ? ' · ' + preferences.pending.length : '');
+            "AI 분석" + (preferences.pending.length ? ' · ' + preferences.pending.length : '');
         refreshAnalysisEstimate();
     };
     view.body.append(toolbar, viewTools, progress, workspace);
@@ -458,7 +461,7 @@ export async function openLorebookGraph({ focusId } = {}) {
                 menu.summary.focus();
             }
         });
-    view.status.textContent = 'Building graph locally…';
+    view.status.textContent = "로컬 관계도 구성 중…";
     const books = {};
     for (const name of getActiveLorebookNames()) {
         const data = await fetchWorldInfoBook(name);
@@ -487,20 +490,21 @@ export async function openLorebookGraph({ focusId } = {}) {
         view.close();
         return view;
     }
-    const PALETTE = ['#79bce8', '#a7c67d', '#c99ae0', '#dfb57b', '#df93a9', '#78c9c8', '#a6adbb'];
+    stopThemeWatch = observeHostTheme(() => { minimapDirty = true; wake(); });
+    const PALETTE = ["var(--scp-accent)", "var(--scp-accent)", "var(--scp-accent)", "var(--scp-accent)", "var(--scp-accent)", "var(--scp-accent)", "var(--scp-text)"];
     const localRoots = new Set();
     const positions = new Map(),
         hiddenBooks = new Set(options.hiddenBooks || []),
         hiddenCategories = new Set(options.hiddenCategories || []),
         allCategories = [
             ...new Set([
-                'Characters',
-                'Locations',
-                'Organizations',
-                'Events',
-                'Items',
-                'Concepts',
-                'Other',
+                "캐릭터",
+                "장소",
+                "조직",
+                "사건",
+                "물건",
+                "개념",
+                "기타",
                 ...graph.nodes.map((n) => n.category),
             ]),
         ];
@@ -519,7 +523,7 @@ export async function openLorebookGraph({ focusId } = {}) {
                 allCategories.push(node.category);
                 categoryColor.set(node.category, PALETTE[(allCategories.length - 1) % 7]);
             }
-            node._color = categoryColor.get(node.category) || '#a6adbb';
+            node._color = categoryColor.get(node.category) || "var(--scp-text)";
             node._shortName = node.name.length > 42 ? node.name.slice(0, 40) + '…' : node.name;
             nodeById.set(node.id, node);
         }
@@ -620,22 +624,22 @@ export async function openLorebookGraph({ focusId } = {}) {
         settingsPanel.append(details);
         return details;
     };
-    const forces = section('Layout & forces', 'graph', true),
-        dragSection = section('Drag physics', 'grip'),
-        appearance = section('Appearance', 'layers'),
-        filters = section('Filters', 'filter');
+    const forces = section("배치와 움직임", 'graph', true),
+        dragSection = section("드래그 움직임", 'grip'),
+        appearance = section("화면 표시", 'layers'),
+        filters = section("필터", 'filter');
     const dragModeSelect = select(
         [
-            ['all', 'Whole graph'],
-            ['connected', 'Connected cluster only'],
-            ['neighbors', 'Direct neighbors (1-hop)'],
-            ['neighbors2', 'Nearby neighborhood (2-hop)'],
-            ['single', 'Dragged node only (no physics)'],
+            ['all', "전체 관계도"],
+            ['connected', "연결된 묶음만"],
+            ['neighbors', "직접 연결된 항목 (1단계)"],
+            ['neighbors2', "가까운 주변 항목 (2단계)"],
+            ['single', "드래그한 항목만 (물리 효과 없음)"],
         ],
         options.dragMode || 'all',
     );
     dragModeSelect.dataset.optionKey = 'dragMode';
-    dragModeSelect.setAttribute('aria-label', 'Drag physics scope');
+    dragModeSelect.setAttribute('aria-label', "드래그 영향 범위");
     dragModeSelect.addEventListener('change', () => {
         options.dragMode = dragModeSelect.value;
         dragActiveRootId = null;
@@ -649,11 +653,11 @@ export async function openLorebookGraph({ focusId } = {}) {
         }
         scheduleSettings();
     });
-    const dragModeField = field('Drag scope', dragModeSelect);
-    dragModeField.append(el('small', 'Which nodes react when you drag an entry.', 'scp-x-muted'));
+    const dragModeField = field("드래그 범위", dragModeSelect);
+    dragModeField.append(el('small', "항목을 끌 때 함께 움직일 노드입니다.", 'scp-x-muted'));
     dragSection.append(dragModeField);
-    const preset = select([['Custom', 'Custom'], ...Object.keys(GRAPH_PRESETS)], 'Custom');
-    preset.setAttribute('aria-label', 'Layout preset');
+    const preset = select([["사용자 지정", "사용자 지정"], ...Object.keys(GRAPH_PRESETS)], "사용자 지정");
+    preset.setAttribute('aria-label', "배치 프리셋");
     const syncControls = () => {
         for (const control of settingsPanel.querySelectorAll('[data-option-key]')) {
             const value = options[control.dataset.optionKey];
@@ -674,34 +678,34 @@ export async function openLorebookGraph({ focusId } = {}) {
     preset.addEventListener('change', () => {
         if (GRAPH_PRESETS[preset.value]) spread(GRAPH_PRESETS[preset.value]);
     });
-    forces.append(field('Layout preset', preset));
+    forces.append(field("배치 프리셋", preset));
     for (const [key, label, min, max, step, help, parent] of [
-        ['distance', 'Link distance', 35, 1800, 5, 'Preferred space between connected entries.', forces],
-        ['repulsion', 'Repulsion', 0.1, 1000, 0.1, 'Push nodes and groups apart.', forces],
+        ['distance', "연결 거리", 35, 1800, 5, "연결된 항목 사이의 기본 간격입니다.", forces],
+        ['repulsion', "밀어내는 힘", 0.1, 1000, 0.1, "노드와 묶음 사이를 밀어냅니다.", forces],
         [
             'attraction',
-            'Attraction',
+            "당기는 힘",
             0.001,
             0.05,
             0.001,
-            'How firmly connections hold their preferred distance.',
+            "연결선이 기본 거리를 유지하는 힘입니다.",
             forces,
         ],
-        ['dragStrength', 'Pull & force strength', 0.1, 3, 0.05, 'How strongly linked and nearby nodes react while dragging.', dragSection],
-        ['dragDamping', 'Inertia / springiness', 0.45, 0.95, 0.01, 'Higher values glide longer and spring more freely; lower values feel heavier and settle faster.', dragSection],
-        ['dragSpeed', 'Movement speed limit', 0.2, 3, 0.05, 'Maximum speed nodes can travel per frame when pulled.', dragSection],
-        ['dragSettleThreshold', 'Stop threshold', 0.01, 0.5, 0.01, 'How tiny movement must get before physics naturally stops after release.', dragSection],
-        ['nodeSize', 'Node size', 2, 20, 1, 'Size of the entry dots.', appearance],
-        ['labelThreshold', 'Label visibility threshold', 0, 1, 0.01, 'Relative to Fit zoom: 0 always shows labels; 1 shows them when zoomed in to twice the Fit scale. Selected names remain visible.', appearance],
-        ['lineWidth', 'Link thickness', 0.3, 5, 0.1, 'Thickness stays readable while zooming.', appearance],
-        ['minWeight', 'Minimum link weight', 0, 1, 0.05, 'Hide weak local relationships.', filters],
+        ['dragStrength', "당기는 힘", 0.1, 3, 0.05, "드래그할 때 연결된 항목과 주변 항목이 따라오는 강도입니다.", dragSection],
+        ['dragDamping', "관성 / 탄성", 0.45, 0.95, 0.01, "값이 높으면 더 오래 미끄러지고 탄력 있게 움직이며, 낮으면 무겁고 빠르게 멈춥니다.", dragSection],
+        ['dragSpeed', "최대 이동 속도", 0.2, 3, 0.05, "당겨질 때 노드가 한 프레임에 움직일 최대 속도입니다.", dragSection],
+        ['dragSettleThreshold', "정지 기준", 0.01, 0.5, 0.01, "놓은 뒤 움직임이 이 값보다 작아지면 멈춥니다.", dragSection],
+        ['nodeSize', "노드 크기", 2, 20, 1, "항목을 나타내는 점의 크기입니다.", appearance],
+        ['labelThreshold', "이름 표시 기준", 0, 1, 0.01, "화면 맞춤 배율 기준입니다. 0이면 항상, 1이면 두 배 확대 시 이름을 표시합니다. 선택한 이름은 항상 표시됩니다.", appearance],
+        ['lineWidth', "연결선 굵기", 0.3, 5, 0.1, "확대하거나 축소해도 알아볼 수 있도록 유지됩니다.", appearance],
+        ['minWeight', "최소 연결 가중치", 0, 1, 0.05, "약한 로컬 추정 관계를 숨깁니다.", filters],
         [
             'minConfidence',
-            'Minimum confidence',
+            "최소 신뢰도",
             0,
             1,
             0.05,
-            'Filter uncertain relationship evidence.',
+            "근거가 불확실한 관계를 걸러냅니다.",
             filters,
         ],
     ]) {
@@ -739,12 +743,12 @@ export async function openLorebookGraph({ focusId } = {}) {
                 }
                 boundsDirty = true;
                 minimapDirty = true;
-                preset.value = 'Custom';
+                preset.value = "사용자 지정";
                 update();
                 scheduleSettings();
                 wake();
             } else if (key === 'repulsion' || key === 'attraction') {
-                preset.value = 'Custom';
+                preset.value = "사용자 지정";
                 update();
                 scheduleSettings();
                 scheduleRelayout();
@@ -762,12 +766,12 @@ export async function openLorebookGraph({ focusId } = {}) {
         parent.append(group);
     }
     for (const [key, label, parent] of [
-        ['dragRepel', 'Repel nodes while dragging', dragSection],
-        ['dragContinueAfterDrop', 'Continue physics after release', dragSection],
-        ['arrows', 'Directional arrows', appearance],
-        ['labels', 'Entry labels', appearance],
+        ['dragRepel', "드래그할 때 노드 밀어내기", dragSection],
+        ['dragContinueAfterDrop', "놓은 뒤에도 움직임 유지", dragSection],
+        ['arrows', "방향 화살표", appearance],
+        ['labels', "항목 이름", appearance],
         ['minimap', 'Mini-map', appearance],
-        ['hideIsolated', 'Hide isolated entries', filters],
+        ['hideIsolated', "연결 없는 항목 숨기기", filters],
     ]) {
         const control = toggle(label, options[key], (checked) => {
             options[key] = checked;
@@ -786,8 +790,8 @@ export async function openLorebookGraph({ focusId } = {}) {
         parent.append(control);
     }
     const bookSearch = input('', 'search');
-    bookSearch.placeholder = 'Search lorebooks…';
-    bookSearch.setAttribute('aria-label', 'Search lorebooks');
+    bookSearch.placeholder = "로어북 검색…";
+    bookSearch.setAttribute('aria-label', "로어북 검색");
     const bookList = el('div', null, 'scp-graph-book-list'),
         bookCount = el('small', null, 'scp-x-muted');
     const syncBooks = () => {
@@ -810,8 +814,8 @@ export async function openLorebookGraph({ focusId } = {}) {
     bookMenu.content.append(
         bookSearch,
         bookCount,
-        action('Select all', () => setBooks(true)),
-        action('Deselect all', () => setBooks(false)),
+        action("전체 선택", () => setBooks(true)),
+        action("전체 선택 해제", () => setBooks(false)),
         bookList,
     );
     for (const book of Object.keys(books)) {
@@ -842,13 +846,13 @@ export async function openLorebookGraph({ focusId } = {}) {
         control.querySelector('input').dataset.categoryFilter = group;
         filters.append(control);
     }
-    const reset = action('Reset settings', async () => {
+    const reset = action("설정 초기화", async () => {
         if (
             !(await showCustomDialog({
                 type: 'confirm',
-                title: 'Reset graph settings?',
+                title: "관계도 설정을 초기화할까요?",
                 message:
-                    'Restore layout, filters and appearance? Your manual relations and reviewed AI results will be kept.',
+                    "배치, 필터, 모양을 초기화합니다. 직접 만든 관계와 검토한 AI 결과는 유지합니다.",
             }))
         )
             return;
@@ -860,7 +864,7 @@ export async function openLorebookGraph({ focusId } = {}) {
         focusOnly = false;
         localRoots.clear();
         search.value = '';
-        preset.value = 'Balanced';
+        preset.value = "균형";
         localDepth.value = String(options.localDepth);
         bookSearch.value = '';
         for (const row of bookList.children) row.hidden = false;
@@ -880,8 +884,8 @@ export async function openLorebookGraph({ focusId } = {}) {
         const context = SillyTavern.getContext(),
         contextLimit = context.chatCompletionSettings?.openai_max_context || context.maxContext || 8192,
             modes = [
-                { label: 'Selected', ids: [...selected], mode: 'selected' },
-                { label: 'All', ids: null, mode: 'all' },
+                { label: "선택됨", ids: [...selected], mode: 'selected' },
+                { label: "전체", ids: null, mode: 'all' },
             ];
         const reports = modes.map(({ label, ids, mode }) => {
             try {
@@ -891,25 +895,25 @@ export async function openLorebookGraph({ focusId } = {}) {
                 if (analysis.strategy === 'two-stage') {
                     const estimate = estimateTwoStageGraph(graph, ids, analysis, preferences.pending),
                         batches = [
-                            ...estimate.extractionBatchTokens.map((tokens, index) => ({ label: `Extract ${index + 1}`, tokens })),
-                            ...estimate.relationBatchTokens.map((tokens, index) => ({ label: `Relations ${index + 1}`, tokens })),
+                            ...estimate.extractionBatchTokens.map((tokens, index) => ({ label: `추출 ${index + 1}`, tokens })),
+                            ...estimate.relationBatchTokens.map((tokens, index) => ({ label: `관계 ${index + 1}`, tokens })),
                         ];
                     return { label, count: batches.length, tokens: estimate.totalTokens, batches, truncatedEntries: estimate.truncatedEntries, planningError: estimate.relationPlanningError, preliminary: true };
                 }
                 const estimate = graphAnalysisInputEstimate(graph, ids, Math.min(graphAnalysisMaxChars(contextLimit), analysis.inputTokens * 4), analysis.entriesPerBatch, analysis.prompt, preferences.pending),
-                    batches = estimate.batchTokens.map((tokens, index) => ({ label: `Batch ${index + 1}`, tokens }));
+                    batches = estimate.batchTokens.map((tokens, index) => ({ label: `요청 묶음 ${index + 1}`, tokens }));
                 return { label, count: estimate.batches.length, tokens: estimate.totalTokens, batches, truncatedEntries: estimate.truncatedEntries, preliminary: false };
             } catch (error) {
                 return { label, error: error.message };
             }
         });
         analysisEstimateSummary.textContent = reports.map(report => report.error
-            ? `${report.label}: estimate unavailable · check analysis settings`
+            ? `${report.label}: 추정 불가 · 분석 설정 확인`
             : `${report.label}: ~${report.tokens.toLocaleString()} tokens · ${report.count} ${report.count === 1 ? 'batch' : 'batches'}`).join('   |   ');
         analysisEstimateDetails.querySelector('pre').textContent = reports.map(report =>
             report.error
                 ? `${report.label}: ${report.error}`
-                : `${report.label} (${report.count} requests${report.preliminary ? ' · preliminary Stage 2 estimate; exact batch sizes appear after extraction' : ` · ${report.truncatedEntries} entries shortened for direct-mode batch limits`}): ${report.batches.length ? report.batches.map(batch => `${batch.label}: ~${batch.tokens.toLocaleString()} tokens`).join('\n') : 'No entries to send.'}${report.planningError ? `\nRelationship planning: ${report.planningError}` : ''}`,
+                : `${report.label} (${report.count} 회 요청${report.preliminary ? ' · preliminary Stage 2 estimate; exact batch sizes appear after extraction' : ` · ${report.truncatedEntries} 개 항목이 요청 한도에 맞게 축약됨`}): ${report.batches.length ? report.batches.map(batch => `${batch.label}: ~${batch.tokens.toLocaleString()} 토큰`).join('\n') : "전송할 항목이 없습니다."}${report.planningError ? `\nRelationship planning: ${report.planningError}` : ''}`,
         ).join('\n\n');
     };
     if (aiAnalysisVisible) mountAnalysisSettings(analysisSettingsAnchor, 'graph', { onChange: refreshAnalysisEstimate });
@@ -923,16 +927,16 @@ export async function openLorebookGraph({ focusId } = {}) {
     for (const [index, group] of allCategories.entries()) {
         const item = el('span'),
             dot = el('i');
-        dot.style.background = ['#79bce8', '#a7c67d', '#c99ae0', '#dfb57b', '#df93a9', '#78c9c8', '#a6adbb'][
+        dot.style.background = ["var(--scp-accent)", "var(--scp-accent)", "var(--scp-accent)", "var(--scp-accent)", "var(--scp-accent)", "var(--scp-accent)", "var(--scp-text)"][
             index % 7
         ];
         item.append(dot, document.createTextNode(group));
         legendContent.append(item);
     }
     for (const [origin, color, description] of [
-        ['local', '#76a7ca', 'Local: inferred from text'],
-        ['manual', '#e3bc77', 'Manual: user-defined relation'],
-        ['ai', '#c0a1df', 'AI: reviewed suggestion'],
+        ['local', "var(--scp-accent)", "로컬: 텍스트에서 추정한 관계"],
+        ['manual', "var(--scp-accent)", "수동: 사용자가 정한 관계"],
+        ['ai', "var(--scp-accent)", "AI: 검토한 제안"],
     ]) {
         const item = el('span'),
             line = el('i', null, 'scp-legend-line');
@@ -943,7 +947,7 @@ export async function openLorebookGraph({ focusId } = {}) {
     legendContent.append(
         el(
             'small',
-            'Node size also reflects the number of links. Arrows indicate a directional relation. Suggestions are not proof of lorebook activation.',
+            "노드 크기에는 연결 수도 반영됩니다. 화살표는 관계의 방향입니다. 관계 제안이 로어북 활성화를 입증하지는 않습니다.",
             'scp-x-muted',
         ),
     );
@@ -1000,7 +1004,7 @@ export async function openLorebookGraph({ focusId } = {}) {
         ai_dim: [],
         ai_hi: [],
     };
-    const ORIGIN_COLOR = { local: '#76a7ca', manual: '#e3bc77', ai: '#c0a1df' };
+    const ORIGIN_COLOR = { local: "var(--scp-accent)", manual: "var(--scp-accent)", ai: "var(--scp-accent)" };
     const resolveDragActiveIds = (rootId) => {
         const mode = options.dragMode || 'all';
         if (mode === 'all' || !rootId) return null;
@@ -1078,6 +1082,7 @@ export async function openLorebookGraph({ focusId } = {}) {
         arr.push(x, y, bx + px, by + py, bx - px, by - py);
     };
     function draw() {
+        const themeColor = canvasThemeResolver(stage);
         frame = null;
         if (closed || !view.overlay.isConnected) return;
         if (stageSizeDirty) {
@@ -1155,7 +1160,7 @@ export async function openLorebookGraph({ focusId } = {}) {
         if (estCols * estRows > 1800) spacing *= 2;
         const dotSize = 1.8 * invZoom,
             halfDot = dotSize * 0.5;
-        context.fillStyle = '#70bfff2c';
+        context.fillStyle = themeColor("var(--scp-accent)");
         context.beginPath();
         for (let x = Math.ceil(left / spacing) * spacing; x <= right; x += spacing)
             for (let y = Math.ceil(top / spacing) * spacing; y <= bottom; y += spacing)
@@ -1255,7 +1260,7 @@ export async function openLorebookGraph({ focusId } = {}) {
         const drawLineBucket = (coords, color, alpha) => {
             if (!coords.length) return;
             context.globalAlpha = alpha;
-            context.strokeStyle = color;
+            context.strokeStyle = themeColor(color);
             context.beginPath();
             for (let i = 0; i < coords.length; i += 4) {
                 context.moveTo(coords[i], coords[i + 1]);
@@ -1275,7 +1280,7 @@ export async function openLorebookGraph({ focusId } = {}) {
             const drawArrowBucket = (tris, color, alpha) => {
                 if (!tris.length) return;
                 context.globalAlpha = alpha;
-                context.fillStyle = color;
+                context.fillStyle = themeColor(color);
                 context.beginPath();
                 for (let i = 0; i < tris.length; i += 6) {
                     context.moveTo(tris[i], tris[i + 1]);
@@ -1322,15 +1327,15 @@ export async function openLorebookGraph({ focusId } = {}) {
             else p.alpha = targetAlpha;
 
             context.globalAlpha = p.alpha;
-            context.fillStyle = node._color || '#a6adbb';
+            context.fillStyle = themeColor(node._color || "var(--scp-text)");
             context.beginPath();
             context.arc(p.x, p.y, r, 0, Math.PI * 2);
             context.fill();
 
             if (isSel || isHov) {
-                context.shadowColor = '#78c9ff';
+                context.shadowColor = themeColor("var(--scp-accent)");
                 context.shadowBlur = isSel ? 14 : 6;
-                context.strokeStyle = '#d9efff';
+                context.strokeStyle = themeColor("var(--scp-accent)");
                 context.lineWidth = 2 * invZoom;
                 context.stroke();
                 context.shadowBlur = 0;
@@ -1358,6 +1363,7 @@ export async function openLorebookGraph({ focusId } = {}) {
                             fontSet = true;
                         }
                         context.globalAlpha = p.alpha * p.labelAlpha;
+                        context.fillStyle = themeColor('var(--scp-text)');
                         context.fillText(node._shortName || node.name, p.x + r + labelPadX, p.y - labelOffsetY);
                     }
                 }
@@ -1465,7 +1471,7 @@ export async function openLorebookGraph({ focusId } = {}) {
                 hover = nextHover;
                 canvas.title = hover
                     ? hover.name + ' · ' + hover.book + '\n' + hover.content.slice(0, 250)
-                    : 'Drag background to pan. Scroll/pinch to zoom.';
+                    : "배경을 드래그하여 이동하고 스크롤이나 두 손가락으로 확대하세요.";
                 wake();
             }
         }
@@ -1523,6 +1529,7 @@ export async function openLorebookGraph({ focusId } = {}) {
         animateCamera({ x: -bounds.x, y: -bounds.y, zoom });
     }
     function drawMinimap() {
+        const themeColor = canvasThemeResolver(stage);
         minimapDirty = false;
         if (options.minimap === false) return;
         const b = getBounds(),
@@ -1532,7 +1539,7 @@ export async function openLorebookGraph({ focusId } = {}) {
         minimapCtx.translate(90, 55);
         minimapCtx.scale(scale, scale);
         minimapCtx.translate(-b.x, -b.y);
-        minimapCtx.fillStyle = '#79bce8';
+        minimapCtx.fillStyle = themeColor("var(--scp-accent)");
         minimapCtx.beginPath();
         const dot = 2 / scale,
             half = 1 / scale;
@@ -1541,7 +1548,7 @@ export async function openLorebookGraph({ focusId } = {}) {
             if (p) minimapCtx.rect(p.x - half, p.y - half, dot, dot);
         }
         minimapCtx.fill();
-        minimapCtx.strokeStyle = '#bde8ff';
+        minimapCtx.strokeStyle = themeColor("var(--scp-accent)");
         minimapCtx.lineWidth = 1 / scale;
         minimapCtx.strokeRect(
             -camera.x - width / 2 / camera.zoom,
@@ -1598,7 +1605,7 @@ export async function openLorebookGraph({ focusId } = {}) {
             )
             .slice(0, 80);
         for (const node of matches) panel.append(action(node.name + ' · ' + node.book, () => focus(node)));
-        if (!matches.length) panel.append(el('p', 'No matching entries.'));
+        if (!matches.length) panel.append(el('p', "일치하는 항목이 없습니다."));
     });
     function renderPanel(node) {
         panel.replaceChildren();
@@ -1606,7 +1613,7 @@ export async function openLorebookGraph({ focusId } = {}) {
             panel.append(
                 el(
                     'p',
-                    'No active lorebook entries. Link a lorebook to this chat in SillyTavern, then reopen the graph.',
+                    "활성 로어북 항목이 없습니다. 실리태번에서 이 채팅에 로어북을 연결한 뒤 관계도를 다시 여세요.",
                     'scp-x-empty',
                 ),
             );
@@ -1616,7 +1623,7 @@ export async function openLorebookGraph({ focusId } = {}) {
             panel.append(
                 el(
                     'p',
-                    'Select a node, use search, or choose an entry below. Ctrl/Cmd-click selects several nodes.',
+                    "노드를 선택하거나 검색하세요. Ctrl/Cmd+클릭으로 여러 노드를 선택할 수 있습니다.",
                     'scp-x-muted',
                 ),
             );
@@ -1627,31 +1634,31 @@ export async function openLorebookGraph({ focusId } = {}) {
         panel.append(
             el('strong', node.name),
             el('small', node.book + ' · ' + node.category),
-            el('strong', 'Entry Content'),
+            el('strong', "항목 본문"),
             el('pre', node.content || '(Empty entry)', 'scp-graph-entry-content'),
         );
         const classification = input(node.category);
         panel.append(
-            field('Category (custom names allowed)', classification),
-            action('Save category', () => {
-                preferences.categories[node.id] = classification.value.trim() || 'Other';
+            field("분류 (직접 입력 가능)", classification),
+            action("분류 저장", () => {
+                preferences.categories[node.id] = classification.value.trim() || "기타";
                 node.category = preferences.categories[node.id];
                 indexGraph();
                 saveSettings({ quiet: true });
                 filtered();
                 renderPanel(node);
             }),
-            action('Open in Lorebook Manager', async () => {
-                if (running) throw new Error('Stop the current analysis before opening the entry. Completed proposals are saved for review.');
+            action("로어북 매니저에서 열기", async () => {
+                if (running) throw new Error("항목을 열기 전에 현재 분석을 멈추세요. 완료된 제안은 검토할 수 있도록 저장됩니다.");
                 const ui = await import('./feature-lorebook-ui.js');
                 const current = wiEntriesToArray(await fetchWorldInfoBook(node.book)).find(entry => String(entry.uid) === String(node.uid));
-                if (!current) throw new Error('This entry is no longer available.');
+                if (!current) throw new Error("더 이상 사용할 수 없는 항목입니다.");
                 view.close();
                 await ui.openLorebookManager();
                 await ui.viewLorebookEntries(node.book);
                 ui.showEntryDetail(current, node.book);
             }),
-            action(focusOnly ? 'Show whole graph' : 'Focus neighbourhood', () => {
+            action(focusOnly ? "전체 관계도 보기" : "주변 관계 보기", () => {
                 focusOnly = !focusOnly;
                 localRoots.clear();
                 if (focusOnly) {
@@ -1661,16 +1668,16 @@ export async function openLorebookGraph({ focusId } = {}) {
                 fit();
                 renderPanel(node);
             }),
-            action('Create manual relation', () => editRelation(node)),
+            action("관계 직접 만들기", () => editRelation(node)),
         );
         for (const edge of graph.edges.filter((edge) => edge.source === node.id || edge.target === node.id)) {
             const other = nodeById.get(edge.source === node.id ? edge.target : edge.source),
                 row = el('div', null, 'scp-x-card');
             row.append(
-                action(other?.name || 'Unavailable', () => other && focus(other)),
+                action(other?.name || "사용 불가", () => other && focus(other)),
                 el(
                     'small',
-                    (edge.label || 'Related to') +
+                    (edge.label || "연결 대상") +
                         ' · ' +
                         edge.origin +
                         ' · ' +
@@ -1678,8 +1685,8 @@ export async function openLorebookGraph({ focusId } = {}) {
                         '%',
                 ),
                 el('small', (edge.reasons || [edge.reason]).filter(Boolean).join(' · ')),
-                action('Edit relation', () => editRelation(node, edge)),
-                action('Remove relation', () => {
+                action("관계 수정", () => editRelation(node, edge)),
+                action("관계 삭제", () => {
                     preferences.manualEdges = preferences.manualEdges.filter(
                         (e) => graphEdgeId(e.source, e.target) !== edge.id,
                     );
@@ -1704,7 +1711,7 @@ export async function openLorebookGraph({ focusId } = {}) {
         }
     }
     function editRelation(node, edge) {
-        const edit = modal('scp-graph-relation', edge ? 'Edit relation' : 'Create relation', { isCurrent: () => !closed && identity === getChatStorageIdentity() }),
+        const edit = modal('scp-graph-relation', edge ? "관계 수정" : "관계 만들기", { isCurrent: () => !closed && identity === getChatStorageIdentity() }),
             target = select(
                 graph.nodes.filter((n) => n.id !== node.id).map((n) => [n.id, n.name + ' · ' + n.book]),
                 edge
@@ -1713,24 +1720,24 @@ export async function openLorebookGraph({ focusId } = {}) {
                         : edge.source
                     : graph.nodes.find((n) => n.id !== node.id)?.id,
             ),
-            label = input(edge?.label || 'Related to'),
+            label = input(edge?.label || "연결 대상"),
             description = input(edge?.reason || edge?.reasons?.join('; ') || ''),
             direction = select(
                 [
-                    ['both', 'Undirected'],
-                    ['out', 'Selected → target'],
-                    ['in', 'Target → selected'],
+                    ['both', "방향 없음"],
+                    ['out', "선택 항목 → 대상"],
+                    ['in', "대상 → 선택 항목"],
                 ],
                 edge?.directed ? (edge.source === node.id ? 'out' : 'in') : 'both',
             );
         edit.body.append(
-            field('Target', target),
-            field('Relation type / label', label),
-            field('Description / evidence', description),
-            field('Direction', direction),
-            action('Save relation', () => {
+            field("대상", target),
+            field("관계 유형 / 이름", label),
+            field("설명 / 근거", description),
+            field("방향", direction),
+            action("관계 저장", () => {
                 if (!target.value || !label.value.trim())
-                    throw new Error('Choose a target and relation label.');
+                    throw new Error("대상과 관계 이름을 선택하세요.");
                 const relation = {
                     id: graphEdgeId(node.id, target.value),
                     source: direction.value === 'in' ? target.value : node.id,
@@ -1758,8 +1765,8 @@ export async function openLorebookGraph({ focusId } = {}) {
         );
     }
     async function refine(ids) {
-        if (running) throw new Error('An analysis is already running.');
-        if (ids && ids.length === 0) throw new Error('Select one or more nodes first.');
+        if (running) throw new Error("이미 분석 중입니다.");
+        if (ids && ids.length === 0) throw new Error("먼저 노드를 하나 이상 선택하세요.");
         const mode = ids?.length ? 'selected' : 'all';
         const analysis = { ...resolveGraphAnalysisSettings(mode, getEffectiveSettings(getCurrentSession())), selectedIds: ids || [] };
         const generationKey = Object.fromEntries(['connectionSource', 'connectionProfileId', 'customUrl', 'customModel', 'maxTokens', 'forceStreaming', 'analysisReasoning'].map(key => [key, analysis.settings[key]]));
@@ -1773,13 +1780,13 @@ export async function openLorebookGraph({ focusId } = {}) {
         syncAI();
         aiMenu.details.open = false;
         let processed = 0,
-            outcome = 'Completed';
+            outcome = "완료";
         const processedIds = new Set();
         progressBar.max = Math.max(1, batches.length);
         progressBar.value = 0;
         try {
             if (analysis.strategy === 'two-stage') {
-                view.status.textContent = 'Extracting compact facts from source entries…';
+                view.status.textContent = "원문 항목에서 핵심 사실 추출 중…";
                 batches = await prepareTwoStageGraph({
                     graph,
                     selectedIds: ids,
@@ -1797,12 +1804,12 @@ export async function openLorebookGraph({ focusId } = {}) {
                     onProgress: ({ index, total, cached }) => {
                         progressBar.max = Math.max(1, total);
                         progressBar.value = index - 1;
-                        progressText.textContent = `Extracting source facts · ${index} / ${total}${cached ? ' · cache' : ''}`;
+                        progressText.textContent = `원문에서 사실 추출 중 · ${index} / ${total}${cached ? ' · cache' : ''}`;
                         view.status.textContent = progressText.textContent;
                     },
                     onCache: saveSettings,
                 });
-                if (!running || closed || identity !== getChatStorageIdentity()) throw Object.assign(new Error('Graph analysis stopped.'), { name: 'AbortError' });
+                if (!running || closed || identity !== getChatStorageIdentity()) throw Object.assign(new Error("관계도 분석을 멈췄습니다."), { name: 'AbortError' });
             }
             progressBar.max = Math.max(1, batches.length);
             progressBar.value = 0;
@@ -1817,7 +1824,7 @@ export async function openLorebookGraph({ focusId } = {}) {
                     ),
                     cached = preferences.analysisCache[fingerprint];
                 view.status.textContent =
-                    'AI analysis ' +
+                    "AI 분석 " +
                     (index + 1) +
                     ' / ' +
                     batches.length +
@@ -1828,7 +1835,7 @@ export async function openLorebookGraph({ focusId } = {}) {
                     preferences.pending.length +
                     ' proposals';
                 progressText.textContent =
-                    'Batch ' +
+                    "요청 묶음 " +
                     (index + 1) +
                     ' / ' +
                     batches.length +
@@ -1895,11 +1902,11 @@ export async function openLorebookGraph({ focusId } = {}) {
                 syncAI();
                 saveSettings({ quiet: true });
             }
-            if (!running || closed || identity !== getChatStorageIdentity()) outcome = 'Stopped';
+            if (!running || closed || identity !== getChatStorageIdentity()) outcome = "중지됨";
         } catch (error) {
-            if (error.name === 'AbortError' || !running || closed) outcome = 'Stopped';
+            if (error.name === 'AbortError' || !running || closed) outcome = "중지됨";
             else {
-                outcome = 'Failed';
+                outcome = "실패";
                 throw error;
             }
         } finally {
@@ -1925,13 +1932,13 @@ export async function openLorebookGraph({ focusId } = {}) {
         const button = action(label, handler); button._proposalAction = handler; return button;
     }
     function reviewProposals() {
-        const review = modal('scp-graph-review', 'Review graph proposals', { isCurrent: () => !closed && identity === getChatStorageIdentity() });
+        const review = modal('scp-graph-review', "관계도 제안 검토", { isCurrent: () => !closed && identity === getChatStorageIdentity() });
         if (!preferences.pending.length)
             review.body.append(
-                el('p', 'No pending graph proposals. Run AI Refine explicitly to create them.'),
+                el('p', "대기 중인 관계도 제안이 없습니다. AI 분석을 실행해 제안을 만드세요."),
             );
         const bulk = el('div', null, 'scp-x-toolbar');
-        const acceptAll = action('Accept all', async () => {
+        const acceptAll = action("모두 승인", async () => {
             acceptAll.disabled = declineAll.disabled = true;
             review.body.inert = true;
             try {
@@ -1941,7 +1948,7 @@ export async function openLorebookGraph({ focusId } = {}) {
                 }
             } finally { review.body.inert = false; acceptAll.disabled = declineAll.disabled = false; }
         });
-        const declineAll = action('Decline all', () => {
+        const declineAll = action("모두 거절", () => {
             for (const reject of [...review.body.querySelectorAll('[data-decline-proposal]')]) reject.click();
         });
         bulk.append(acceptAll, declineAll); review.body.append(bulk);
@@ -1951,10 +1958,10 @@ export async function openLorebookGraph({ focusId } = {}) {
                 el(
                     'strong',
                     proposal.nodeId
-                        ? 'Category: ' + proposal.category
-                        : (proposal.remove ? 'Remove: ' : 'Relation: ') + (proposal.label || 'Related to'),
+                        ? "분류: " + proposal.category
+                        : (proposal.remove ? "삭제: " : "관계: ") + (proposal.label || "연결 대상"),
                 ),
-                el('small', proposal.reason || 'No evidence supplied'),
+                el('small', proposal.reason || "근거 없음"),
                 el(
                     'small',
                     proposal.nodeId
@@ -1963,18 +1970,18 @@ export async function openLorebookGraph({ focusId } = {}) {
                               .map((id) => graph.nodes.find((n) => n.id === id)?.name)
                               .join(' → '),
                 ),
-                proposalAction('Accept', async () => {
+                proposalAction("승인", async () => {
                     if (!preferences.pending.includes(proposal)) return;
                     const affected = proposal.nodeId ? [proposal.nodeId] : [proposal.source, proposal.target];
-                    if (!proposal.sourceFingerprints) throw new Error('This older proposal has no source snapshot. Run analysis again before accepting it.');
+                    if (!proposal.sourceFingerprints) throw new Error("이전 제안에 원문 사본이 없습니다. 승인하기 전에 다시 분석하세요.");
                     for (const id of affected) {
                         const node = graph.nodes.find(node => node.id === id);
-                        if (!node) throw new Error('A source entry was removed. Run analysis again.');
+                        if (!node) throw new Error("원문 항목이 삭제되었습니다. 다시 분석하세요.");
                         const book = await fetchWorldInfoBook(node.book, { fresh: true });
                         const entry = wiEntriesToArray(book).find(entry => String(entry.uid) === String(node.uid));
-                        if (!entry || nodeFingerprint(entry) !== proposal.sourceFingerprints[id]) throw new Error('An entry changed after analysis. Run analysis again before accepting this proposal.');
+                        if (!entry || nodeFingerprint(entry) !== proposal.sourceFingerprints[id]) throw new Error("분석 후 항목이 바뀌었습니다. 승인하기 전에 다시 분석하세요.");
                     }
-                    if (closed || identity !== getChatStorageIdentity()) throw new Error('The active context changed. Reopen graph proposals.');
+                    if (closed || identity !== getChatStorageIdentity()) throw new Error("현재 컨텍스트가 바뀌었습니다. 관계도 제안을 다시 여세요.");
                     if (proposal.nodeId) {
                         preferences.categories[proposal.nodeId] = proposal.category;
                         const node = graph.nodes.find((n) => n.id === proposal.nodeId);
@@ -1984,7 +1991,7 @@ export async function openLorebookGraph({ focusId } = {}) {
                             (edge) => graphEdgeId(edge.source, edge.target) === proposal.id,
                         )
                     )
-                        throw new Error('A manual relation has priority. Edit it manually to change it.');
+                        throw new Error("직접 만든 관계가 우선합니다. 바꾸려면 직접 수정하세요.");
                     else if (proposal.remove) {
                         const existing = graph.edges.find((edge) => edge.id === proposal.id);
                         preferences.dismissed[proposal.id] =
@@ -2012,7 +2019,7 @@ export async function openLorebookGraph({ focusId } = {}) {
                     card.remove();
                     syncAI();
                 }),
-                action('Reject', () => {
+                action("거절", () => {
                     (preferences.analysisRejected ||= {})[proposal.rejectionKey || proposal.batch + '|' + proposal.id] = Date.now();
                     while (Object.keys(preferences.analysisRejected).length > 2048) delete preferences.analysisRejected[Object.keys(preferences.analysisRejected)[0]];
                     preferences.pending = preferences.pending.filter((p) => p !== proposal);
@@ -2070,7 +2077,7 @@ export async function openLorebookGraph({ focusId } = {}) {
                 view.status.textContent =
                     graph.nodes.length + ' entries · ' + graph.edges.length + ' relations · updated locally';
             } catch (error) {
-                if (!closed) view.status.textContent = 'Could not refresh graph: ' + error.message;
+                if (!closed) view.status.textContent = "관계도를 새로고침하지 못했습니다: " + error.message;
             }
         };
         ctx.eventSource.on(event, refresh);

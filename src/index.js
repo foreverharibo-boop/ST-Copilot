@@ -73,13 +73,13 @@ export function refreshSessionDropdown() {
     const listEl = document.getElementById('scp-sess-list');
     if (!nameEl || !listEl) return;
     const activeSess = bucket.sessions.find(s => s.id === bucket.activeSessionId);
-    nameEl.textContent = activeSess?.name || 'No Sessions';
+    nameEl.textContent = activeSess?.name || "세션 없음";
     listEl.innerHTML = '';
 
     if (!bucket.sessions.length) {
         listEl.innerHTML = !isActiveSessionReady()
-            ? `<div class="scp-sess-empty-label">Session storage needs attention — open Session files</div>`
-            : `<div class="scp-sess-empty-label">No sessions — create one below</div>`;
+            ? `<div class="scp-sess-empty-label">세션 저장소 확인 필요 · 세션 파일을 여세요</div>`
+            : `<div class="scp-sess-empty-label">세션이 없습니다 · 아래에서 새로 만드세요</div>`;
     } else {
         for (const sess of sortSessions(bucket.sessions)) {
             const item = document.createElement('div');
@@ -95,14 +95,14 @@ export function refreshSessionDropdown() {
             item.appendChild(sessionTagBadges(sess));
             if (sess.isTemporary) {
                 const badge = document.createElement('span'); badge.className = 'scp-sess-tmp-badge';
-                badge.title = 'Temporary session — will be deleted on switch'; badge.textContent = 'tmp';
+                badge.title = "임시 세션 · 다른 세션으로 바꾸면 삭제됩니다"; badge.textContent = 'tmp';
                 item.appendChild(badge);
             }
 
             if (sess.id === bucket.activeSessionId) {
                 const tmpBtn = document.createElement('button');
                 tmpBtn.className = `scp-sess-tmp-btn${sess.isTemporary ? ' active' : ''}`;
-                tmpBtn.title = sess.isTemporary ? 'Make permanent' : 'Make temporary';
+                tmpBtn.title = sess.isTemporary ? "영구 세션으로 변경" : "임시 세션으로 변경";
                 tmpBtn.append(icon('history'));
                 tmpBtn.addEventListener('click', e => {
                     e.stopPropagation();
@@ -118,8 +118,8 @@ export function refreshSessionDropdown() {
                 if (actSess && actSess.isTemporary && actSess.id !== sess.id) {
                     const ok = await showCustomDialog({
                         type: 'confirm',
-                        title: 'Delete Temporary Session?',
-                        message: 'Your current session is temporary. Switching will permanently delete it. Continue?'
+                        title: "임시 세션을 삭제할까요?",
+                        message: "현재 임시 세션은 다른 세션으로 바꾸면 영구 삭제됩니다. 계속할까요?"
                     });
                     if (!ok) return;
                 }
@@ -220,7 +220,7 @@ function attachWindowListeners() {
     // Session dropdown
     document.getElementById('scp-sess-trigger')?.addEventListener('click', e => {
         e.stopPropagation();
-        if (state.generating) { toastr.warning('Please wait for generation to finish.', EXT_DISPLAY); return; }
+        if (state.generating) { toastr.warning("생성이 끝날 때까지 기다려주세요.", EXT_DISPLAY); return; }
         const panel = document.getElementById('scp-sess-panel'); const trigger = document.getElementById('scp-sess-trigger');
         const isOpen = panel.classList.contains('open');
         panel.classList.toggle('open', !isOpen); trigger.classList.toggle('open', !isOpen);
@@ -249,7 +249,7 @@ function attachWindowListeners() {
             const ctx = SillyTavern.getContext();
             const activeChatId = (typeof ctx.getCurrentChatId === 'function' ? ctx.getCurrentChatId() : null) || ctx.chatId;
             if (activeChatId && activeChatId !== 'default') {
-                toastr.warning('Session storage needs attention before creating a new session. Opening Session files…', EXT_DISPLAY);
+                toastr.warning("새 세션을 만들기 전에 저장소 확인이 필요합니다. 세션 파일을 엽니다…", EXT_DISPLAY);
                 import('./ui/ui-prompt-manager.js').then(m => m.openSessionStorageModal?.());
                 return;
             }
@@ -259,13 +259,13 @@ function attachWindowListeners() {
         if (activeSess && activeSess.isTemporary) {
             const ok = await showCustomDialog({
                 type: 'confirm',
-                title: 'Delete Temporary Session?',
-                message: 'Your current session is temporary. Creating a new one will permanently delete it. Continue?'
+                title: "임시 세션을 삭제할까요?",
+                message: "현재 임시 세션은 새 세션을 만들면 영구 삭제됩니다. 계속할까요?"
             });
             if (!ok) return;
         }
 
-        const defaultName = `Session ${bucket.sessions.length + 1}`;
+        const defaultName = `세션 ${bucket.sessions.length + 1}`;
         const result = await showSessionDialog({ defaultName });
         if (result === null) return;
 
@@ -282,7 +282,7 @@ function attachWindowListeners() {
         const sess = getCurrentSession();
         if (!sess) return;
         const oldName = sess.name;
-        const newName = await showCustomDialog({ type: 'prompt', title: 'Rename Session', message: 'New session name:', defaultValue: sess.name });
+        const newName = await showCustomDialog({ type: 'prompt', title: "세션 이름 변경", message: "새 세션 이름:", defaultValue: sess.name });
         if (!newName?.trim() || newName.trim() === oldName) return;
         sess.name = newName.trim();
         import('./session.js').then(m => m.saveSessionsToMetadata());
@@ -291,7 +291,7 @@ function attachWindowListeners() {
     });
 
     document.getElementById('scp-del-sess-btn')?.addEventListener('click', async () => {
-        const result = await confirmDeleteCurrentSession(() => showCustomDialog({ type: 'confirm', title: 'Delete Session', message: 'Delete this session and all its messages? This cannot be undone.' }));
+        const result = await confirmDeleteCurrentSession(() => showCustomDialog({ type: 'confirm', title: "세션 삭제", message: "이 세션과 모든 메시지를 삭제할까요? 되돌릴 수 없습니다." }));
         if (result.status !== 'deleted') return;
         refreshSessionDropdown(); renderSession(result.session);
     });
@@ -616,7 +616,7 @@ async function init() {
                 try {
                     if (f.contentWindow === e.source) {
                         const errEl = f.closest('.scp-html-block')?.querySelector('.scp-html-block-error');
-                        if (errEl) { errEl.textContent = `Error: ${e.data.msg}`; errEl.style.display = ''; }
+                        if (errEl) { errEl.textContent = `오류: ${e.data.msg}`; errEl.style.display = ''; }
                     }
                 } catch(_) {}
             });

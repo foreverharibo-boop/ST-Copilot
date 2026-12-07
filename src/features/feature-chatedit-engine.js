@@ -445,10 +445,10 @@ export function validateLiveBulkChatChange(change, msgs = SillyTavern.getContext
                 const re = m ? new RegExp(m[1], m[2]) : new RegExp(change.regex, 'g');
                 re.lastIndex = 0;
                 if (content.replace(re, change.replace || '') !== content) affected++;
-            } catch (_) { return { valid: false, affected: 0, reason: 'The regex is invalid.' }; }
+            } catch (_) { return { valid: false, affected: 0, reason: "정규식이 올바르지 않습니다." }; }
         }
     }
-    return { valid: affected > 0, affected, reason: affected ? '' : 'No live messages match this proposal.' };
+    return { valid: affected > 0, affected, reason: affected ? '' : "제안에 해당하는 현재 메시지가 없습니다." };
 }
 
 export function _refreshSTChatDOM(ctx) {
@@ -465,8 +465,8 @@ export async function logChatEditHistory(changes, statusStr, afterMsgId = null) 
     if (!changes?.length) return;
     try {
         const session = getCurrentSession();
-        const icon = statusStr === 'Applied' ? '✓' : (statusStr === 'Rejected' ? '✕' : '·');
-        const actionText = statusStr === 'Applied' ? 'ACCEPTED' : (statusStr === 'Rejected' ? 'REJECTED' : 'DISMISSED');
+        const icon = statusStr === "적용됨" ? '✓' : (statusStr === "거절됨" ? '✕' : '·');
+        const actionText = statusStr === "적용됨" ? 'ACCEPTED' : (statusStr === "거절됨" ? 'REJECTED' : 'DISMISSED');
 
         const newLines = changes.map(c => {
             let target = `\`#${escHtml(c.msg_index ?? c.msg_id ?? '?')}\``;
@@ -583,7 +583,7 @@ export async function applyChatChanges(changes, afterMsgId = null, { deferReport
                 const isSys = change.role === 'system';
                 const isUser = change.role === 'user';
                 const newMsg = {
-                    name: isSys ? 'System' : (isUser ? (ctx.name1 || 'User') : (ctx.name2 || 'Character')),
+                    name: isSys ? "시스템" : (isUser ? (ctx.name1 || "사용자") : (ctx.name2 || "캐릭터")),
                     is_user: isUser,
                     is_system: isSys,
                     send_date: Date.now(),
@@ -794,7 +794,7 @@ export async function applyChatChanges(changes, afterMsgId = null, { deferReport
     const confirmedSuccesses = successLog.filter(entry => !entry.outcome && (entry.affectedCount === undefined || entry.affectedCount > 0));
     if (successLog.length && current()) _refreshSTChatDOM(ctx);
     if (confirmedSuccesses.length > 0 && !deferReport && current()) {
-        await logChatEditHistory(confirmedSuccesses, 'Applied', afterMsgId);
+        await logChatEditHistory(confirmedSuccesses, "적용됨", afterMsgId);
         toastr.success(`[ChatEdit] ${confirmedSuccesses.length} change(s) applied.`, EXT_DISPLAY);
     }
     return successLog;
@@ -803,7 +803,7 @@ export async function applyChatChanges(changes, afterMsgId = null, { deferReport
 
 export function readChatJournalValue() {
     const ctx = SillyTavern.getContext();
-    if (!Array.isArray(ctx.chat)) throw new Error('The current chat is unavailable.');
+    if (!Array.isArray(ctx.chat)) throw new Error("현재 채팅을 사용할 수 없습니다.");
     return { messages: structuredClone(ctx.chat), name: ctx.chatMetadata?.name ?? null };
 }
 
@@ -834,7 +834,7 @@ export function inspectChatProposal(data) {
 }
 
 export function previewChatUndo(data) {
-    if (inspectChatProposal(data) !== 'after') throw new Error('The chat target changed. Undo is blocked to preserve newer edits.');
+    if (inspectChatProposal(data) !== 'after') throw new Error("채팅 대상이 바뀌었습니다. 이후 변경을 보호하기 위해 되돌리기를 막았습니다.");
     const result = readChatJournalValue(), delta = chatJournalDelta(data);
     if (!delta) return structuredClone(data.before);
     for (const change of delta) {
@@ -856,7 +856,7 @@ export async function undoChatProposal(data) {
     if (ctx.chatMetadata && data.before.name !== data.after.name) ctx.chatMetadata.name = data.before.name;
     try {
         await _saveChatAfterDelete(ctx);
-        if (!current()) return { status: 'unconfirmed', reason: 'The chat changed during Undo.' };
+        if (!current()) return { status: 'unconfirmed', reason: "되돌리는 동안 채팅이 바뀌었습니다." };
         _refreshSTChatDOM(ctx);
         return inspectChatProposal(data) === 'before' ? { status: 'undone' } : { status: 'conflict' };
     } catch (error) {

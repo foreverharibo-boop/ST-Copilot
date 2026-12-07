@@ -2,7 +2,7 @@ import { expandMacros } from '../session.js';
 import { promptHash } from './util-text.js';
 
 export function isHiddenCopilotPrompt(prompt) {
-    return ['Main Prompt', 'Post-History Instructions'].includes(prompt?.name) ||
+    return ["메인 프롬프트", "대화 내역 뒤 지시문"].includes(prompt?.name) ||
         (prompt?.system_prompt === true && ['main', 'jailbreak'].includes(prompt.identifier));
 }
 
@@ -50,7 +50,7 @@ export function getCharInfo() {
     };
 
     return {
-        name: char.name || 'Unknown',
+        name: char.name || "알 수 없음",
         description: get('description', '{{description}}'),
         personality: get('personality', '{{personality}}'),
         scenario: get('scenario', '{{scenario}}'),
@@ -140,14 +140,14 @@ export function getStRoleplayPrompts({ includeDisabled = false } = {}) {
                     ])),
                 });
             }
-            return { source: `Chat Completion preset${preset ? ` "${preset}"` : ''}`, prompts };
+            return { source: `채팅 완성 프리셋${preset ? ` "${preset}"` : ''}`, prompts };
         }
         const sp = ctx.powerUserSettings?.sysprompt;
         if (sp && sp.enabled && typeof sp.content === 'string' && sp.content.trim()) {
             const preset = typeof sp.name === 'string' ? sp.name.trim() : '';
-            return { source: `Text Completion system prompt${preset ? ` "${preset}"` : ''}`,
+            return { source: `텍스트 완성 시스템 프롬프트${preset ? ` "${preset}"` : ''}`,
                 prompts: [{
-                    id: 'sysprompt', name: preset || 'System Prompt', role: 'system', content: sp.content,
+                    id: 'sysprompt', name: preset || "시스템 프롬프트", role: 'system', content: sp.content,
                     key: JSON.stringify(['text', preset, 'sysprompt']), stableSource: !!preset,
                     sourceRevision: promptTextRevision(JSON.stringify([sp.content, sp.post_history ?? null])),
                 }] };

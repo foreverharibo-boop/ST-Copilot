@@ -61,13 +61,13 @@ export function _dbgSetupGlobalErrorHandlers() {
     if (typeof toastr !== 'undefined') {
         const origToastrError = toastr.error;
         toastr.error = function(message, title, options) {
-            try { _dbgAdd('UI_ERROR_POPUP', { title: title || 'Error', message: String(message) }); } catch(_) {}
+            try { _dbgAdd('UI_ERROR_POPUP', { title: title || "오류", message: String(message) }); } catch(_) {}
             return origToastrError.apply(toastr, [message, title, options]);
         };
 
         const origToastrWarning = toastr.warning;
         toastr.warning = function(message, title, options) {
-            try { _dbgAdd('UI_WARNING_POPUP', { title: title || 'Warning', message: String(message) }); } catch(_) {}
+            try { _dbgAdd('UI_WARNING_POPUP', { title: title || "주의", message: String(message) }); } catch(_) {}
             return origToastrWarning.apply(toastr, [message, title, options]);
         };
     }
@@ -153,5 +153,5 @@ export function dbgDownload() {
     a.download = `st-copilot-debug-${Date.now()}.txt`;
     a.click();
     URL.revokeObjectURL(url);
-    toastr.success('Debug log downloaded.', EXT_DISPLAY);
+    toastr.success("디버그 기록을 내려받았습니다.", EXT_DISPLAY);
 }

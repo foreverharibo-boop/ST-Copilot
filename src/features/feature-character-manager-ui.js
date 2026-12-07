@@ -11,32 +11,32 @@ import {
 } from './feature-character-engine.js';
 
 const FIELD_GROUPS = [
-    { title: 'Identity', fields: [
-        { key: 'name', label: 'Name' },
-        { key: 'tags', label: 'Tags' },
-        { key: 'description', label: 'Description', multiline: true },
-        { key: 'personality', label: 'Personality', multiline: true },
+    { title: "기본 정보", fields: [
+        { key: 'name', label: "이름" },
+        { key: 'tags', label: "태그" },
+        { key: 'description', label: "설명", multiline: true },
+        { key: 'personality', label: "성격", multiline: true },
     ]},
-    { title: 'Scene', fields: [
-        { key: 'scenario', label: 'Scenario', multiline: true },
-        { key: 'first_mes', label: 'First Message', multiline: true },
-        { key: 'mes_example', label: 'Example Dialogue', multiline: true },
+    { title: "장면", fields: [
+        { key: 'scenario', label: "상황", multiline: true },
+        { key: 'first_mes', label: "첫 메시지", multiline: true },
+        { key: 'mes_example', label: "대화 예시", multiline: true },
     ]},
-    { title: 'Advanced', fields: [
-        { key: 'creator_notes', label: "Creator's Notes", multiline: true },
-        { key: 'system_prompt', label: 'Main Prompt Override', multiline: true },
-        { key: 'post_history_instructions', label: 'Post-History Instructions', multiline: true },
+    { title: "고급", fields: [
+        { key: 'creator_notes', label: "제작자 노트", multiline: true },
+        { key: 'system_prompt', label: "메인 프롬프트 덮어쓰기", multiline: true },
+        { key: 'post_history_instructions', label: "대화 내역 뒤 지시문", multiline: true },
     ]},
 ];
 
 const OV_FIELDS = [
-    { key: 'tags', label: 'Tags' }, { key: 'description', label: 'Description' },
-    { key: 'personality', label: 'Personality' }, { key: 'scenario', label: 'Scenario' },
-    { key: 'first_mes', label: 'First Message' }, { key: 'mes_example', label: 'Example Dialogue' },
-    { key: 'authors_note', label: "Author's Note" }, { key: 'creator_notes', label: "Creator's Notes" },
-    { key: 'system_prompt', label: 'Main Prompt Override' },
-    { key: 'post_history_instructions', label: 'Post-History Instructions' },
-    { key: 'alternate_greetings', label: 'Alternate Greetings' },
+    { key: 'tags', label: "태그" }, { key: 'description', label: "설명" },
+    { key: 'personality', label: "성격" }, { key: 'scenario', label: "상황" },
+    { key: 'first_mes', label: "첫 메시지" }, { key: 'mes_example', label: "대화 예시" },
+    { key: 'authors_note', label: "작가 노트" }, { key: 'creator_notes', label: "제작자 노트" },
+    { key: 'system_prompt', label: "메인 프롬프트 덮어쓰기" },
+    { key: 'post_history_instructions', label: "대화 내역 뒤 지시문" },
+    { key: 'alternate_greetings', label: "대체 첫 메시지" },
 ];
 
 // ─── Module State ─────────────────────────────────────────────────────────────
@@ -55,12 +55,12 @@ function _showUnsavedDialog(onSave, onDiscard) {
     overlay.style.zIndex = 'var(--scp-z-raised-dialog)';
     overlay.innerHTML = `
         <div class="scp-dialog-box">
-            <div class="scp-dialog-title">Unsaved Changes</div>
-            <div class="scp-dialog-msg">You have unsaved changes to character fields. What would you like to do?</div>
+            <div class="scp-dialog-title">저장하지 않은 변경 사항</div>
+            <div class="scp-dialog-msg">캐릭터 항목에 저장하지 않은 변경 사항이 있습니다. 어떻게 할까요?</div>
             <div class="scp-dialog-btns">
-                <button class="scp-dialog-btn scp-dialog-cancel" id="_uc_cancel">Cancel</button>
-                <button class="scp-dialog-btn scp-dialog-cancel" id="_uc_discard" style="color:var(--scp-danger,#ff5c5c)">Discard</button>
-                <button class="scp-dialog-btn scp-dialog-ok" id="_uc_save">Save &amp; Exit</button>
+                <button class="scp-dialog-btn scp-dialog-cancel" id="_uc_cancel">취소</button>
+                <button class="scp-dialog-btn scp-dialog-cancel" id="_uc_discard" style="color:var(--scp-danger,var(--scp-accent))">변경 버리기</button>
+                <button class="scp-dialog-btn scp-dialog-ok" id="_uc_save">저장 후 나가기</button>
             </div>
         </div>`;
     document.body.appendChild(overlay);
@@ -84,7 +84,7 @@ function _getPersonaEntity() {
     if (typeof avatar === 'object' && avatar !== null) {
         avatar = avatar.avatarId || avatar.avatar_id || avatar.user_avatar || avatar.userAvatar || avatar.id;
     }
-    return { id: '__persona__', name: ctx.name1 || 'User', avatar: avatar || '', isPersona: true };
+    return { id: '__persona__', name: ctx.name1 || "사용자", avatar: avatar || '', isPersona: true };
 }
 
 function _avatarUrl(entity) {
@@ -134,12 +134,12 @@ function _buildCharListRow(entity, s) {
         const lock = document.createElement('span');
         lock.className = 'scp-char-row-lock';
         lock.innerHTML = I.lock;
-        lock.title = 'Adding Persona to context is managed in global settings.';
+        lock.title = "페르소나의 컨텍스트 포함 여부는 전체 설정에서 관리합니다.";
         row.appendChild(lock);
     } else {
         const cb = document.createElement('div');
         cb.className = `scp-char-row-cb${isCharacterExcluded(s, entity.id) ? '' : ' checked'}`;
-        cb.title = 'Include this character in AI context';
+        cb.title = "이 캐릭터를 AI 컨텍스트에 포함";
         cb.addEventListener('click', e => {
             e.stopPropagation();
             const wasIncluded = cb.classList.contains('checked');
@@ -193,7 +193,7 @@ function _renderCharList() {
     if (!charEntities.length) {
         const empty = document.createElement('div');
         empty.className = 'scp-char-list-empty';
-        empty.textContent = 'No characters found in this chat.';
+        empty.textContent = "이 채팅에서 캐릭터를 찾지 못했습니다.";
         listEl.appendChild(empty);
     }
 
@@ -229,7 +229,7 @@ function _buildBanner(entity) {
     banner.appendChild(avatar);
     banner.appendChild(info);
 
-    _calcTotalTokens(entity).then(n => { if (tokenEl.isConnected) tokenEl.textContent = `~${n} tkns total`; });
+    _calcTotalTokens(entity).then(n => { if (tokenEl.isConnected) tokenEl.textContent = `~${n} 토큰 합계`; });
 
     return banner;
 }
@@ -258,16 +258,16 @@ function _buildFieldRow(fieldDef, getValueFn, onDirtyFn) {
     else { input.type = 'text'; input.className = 'scp-char-field-input'; }
     input.value = initialVal;
     row.appendChild(input);
-    const pin=document.createElement('button');pin.type='button';pin.className='scp-action-btn';pin.textContent='Pin field to context';
-    pin.addEventListener('click',()=>{const entity=getActiveCharacterEntities().find(item=>item.id===_selectedEntityId);if(!entity){toastr.info('Use a text pin for persona fields.');return;}addContextPin('character',{avatar:entity.avatar,field:fieldDef.key},String(getValueFn()||''),entity.name+' · '+fieldDef.label);toastr.success('Character field pinned.');});labelRow.append(pin);
+    const pin=document.createElement('button');pin.type='button';pin.className='scp-action-btn';pin.textContent="항목을 컨텍스트에 고정";
+    pin.addEventListener('click',()=>{const entity=getActiveCharacterEntities().find(item=>item.id===_selectedEntityId);if(!entity){toastr.info("페르소나 항목은 텍스트 고정을 사용하세요.");return;}addContextPin('character',{avatar:entity.avatar,field:fieldDef.key},String(getValueFn()||''),entity.name+' · '+fieldDef.label);toastr.success("캐릭터 항목을 고정했습니다.");});labelRow.append(pin);
 
     const triggerExactCalc = async (text) => {
         try {
             const apiMod = await import('../api.js');
             const n = await apiMod.estimateTokens(text);
-            if (tokenSpan.isConnected) tokenSpan.textContent = `[~${n} tkns]`;
+            if (tokenSpan.isConnected) tokenSpan.textContent = `[~${n} 토큰]`;
         } catch (e) {
-            if (tokenSpan.isConnected) tokenSpan.textContent = `[Error]`;
+            if (tokenSpan.isConnected) tokenSpan.textContent = `[오류]`;
         }
     };
 
@@ -300,7 +300,7 @@ function _buildCurrentInfoTab(entity, saveBtn, revertBtn) {
     pane.className = 'scp-char-pane scp-char-pane-info';
 
     const groups = entity.isPersona
-        ? [{ title: 'Identity', fields: [{ key: 'user_persona', label: 'Persona Description', multiline: true }] }]
+        ? [{ title: "기본 정보", fields: [{ key: 'user_persona', label: "페르소나 설명", multiline: true }] }]
         : FIELD_GROUPS;
     const charRef = entity.isPersona ? null : entity.char;
     const dirty = {};
@@ -341,17 +341,17 @@ function _buildCurrentInfoTab(entity, saveBtn, revertBtn) {
         if (!Object.keys(dirty).length) return true;
         const origLabel = saveBtn.innerHTML;
         saveBtn.disabled = true;
-        saveBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Saving…</span>`;
+        saveBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>저장 중…</span>`;
         try {
             for (const [key, val] of Object.entries(dirty)) {
                 const before=structuredClone(getCharFieldValue(charRef,key,{personaId:entity.isPersona?entity.avatar:undefined}));
-                if(String(before??'')!==String(initialValues[key]??''))throw new Error('This field changed outside Copilot. Reopen the character to review it.');
+                if(String(before??'')!==String(initialValues[key]??''))throw new Error("코파일럿 밖에서 이 항목이 바뀌었습니다. 캐릭터를 다시 열어 확인하세요.");
                 const receipt=await beginManualJournalChange('character',entity.name+' / '+key,{avatar:entity.avatar,field:key,before,after:val});
                 receipt.entry.reversible=!entity.isPersona&&['description','personality','scenario','first_mes','mes_example','creator_notes','system_prompt','post_history_instructions'].includes(key);
                 try{
                     await saveCharacterField(charRef, key, val, { personaId: entity.isPersona ? entity.avatar : undefined,expectedValue:before,isCurrent:receipt.current });
                     receipt.entry.undoData.after=structuredClone(getCharFieldValue(charRef,key,{personaId:entity.isPersona?entity.avatar:undefined}));
-                    finishManualJournalChange(receipt,true,receipt.entry.reversible?'':'This field has historical snapshots; automatic restore is unavailable for its native target.');
+                    finishManualJournalChange(receipt,true,receipt.entry.reversible?'':"이 항목의 이전 사본은 있지만 실리태번 원본을 자동 복원할 수는 없습니다.");
                 }catch(error){finishManualJournalChange(receipt,false,error.message);throw error;}
                 if (entity.isPersona && key === 'user_persona') _syncPersonaDescriptionIfUnchanged(entity.avatar, initialValues[key], val);
                 delete dirty[key];
@@ -361,7 +361,7 @@ function _buildCurrentInfoTab(entity, saveBtn, revertBtn) {
             _renderCharDetail(entity);
             return true;
         } catch (e) {
-            toastr.error(`Failed: ${e.message}`, EXT_DISPLAY);
+            toastr.error(`실패: ${e.message}`, EXT_DISPLAY);
             saveBtn.innerHTML = origLabel;
             updateBtns();
             return false;
@@ -399,7 +399,7 @@ function _buildOverrideRow(entity, fieldDef) {
 
     const resetBtn = document.createElement('button');
     resetBtn.className = 'scp-sp-ov-clear';
-    resetBtn.title = 'Clear override';
+    resetBtn.title = "세션별 설정 해제";
     resetBtn.textContent = '↺';
 
     const refresh = () => {
@@ -452,7 +452,7 @@ function _buildOverridesTab(entity) {
 
     const hint = document.createElement('div');
     hint.className = 'scp-char-ov-hint';
-    hint.textContent = `Override which fields of ${entity.name} are sent to AI context. Unchecked falls back to global settings.`;
+    hint.textContent = `개별 컨텍스트 설정: ${entity.name} 의 항목 중 AI에게 보낼 내용을 정합니다. 개별 설정을 해제하면 전체 설정을 따릅니다.`;
     pane.appendChild(hint);
 
     OV_FIELDS.forEach(f => pane.appendChild(_buildOverrideRow(entity, f)));
@@ -479,13 +479,13 @@ function _renderCharDetail(entity) {
 
     const saveBtn = document.createElement('button');
     saveBtn.className = 'scp-action-btn scp-char-banner-save-btn';
-    saveBtn.innerHTML = `${I.check}<span>Save</span>`;
+    saveBtn.innerHTML = `${I.check}<span>저장</span>`;
     saveBtn.disabled = true;
     saveBtn.style.opacity = '0.4';
 
     const revertBtn = document.createElement('button');
     revertBtn.className = 'scp-action-btn';
-    revertBtn.innerHTML = `${I.x}<span>Revert</span>`;
+    revertBtn.innerHTML = `${I.x}<span>되돌리기</span>`;
     revertBtn.disabled = true;
     revertBtn.style.opacity = '0.4';
 
@@ -497,10 +497,10 @@ function _renderCharDetail(entity) {
     tabs.className = 'scp-char-tabs';
     const tabInfo = document.createElement('button');
     tabInfo.className = 'scp-char-tab active';
-    tabInfo.textContent = 'Current Info';
+    tabInfo.textContent = "현재 정보";
     const tabOv = document.createElement('button');
     tabOv.className = 'scp-char-tab';
-    tabOv.textContent = 'Overrides';
+    tabOv.textContent = "개별 설정";
     tabOv.disabled = entity.isPersona;
     tabs.appendChild(tabInfo);
     tabs.appendChild(tabOv);
@@ -560,7 +560,7 @@ export function openCharacterManagerAt(avatar,field) {
         _selectEntity(_getPersonaEntity());
     } else {
         const ctx=SillyTavern.getContext(),char=(ctx.characters||[]).find(item=>item.avatar===avatar);
-        if(!char)throw new Error('This character is no longer available.');
+        if(!char)throw new Error("더 이상 사용할 수 없는 캐릭터입니다.");
         _selectEntity({id:char.avatar,name:char.name,avatar:char.avatar,char,isPersona:false});
     }
     if(field)requestAnimationFrame(()=>{const row=[...document.querySelectorAll('.scp-char-field-row')].find(node=>node.dataset.characterField===field);row?.scrollIntoView({block:'center'});row?.querySelector('input,textarea')?.focus();});

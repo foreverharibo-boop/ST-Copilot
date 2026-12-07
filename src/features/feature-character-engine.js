@@ -940,7 +940,7 @@ export function saveCharacterField(char, fieldId, newValue, { journaled = false,
     if (fieldId === 'user_persona' && !journaled && (typeof personaId !== 'string' || !personaId.trim())) return Promise.reject(new Error('The selected persona ID is unavailable.'));
     if (fieldId === 'name') {
         newValue = typeof newValue === 'string' ? newValue.trim() : '';
-        if (!newValue) return Promise.reject(new Error('Character name cannot be empty.'));
+        if (!newValue) return Promise.reject(new Error("캐릭터 이름은 비워둘 수 없습니다."));
     }
     const expected = JSON.stringify(expectedValue), value = structuredClone(newValue);
     const noteContext = fieldId === 'authors_note' ? SillyTavern.getContext() : null;
@@ -964,7 +964,7 @@ async function _saveCharacterField(char, fieldId, newValue, { personaId = null }
     if (fieldId === 'user_persona') {
         if (typeof personaId !== 'string' || !personaId.trim()) throw new Error('The selected persona ID is unavailable.');
         const settings = window.power_user || ctx.powerUserSettings;
-        if (!settings) throw new Error('Persona settings are unavailable.');
+        if (!settings) throw new Error("페르소나 설정을 사용할 수 없습니다.");
         if (!settings.persona_descriptions) settings.persona_descriptions = {};
         const existing = settings.persona_descriptions[personaId];
         settings.persona_descriptions[personaId] = { ...(existing && typeof existing === 'object' ? existing : {}), description: newValue };
@@ -1049,7 +1049,7 @@ async function _saveCharacterField(char, fieldId, newValue, { personaId = null }
         const avatar = char.avatar;
         const payload = {
             avatar_url: avatar,
-            ch_name: char.name || 'Unknown',
+            ch_name: char.name || "알 수 없음",
             field: 'tags',
             value: newTagsNames
         };
@@ -1091,7 +1091,7 @@ async function _saveCharacterField(char, fieldId, newValue, { personaId = null }
 
     const payload = {
         avatar_url: char.avatar,
-        ch_name: char.name || 'Unknown',
+        ch_name: char.name || "알 수 없음",
         field: fieldId,
         value: newValue
     };
@@ -1177,7 +1177,7 @@ export async function createCharacterAPI(data, { journaled = true } = {}) {
         : (typeof data.tags === 'string' ? data.tags : '');
 
     const formData = new FormData();
-    formData.append('ch_name', data.name || 'New Character');
+    formData.append('ch_name', data.name || "새 캐릭터");
     formData.append('description', data.description || '');
     formData.append('personality', data.personality || '');
     formData.append('scenario', data.scenario || '');

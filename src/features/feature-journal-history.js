@@ -36,7 +36,7 @@ export async function undoCopilotMessageEdit(data, isCurrent = () => true) {
         return { status: 'non-revertible', reason: 'This message edit has incomplete or unsupported snapshots.' };
     }
     const storage = await import('../session.js');
-    if (!isCurrent()) return { status: 'conflict', reason: 'The active chat or session changed.' };
+    if (!isCurrent()) return { status: 'conflict', reason: "현재 채팅 또는 세션이 바뀌었습니다." };
     const session = getChatBucket().sessions.find((item) => item.id === data.sessionId);
     const message = session?.messages.find((item) => item.id === data.messageId);
     const swipe = message?.swipes?.[data.swipeIndex];
@@ -78,7 +78,7 @@ export async function beginManualJournalChange(source, target, undoData) {
         id: 'manual_' + createId(),
         source,
         target,
-        preview: 'Manual edit in Copilot',
+        preview: "코파일럿에서 직접 수정",
         reversible: true,
     });
     entry.actor = 'user';
@@ -142,7 +142,7 @@ export function allChatJournalRecords() {
             records.push({
                 entry: {
                     id: key,
-                    target: 'Unreadable local Journal',
+                    target: "로컬 변경 기록을 읽을 수 없음",
                     source: 'unknown',
                     status: 'failed',
                     reason: error.message,
@@ -167,8 +167,8 @@ export async function replayJournalRecord(record, redo = false) {
         entry.replayPending ||
         !entry.undoData
     )
-        throw new Error('This change cannot be safely replayed.');
-    if (redo ? entry.status !== 'undone' : entry.status !== 'applied') throw new Error('The journal state changed.');
+        throw new Error("이 변경을 안전하게 다시 적용할 수 없습니다.");
+    if (redo ? entry.status !== 'undone' : entry.status !== 'applied') throw new Error("변경 기록의 상태가 바뀌었습니다.");
     const identity = getChatStorageIdentity(),
         activation = getSessionActivationToken();
     const current = () => getChatStorageIdentity() === identity && getSessionActivationToken() === activation;
@@ -218,7 +218,7 @@ export async function replayJournalRecord(record, redo = false) {
         entry.conflict = result.status === 'conflict';
         entry.reason =
             result.reason ||
-            'Conflict: the current object does not match the expected snapshot. Your later changes were preserved.';
+            "충돌: 현재 내용이 저장된 사본과 다릅니다. 이후 변경 사항은 보존했습니다.";
     }
     entry.updatedAt = Date.now();
     entry.history ||= [];
@@ -288,7 +288,7 @@ export async function recoverJournalReplay(record, { confirmedNative = false } =
             observed,
             reason:
                 'SillyTavern exposes a cached preset. Reopen the saved preset in SillyTavern and verify that it matches ' +
-                (observed === 'before' ? 'Before' : 'After') +
+                (observed === 'before' ? "변경 전" : "변경 후") +
                 ' in this historical Diff before confirming. Recovery changes the Journal receipt only.',
         };
     const pending = entry.replayPending;
@@ -317,53 +317,53 @@ export async function recoverJournalReplay(record, { confirmedNative = false } =
 export function openJournalHistory({ objectId, query = '', pendingOnly = false } = {}) {
     const identity = getChatStorageIdentity(),
         activation = getSessionActivationToken();
-    const view = modal('scp-journal-history', 'Change Journal', {
+    const view = modal('scp-journal-history', "변경 기록", {
             wide: true,
             isCurrent: () => identity === getChatStorageIdentity() && activation === getSessionActivationToken(),
         }),
         search = input(query, 'search'),
         source = select(
-            [['all','All sources'],['lorebook','Lorebooks'],['character','Characters'],['native-prompt','Native prompts'],['chat-edit','Roleplay edits'],['memory','Memory'],['copilot-message','Copilot messages']],
+            [['all',"모든 출처"],['lorebook',"로어북"],['character',"캐릭터"],['native-prompt',"실리태번 프롬프트"],['chat-edit',"RP 수정"],['memory',"기억"],['copilot-message',"코파일럿 메시지"]],
             'all',
         ),
         status = select(
             [
-                ['all', 'All states'],
-                ['pending', 'Pending'],
-                ['applied', 'Applied'],
-                ['undone', 'Undone'],
-                ['reapplied', 'Reapplied'],
-                ['conflict', 'Conflict'],
-                ['rejected', 'Rejected'],
+                ['all', "모든 상태"],
+                ['pending', "대기 중"],
+                ['applied', "적용됨"],
+                ['undone', "되돌림"],
+                ['reapplied', "다시 적용됨"],
+                ['conflict', "충돌"],
+                ['rejected', "거절됨"],
             ],
             pendingOnly ? 'pending' : 'all',
         );
     const controls = el('div', null, 'scp-x-toolbar'),
         list = el('div', null, 'scp-x-body');
     let objectModeLabel = objectId || '', allObjectsScrollTop = 0;
-    search.placeholder = 'Search changes, properties, objects…';
+    search.placeholder = "변경 사항, 속성, 대상 검색…";
     controls.append(
         search,
         source,
         status,
-        action('Refresh', render),
+        action("새로고침", render),
     );
     view.body.append(controls, list);
     const objectMode = el('div', null, 'scp-journal-object-mode');
-    const backToJournal = action('Back to Journal', () => {
+    const backToJournal = action("변경 기록으로 돌아가기", () => {
         objectId = null;
         objectModeLabel = '';
         render();
         list.scrollTop = allObjectsScrollTop;
     });
-    const objectModeTitle = el('strong', 'Object History');
+    const objectModeTitle = el('strong', "대상의 변경 이력");
     objectMode.append(backToJournal, objectModeTitle);
     if (objectId) view.body.prepend(objectMode);
     function render() {
         list.replaceChildren();
         if (objectId) {
             if (!objectMode.isConnected) view.body.insertBefore(objectMode, controls);
-            objectModeTitle.textContent = `Object History · ${objectModeLabel || objectId}`;
+            objectModeTitle.textContent = `대상 변경 이력 · ${objectModeLabel || objectId}`;
         } else objectMode.remove();
         const currentSession = getCurrentSession();
         const currentSessionId = currentSession?.id;
@@ -409,11 +409,11 @@ export function openJournalHistory({ objectId, query = '', pendingOnly = false }
                     card = el('article', null, 'scp-x-card scp-journal-entry');
                 card.dataset.status = entry.conflict ? 'conflict' : entry.status;
                 const statusText = entry.conflict
-                    ? 'Conflict'
+                    ? "충돌"
                     : entry.replayPending
-                      ? 'Interrupted · verify'
+                      ? "중단됨 · 확인 필요"
                       : entry.reapplied && entry.status === 'applied'
-                        ? 'Reapplied'
+                        ? "다시 적용됨"
                         : entry.status;
                 const row = el('div', null, 'scp-journal-row'),
                     main = el('div', null, 'scp-journal-main'),
@@ -425,27 +425,27 @@ export function openJournalHistory({ objectId, query = '', pendingOnly = false }
                         'small',
                         entry.source +
                             ' · ' +
-                            (entry.updatedAt ? new Date(entry.updatedAt).toLocaleString() : 'Unknown date'),
+                            (entry.updatedAt ? new Date(entry.updatedAt).toLocaleString() : "날짜 알 수 없음"),
                         'scp-journal-meta',
                     ),
                 );
                 main.append(head);
                 if (entry.reason) main.append(el('p', entry.reason, 'scp-journal-reason'));
                 const actions = el('div', null, 'scp-journal-actions');
-                const diff = action('Diff', () =>
+                const diff = action("변경 비교", () =>
                     openTextDiffModal(
-                        'Historical change: ' + entry.target,
+                        "이전 변경: " + entry.target,
                         journalText(snapshots.before),
                         journalText(snapshots.after),
                     ),
                 );
                 diff.disabled = !snapshots;
                 diff.title = snapshots
-                    ? 'Immutable historical Before → After'
-                    : 'Historical snapshots were not captured for this legacy change.';
+                    ? "저장 당시 변경 전 → 변경 후"
+                    : "이전 버전의 변경에는 전후 사본이 없습니다.";
                 actions.append(
                     diff,
-                    action('Object history', () => {
+                    action("대상 변경 이력", () => {
                         if (!objectId) allObjectsScrollTop = list.scrollTop;
                         objectId = journalObjectId(entry);
                         objectModeLabel = entry.target || entry.source;
@@ -454,13 +454,13 @@ export function openJournalHistory({ objectId, query = '', pendingOnly = false }
                 );
                 if (entry.replayPending && !entry.readOnly)
                     actions.append(
-                        action('Recover interrupted replay', async () => {
+                        action("중단된 다시 적용 복구", async () => {
                             let outcome = await recoverJournalReplay(record);
                             if (outcome.status === 'manual-verification') {
                                 if (
                                     !(await showCustomDialog({
                                         type: 'confirm',
-                                        title: 'Verify the saved native preset',
+                                        title: "저장된 실리태번 프리셋 확인",
                                         message: outcome.reason,
                                     }))
                                 )
@@ -483,14 +483,14 @@ export function openJournalHistory({ objectId, query = '', pendingOnly = false }
                     ['applied', 'undone'].includes(entry.status)
                 )
                     actions.append(
-                        action(entry.status === 'undone' ? 'Redo' : 'Undo', async () => {
+                        action(entry.status === 'undone' ? "다시 적용" : "되돌리기", async () => {
                             const redo = entry.status === 'undone';
                             if (
                                 !(await showCustomDialog({
                                     type: 'confirm',
-                                    title: redo ? 'Reapply this change?' : 'Undo this change?',
+                                    title: redo ? "이 변경을 다시 적용할까요?" : "이 변경을 되돌릴까요?",
                                     message:
-                                        'The current object will be checked against the saved snapshot. Conflicting later edits will be preserved.',
+                                        "현재 내용이 저장된 사본과 같은지 확인합니다. 이후에 수정한 내용과 충돌하면 보존합니다.",
                                 }))
                             )
                                 return;
@@ -500,16 +500,16 @@ export function openJournalHistory({ objectId, query = '', pendingOnly = false }
                     );
                 if (entry.source === 'memory' && entry.status === 'pending')
                     actions.append(
-                        action('Review proposal', async () => {
+                        action("제안 검토", async () => {
                             view.close();
                             (await import('./feature-memory.js')).openMemoryManager({ pendingOnly: true });
                         }),
                     );
                 if (entry.sourceMessageId && record.session)
                     actions.append(
-                        action('Source message', async () => {
+                        action("원본 메시지", async () => {
                             const organizer = await import('./feature-session-organizer.js');
-                            if (!record.session.messages.some(message => message.id === entry.sourceMessageId)) throw new Error('The source message is no longer available. Historical snapshots are retained.');
+                            if (!record.session.messages.some(message => message.id === entry.sourceMessageId)) throw new Error("원본 메시지는 없지만 변경 당시 사본은 보관되어 있습니다.");
                             view.close();
                             await organizer.showSession(record.session, entry.sourceMessageId);
                         }),
@@ -518,11 +518,11 @@ export function openJournalHistory({ objectId, query = '', pendingOnly = false }
                     'pre',
                     entry.history
                         ?.map((event) => new Date(event.timestamp || 0).toLocaleString() + ' · ' + event.status)
-                        .join('\n') || 'No event details',
+                        .join('\n') || "자세한 기록 없음",
                     'scp-journal-events-log',
                 );
                 eventsLog.hidden = true;
-                const historyBtn = action('History', () => {
+                const historyBtn = action("이력", () => {
                     eventsLog.hidden = !eventsLog.hidden;
                     historyBtn.setAttribute('aria-expanded', String(!eventsLog.hidden));
                 });
@@ -534,7 +534,7 @@ export function openJournalHistory({ objectId, query = '', pendingOnly = false }
             }
             list.append(group);
         }
-        if (!rows.length) list.append(el('p', 'No recorded changes match these filters.', 'scp-x-empty'));
+        if (!rows.length) list.append(el('p', "조건에 맞는 변경 기록이 없습니다.", 'scp-x-empty'));
         view.status.textContent =
             rows.length + ' changes · Historical snapshots stay available after messages or sessions are deleted.';
     }

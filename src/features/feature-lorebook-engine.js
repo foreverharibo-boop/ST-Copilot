@@ -196,7 +196,7 @@ export function getEmbeddedCharBook() {
 }
 
 export async function saveWorldInfoBook(name, data) {
-    if (data._embedded) { toastr.warning('Cannot save embedded character books directly.', EXT_DISPLAY); return; }
+    if (data._embedded) { toastr.warning("캐릭터에 내장된 로어북은 직접 저장할 수 없습니다.", EXT_DISPLAY); return; }
     const ctx = SillyTavern.getContext();
     const payload = { ...data };
     delete payload._ts;
@@ -278,7 +278,7 @@ export function getDisplayName(name) {
     if (name === EMBEDDED_BOOK_KEY) {
         const ctx = SillyTavern.getContext();
         const char = ctx.characters?.[ctx.characterId];
-        return `[${char?.name || 'Character'} Book]`;
+        return `[${char?.name || "캐릭터"} Book]`;
     }
     return name;
 }
@@ -524,7 +524,7 @@ export function buildLBAIInstructions(settings, activeEntries = lastActiveEntrie
     if (!settings.lorebookAIManageEnabled) return '';
     const excludedBooks = new Set(settings.lorebookExcludedBooks || []);
     const activeBooks = [...new Set(activeEntries.map(e => e.displayName || e.bookName))].filter(b => !excludedBooks.has(b));
-    const activeBooksStr = activeBooks.length > 0 ? activeBooks.map(b => `"${b}"`).join(', ') : 'None';
+    const activeBooksStr = activeBooks.length > 0 ? activeBooks.map(b => `"${b}"`).join(', ') : "없음";
 
     let rawPrompt = settings.lorebookManagePrompt
         ? expandReadOnlyPromptMacros(settings.lorebookManagePrompt, { settings, previewState })
@@ -819,7 +819,7 @@ export async function bindNewLorebookToCharacter(bookName) {
         const ctx = SillyTavern.getContext();
 
         // A missing/failed host read does not prove absence. Never create an empty replacement.
-        if (!await fetchWorldInfoBook(bookName, { fresh: true })) throw new Error('Lorebook existence is unavailable. Create the book in SillyTavern first.');
+        if (!await fetchWorldInfoBook(bookName, { fresh: true })) throw new Error("로어북 존재 여부를 확인할 수 없습니다. 먼저 실리태번에서 책을 만드세요.");
 
         delete wiCache[bookName];
 

@@ -91,12 +91,12 @@ export function showColorPicker(anchorEl, initialVal, onChange) {
     const pop = document.createElement('div');
     pop.className = 'scp-color-pop';
     pop.setAttribute('role', 'dialog');
-    pop.setAttribute('aria-label', 'Choose color');
-    pop.innerHTML = `<div class="scp-color-pop-heading"><strong>Choose color</strong><button type="button" class="scp-action-btn" aria-label="Close color picker">Done</button></div>
-        <div class="scp-color-sv" tabindex="0" role="slider" aria-label="Saturation and brightness" aria-valuemin="0" aria-valuemax="100"><span class="scp-color-cursor"></span></div>
-        <label>Hue <input type="range" class="scp-slider scp-color-hue" min="0" max="359" step="1" aria-label="Hue"></label>
-        <label>Opacity <input type="range" class="scp-slider scp-color-alpha" min="0" max="100" step="1" aria-label="Opacity"></label>
-        <div class="scp-color-swatches"></div><input type="text" class="scp-color-pop-text text_pole" aria-label="Color value"><div class="scp-color-sample">Color preview</div>`;
+    pop.setAttribute('aria-label', "색상 선택");
+    pop.innerHTML = `<div class="scp-color-pop-heading"><strong>색상 선택</strong><button type="button" class="scp-action-btn" aria-label="색상 선택기 닫기">완료</button></div>
+        <div class="scp-color-sv" tabindex="0" role="slider" aria-label="채도와 밝기" aria-valuemin="0" aria-valuemax="100"><span class="scp-color-cursor"></span></div>
+        <label>색조 <input type="range" class="scp-slider scp-color-hue" min="0" max="359" step="1" aria-label="색조"></label>
+        <label>불투명도 <input type="range" class="scp-slider scp-color-alpha" min="0" max="100" step="1" aria-label="불투명도"></label>
+        <div class="scp-color-swatches"></div><input type="text" class="scp-color-pop-text text_pole" aria-label="색상 값"><div class="scp-color-sample">색상 미리보기</div>`;
     document.body.append(pop);
     const sv = pop.querySelector('.scp-color-sv'),
         cursor = pop.querySelector('.scp-color-cursor'),
@@ -155,7 +155,7 @@ export function showColorPicker(anchorEl, initialVal, onChange) {
         sv.setAttribute('aria-valuenow', Math.round(s * 100));
         sv.setAttribute(
             'aria-valuetext',
-            `Saturation ${Math.round(s * 100)}%, brightness ${Math.round(v * 100)}%`,
+            `채도 ${Math.round(s * 100)}%, 밝기 ${Math.round(v * 100)}%`,
         );
         hue.value = h;
         alpha.value = a * 100;

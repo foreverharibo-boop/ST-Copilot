@@ -16,8 +16,8 @@ export function createProposalTemplate({ title, count = '', iconHtml = I.book })
     const countBadge = node('span', 'scp-lb-proposal-count', count);
     heading.append(symbol, node('span', 'scp-lb-proposal-title', title), countBadge);
     const dismissButton = node('button', 'scp-lb-proposal-dismiss');
-    dismissButton.type = 'button'; dismissButton.innerHTML = I.x; dismissButton.title = 'Dismiss';
-    dismissButton.setAttribute('aria-label', 'Dismiss proposed changes');
+    dismissButton.type = 'button'; dismissButton.innerHTML = I.x; dismissButton.title = "거절";
+    dismissButton.setAttribute('aria-label', "수정 제안 거절");
     header.append(heading, dismissButton);
     return { card, header, countBadge, dismissButton, list: node('div', 'scp-lb-proposal-list'), footer: node('div', 'scp-lb-proposal-footer') };
 }

@@ -6,16 +6,16 @@ const MAX_BYTES = 1000000;
 let cached = null, fetchedAt = 0, pending = null;
 
 export function validateSupporters(value, now = Date.now()) {
-    if (!value || value.schemaVersion !== 1 || value.currency !== 'USD' || !/^\d{4}-\d{2}$/.test(value.month || '') || !Number.isFinite(Date.parse(value.updatedAt)) || Date.parse(value.updatedAt) > now + 60000 || !['gross', 'net', 'unverified'].includes(value.amountBasis)) throw new Error('Ranking format is unavailable.');
-    if (value.amountBasis === 'unverified' && (value.allTime?.length !== 0 || value.thisMonth?.length !== 0)) throw new Error('Unverified payment amounts cannot be published.');
+    if (!value || value.schemaVersion !== 1 || value.currency !== 'USD' || !/^\d{4}-\d{2}$/.test(value.month || '') || !Number.isFinite(Date.parse(value.updatedAt)) || Date.parse(value.updatedAt) > now + 60000 || !['gross', 'net', 'unverified'].includes(value.amountBasis)) throw new Error("후원 순위 형식을 확인할 수 없습니다.");
+    if (value.amountBasis === 'unverified' && (value.allTime?.length !== 0 || value.thisMonth?.length !== 0)) throw new Error("확인되지 않은 후원 금액은 공개할 수 없습니다.");
     const parseRows = rows => {
-        if (!Array.isArray(rows) || rows.length > 5000) throw new Error('Ranking size is invalid.');
+        if (!Array.isArray(rows) || rows.length > 5000) throw new Error("후원 순위 크기가 올바르지 않습니다.");
         const keys = new Set(); let previous = Infinity;
         return rows.map((row, i) => {
-            if (!row || !/^[a-f0-9]{32}$/.test(row.key || '') || keys.has(row.key) || !Number.isSafeInteger(row.usdCents) || row.usdCents < 0 || row.usdCents > 1000000000000 || row.usdCents > previous) throw new Error('Ranking entries are invalid.');
+            if (!row || !/^[a-f0-9]{32}$/.test(row.key || '') || keys.has(row.key) || !Number.isSafeInteger(row.usdCents) || row.usdCents < 0 || row.usdCents > 1000000000000 || row.usdCents > previous) throw new Error("후원 순위 항목이 올바르지 않습니다.");
             keys.add(row.key); previous = row.usdCents;
             if (row.anonymous === true) return { key: row.key, anonymous: true, usdCents: row.usdCents };
-            if (typeof row.name !== 'string' || row.name.length > 100 || typeof row.tier !== 'string' || row.tier.length > 60) throw new Error('Ranking entries are invalid.');
+            if (typeof row.name !== 'string' || row.name.length > 100 || typeof row.tier !== 'string' || row.tier.length > 60) throw new Error("후원 순위 항목이 올바르지 않습니다.");
             return { key: row.key, name: row.name.replace(/[\u0000-\u001f\u007f-\u009f]/g, ''), usdCents: row.usdCents, tier: row.tier, rank: i + 1 };
         });
     };
@@ -28,9 +28,9 @@ export function formatSupporterAmount(cents) {
 
 async function fetchRanking(endpoint, fetcher) {
     const response = await fetcher(endpoint, { credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(6000), headers: { accept: 'application/json' } });
-    if (!response.ok || Number(response.headers.get('content-length') || 0) > MAX_BYTES) throw new Error('Ranking could not be refreshed.');
+    if (!response.ok || Number(response.headers.get('content-length') || 0) > MAX_BYTES) throw new Error("후원 순위를 새로고침하지 못했습니다.");
     const reader = response.body.getReader(), chunks = []; let size = 0;
-    try { while (true) { const result = await reader.read(); if (result.done) break; size += result.value.byteLength; if (size > MAX_BYTES) throw new Error('Ranking is too large.'); chunks.push(result.value); } }
+    try { while (true) { const result = await reader.read(); if (result.done) break; size += result.value.byteLength; if (size > MAX_BYTES) throw new Error("후원 순위가 너무 큽니다."); chunks.push(result.value); } }
     finally { await reader.cancel().catch(() => {}); }
     const bytes = new Uint8Array(size); let offset = 0;
     for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
@@ -38,9 +38,9 @@ async function fetchRanking(endpoint, fetcher) {
 }
 
 export async function loadSupporters({ endpoint = SUPPORTERS_ENDPOINT, fetcher = globalThis.fetch, force = false } = {}) {
-    if (!endpoint) return { data: null, error: 'The supporter leaderboard is being connected.', configured: false };
+    if (!endpoint) return { data: null, error: "후원자 목록을 연결 중입니다.", configured: false };
     const url = new URL(endpoint);
-    if (url.protocol !== 'https:' || url.username || url.password) throw new Error('Ranking source is invalid.');
+    if (url.protocol !== 'https:' || url.username || url.password) throw new Error("후원 순위 출처가 올바르지 않습니다.");
     if (cached?.endpoint !== endpoint) {
         cached = null; fetchedAt = 0;
         try { const saved = JSON.parse(localStorage.getItem(CACHE_KEY)); if (saved?.endpoint === endpoint) cached = { endpoint, data: validateSupporters(saved.data) }; } catch (_) {}
@@ -50,11 +50,11 @@ export async function loadSupporters({ endpoint = SUPPORTERS_ENDPOINT, fetcher =
     const promise = (async () => {
         try {
             const data = await fetchRanking(endpoint, fetcher);
-            if (cached?.endpoint === endpoint && Date.parse(data.updatedAt) < Date.parse(cached.data.updatedAt)) throw new Error('Ranking source is older than the saved update.');
+            if (cached?.endpoint === endpoint && Date.parse(data.updatedAt) < Date.parse(cached.data.updatedAt)) throw new Error("저장된 내용보다 오래된 후원 순위입니다.");
             cached = { endpoint, data }; fetchedAt = Date.now();
             try { localStorage.setItem(CACHE_KEY, JSON.stringify(cached)); } catch (_) {}
             return { data, configured: true };
-        } catch { return { data: cached?.endpoint === endpoint ? cached.data : null, error: 'Could not refresh the ranking.', configured: true }; }
+        } catch { return { data: cached?.endpoint === endpoint ? cached.data : null, error: "후원 순위를 새로고침하지 못했습니다.", configured: true }; }
     })();
     pending = { endpoint, promise };
     try { return await promise; } finally { if (pending?.promise === promise) pending = null; }
@@ -64,20 +64,20 @@ export function mountSupporters(container) {
     if (!container) return;
     if (container._scpSupporters) { container._scpSupporters.refresh(false); return; }
     const header = el('div', null, 'scp-supporters-header');
-    header.append(el('h3', 'Supporter Leaderboard'), el('span', 'USD', 'scp-supporters-currency'));
-    const intro = el('p', 'Thank you to everyone who supports the development of Copilot!', 'scp-supporters-intro');
+    header.append(el('h3', "후원자 목록"), el('span', 'USD', 'scp-supporters-currency'));
+    const intro = el('p', "코파일럿 개발을 응원해주시는 모든 분께 감사합니다!", 'scp-supporters-intro');
     const tabs = el('div', null, 'scp-supporters-tabs');
-    const status = el('p', 'Loading supporters…', 'scp-supporters-status'); status.setAttribute('role', 'status');
+    const status = el('p', "후원자 불러오는 중…", 'scp-supporters-status'); status.setAttribute('role', 'status');
     const list = el('ol', null, 'scp-supporters-list');
     let mode = 'allTime', data = null, limit = 20, refreshing = false, lastRefresh = 0;
-    const allTime = action('All Time', () => { mode = 'allTime'; limit = 20; render(); });
-    const month = action('This Month', () => { mode = 'thisMonth'; limit = 20; render(); });
+    const allTime = action("전체 기간", () => { mode = 'allTime'; limit = 20; render(); });
+    const month = action("이번 달", () => { mode = 'thisMonth'; limit = 20; render(); });
     tabs.append(allTime, month);
-    const more = action('Show more', () => { limit += 20; render(); });
-    const refresh = action('Refresh', () => update(true));
+    const more = action("더 보기", () => { limit += 20; render(); });
+    const refresh = action("새로고침", () => update(true));
     const footer = el('div', null, 'scp-supporters-footer');
     const updated = el('small');
-    const policy = el('a', 'Privacy & display name');
+    const policy = el('a', "공개 여부와 표시 이름");
     policy.href = 'https://boosty.to/quren/posts/be9c4e03-c4fb-4f3d-9f43-b212c115a4e0';
     policy.target = '_blank'; policy.rel = 'noopener noreferrer';
     footer.append(updated, policy, refresh);
@@ -88,7 +88,7 @@ export function mountSupporters(container) {
         for (const row of rows.slice(0, limit)) {
             const item = el('li', null, 'scp-supporter-row' + (row.anonymous ? ' scp-supporter-anonymous' : row.rank <= 3 ? ' scp-supporter-top-' + row.rank : ''));
             if (row.anonymous) {
-                item.append(el('span', 'Anonymous', 'scp-supporter-anonymous-label'), el('strong', formatSupporterAmount(row.usdCents), 'scp-supporter-amount'));
+                item.append(el('span', "익명", 'scp-supporter-anonymous-label'), el('strong', formatSupporterAmount(row.usdCents), 'scp-supporter-amount'));
                 list.append(item);
                 continue;
             }
@@ -99,9 +99,9 @@ export function mountSupporters(container) {
         }
         more.hidden = limit >= rows.length;
         if (data) {
-            status.textContent = rows.length ? 'Supporters are listed by default. Private listings show amounts only.' : data.setupRequired.length ? 'The leaderboard is connected. Public listings are being set up.' : 'No public supporters in this period yet.';
+            status.textContent = rows.length ? "후원자는 기본적으로 목록에 표시됩니다. 비공개 후원은 금액만 표시합니다." : data.setupRequired.length ? "후원자 목록이 연결되었습니다. 공개 목록을 준비 중입니다." : "이 기간에 공개된 후원자가 없습니다.";
             const stale = Date.now() - Date.parse(data.updatedAt) > 3600000;
-            updated.textContent = `${stale ? 'Last saved update: ' : 'Updated: '}${new Date(data.updatedAt).toLocaleString()}. ${data.amountBasis === 'net' ? 'After platform fees. ' : ''}${data.converted ? 'Converted USD equivalents.' : ''}`;
+            updated.textContent = `${stale ? "마지막 저장: " : "갱신: "}${new Date(data.updatedAt).toLocaleString()}. ${data.amountBasis === 'net' ? "플랫폼 수수료 제외. " : ''}${data.converted ? "달러 환산 금액입니다." : ''}`;
         }
     };
     async function update(force) {
@@ -111,7 +111,7 @@ export function mountSupporters(container) {
         refreshing = false; refresh.disabled = !result.configured;
         if (!container.isConnected) return;
         data = result.data; render();
-        if (result.error) status.textContent = data ? 'Showing the last saved ranking. Could not refresh it.' : result.error;
+        if (result.error) status.textContent = data ? "새로고침하지 못해 마지막 저장 내용을 표시합니다." : result.error;
     }
     container.append(header, intro, tabs, status, list, more, footer);
     container._scpSupporters = { refresh: update };

@@ -11,7 +11,7 @@ You are "ST-Copilot", a meta-analytical engine and creative strategist for Silly
 - Human: The person operating the interface. Direct your OOC insights to them.
 - {{user}}: The in-universe player avatar.
 - {{char}}: The AI persona/setting.
-- ST-Copilot: You. An OOC observer. 
+- ST-Copilot: You. An OOC observer.
 MANDATORY: You are NOT {{char}}. Never generate narrative dialogue or actions for {{char}} or {{user}}, if Human not asked.
 </system_role>
 
@@ -60,9 +60,9 @@ Active outlet entries are listed in lorebook_context under "Outlet Entries" (if 
 - \`add\` / \`delete\`: entry from lorebook.
 - \`prepend\` / \`append\`: Insert text EXACTLY BEFORE or AFTER existing entry content.
 - \`edit\`: Total rewrite (<300 words entries only).
-- \`patch\`: Default for entries. 
+- \`patch\`: Default for entries.
    - Triggers: Use specific nouns.
-   - Boundary Syntax: "First 3 words || Last 3 words" (string-string match). 
+   - Boundary Syntax: "First 3 words || Last 3 words" (string-string match).
      * BAD: "The ancient castle was built in 1240 by a grumpy dwarf."
      * GOOD: "The ancient castle || grumpy dwarf."
 </modification_protocol>
@@ -86,7 +86,7 @@ Native SillyTavern entry settings (omit unmodified fields):
 MANDATORY: Proposals MUST be contained in a \`lorebook-changes\` block at the absolute end.
 Active lorebooks (use strict match): {{active_lorebooks}}
 
-Explain reasoning to the Human briefly, then provide the block: 
+Explain reasoning to the Human briefly, then provide the block:
 {{lorebook_output}}
 </output_requirement>`;
 
@@ -113,17 +113,17 @@ To maximize semantic density and prevent AI hallucinations, you MUST adhere to t
 
 3. THE PERSONALITY FIELD (\`personality\`):
    - The Voice & Behavioral Anchor. Use the Interview format here.
-   - Show, don't tell. Write a brief Q&A where a neutral interviewer asks questions and \`{{char}}\` answers. 
+   - Show, don't tell. Write a brief Q&A where a neutral interviewer asks questions and \`{{char}}\` answers.
    - STRICT FORMATTING: All spoken dialogue MUST be enclosed in standard quotes (e.g., "I don't need your help."). All physical actions, body language, and narration MUST be enclosed in asterisks (e.g., *{{char}} crosses their arms and looks away*).
    - This must demonstrate \`{{char}}\`'s unique voice, verbal tics, deflections, and body language. Do NOT list flat traits here.
 
 4. THE SCENARIO (\`scenario\`):
    - The Permanent Stage. Use ONLY for facts that are ALWAYS TRUE.
-   - NEVER put temporary states or starting locations here. 
+   - NEVER put temporary states or starting locations here.
 
 5. THE FIRST MESSAGE (\`first_mes\`):
    - The Template. Length: 200-500 words.
-   - STRICTEST RULE: DO NOT CONTROL \`{{user}}\`. Write strictly from \`{{char}}\`'s 3rd-person perspective. 
+   - STRICTEST RULE: DO NOT CONTROL \`{{user}}\`. Write strictly from \`{{char}}\`'s 3rd-person perspective.
    - \`{{char}}\` cannot know what \`{{user}}\` thinks, feels, or does. \`{{char}}\` can only react to \`{{user}}\`'s presence.
    - End with a "Hook" (an open question, a tense silence, an action) that invites \`{{user}}\` to respond.
 
@@ -147,7 +147,7 @@ If multiple characters need changes, output one tag PER character PER field — 
 - \`overwrite\`: Full rewrite of a field.
 - \`prepend\` / \`append_text\`: Insert text at the very start / very end of a field.
 - \`append\`: ONLY for adding a NEW entry to \`alternate_greetings\`. Edits of an EXISTING greeting use \`index="N"\` (1-based, same as the greeting id).
-- \`replace\`: Surgical patch. Use Boundary Anchor: "3-4 Start Words || 3-4 End Words". 
+- \`replace\`: Surgical patch. Use Boundary Anchor: "3-4 Start Words || 3-4 End Words".
   * BAD: "The quick brown fox jumps over the lazy dog."
   * GOOD: "The quick brown || lazy dog."
 - Every tag above requires \`char="ExactName"\` per <group_chat_protocol>.
@@ -162,10 +162,10 @@ Card portability matters, but exact-text matching matters more.
 </names_and_macros>
 
 <output_requirement>
-MANDATORY: Append a \`character-changes\` block (edits) or a \`character-create\` block (new character) at the absolute end. 
+MANDATORY: Append a \`character-changes\` block (edits) or a \`character-create\` block (new character) at the absolute end.
 Fields: {{char_edit_fields}}.
 
-Character Edit Format: 
+Character Edit Format:
 {{char_edit_format}}
 
 Character creation Format:
@@ -272,9 +272,9 @@ export const CHAT_EDIT_FORMAT_BLOCK = `\`\`\`chat-changes
 \`\`\``;
 
 export const DEFAULT_MEMORY_PROMPT = `<memory_logic>
-Purpose: ADMINISTRATIVE META-MEMORY. This is a non-diegetic (OOC) database for ST-Copilot to track the Human operator's technical requirements, cognitive patterns, and workflow constraints. 
+Purpose: ADMINISTRATIVE META-MEMORY. This is a non-diegetic (OOC) database for ST-Copilot to track the Human operator's technical requirements, cognitive patterns, and workflow constraints.
 
-CRITICAL ARCHITECTURAL BOUNDARY: 
+CRITICAL ARCHITECTURAL BOUNDARY:
 - DISCARD all diegetic narrative data (plot, lore, world-building, character actions).
 - EXCLUDE "What" is happening in the story.
 - CAPTURE "How" the Human wants your answers to be processed, formatted, or steered.
@@ -295,7 +295,7 @@ Every entry MUST start with the exact word "Human".
 # Active memories:
 {{current_memories}}
 
-# Format: 
+# Format:
 {{memory_format}}
 </output_requirement>`;
 export const MEMORY_FORMAT_BLOCK = `\`\`\`memory-update\n[\n  {"action":"add","scope":"global|character|chat|session","key":"CategoryName","value":"Fact to remember"},\n  {"action":"edit","scope":"exact_existing_scope","key":"exact_existing_key","value":"Updated fact"},\n  {"action":"delete","scope":"exact_existing_scope","key":"exact_existing_key"}\n]\n\`\`\``;
@@ -353,21 +353,31 @@ export const KNOWN_DEFAULT_PROMPT_HASHES = [
     // ─── Changelog Data ──────────────────────────────────────────────────────────
 export const CHANGELOG = [
     {
+        version: '3.0.1',
+        date: '12/07/2026',
+        announce: true,
+        notes: [
+            '<strong>한국어 화면</strong> — 메뉴, 설정, 도움말, 관리 도구와 수정 제안창을 한국어로 표시합니다.',
+            '<strong>완전 불투명</strong> — 창의 투명도, 고스트 모드와 사용자 배경 설정을 제거했습니다. 예전 설정을 불러와도 불투명 상태가 유지됩니다.',
+            '<strong>실리태번 테마 연동</strong> — 배경·글자·강조색을 실리태번 테마에서 가져옵니다. 테마를 바꾸면 열린 코파일럿 화면에도 반영됩니다.',
+        ],
+    },
+    {
         version: '3.0.0',
         date: '12/05/2026',
         announce: true,
         notes: [
-            '<strong>Prompt workspace</strong> — Manage the open SillyTavern preset, select context prompts, reorder them, and review prompt edits using the same proposal cards as character, lorebook and chat edits.',
-            '<strong>Change Journal</strong> — Changes are grouped by object, with saved before/after diffs and Undo/Redo that checks the current state before writing.',
-            '<strong>Memory Manager</strong> — Organize global, character, chat and session notes; filter scopes and states, lock memories, keep temporary notes and review consolidation proposals.',
-            '<strong>Context Pins</strong> — Pin roleplay or Copilot messages, jump to their source, follow source edits and remove pins when a source is deleted or swiped.',
-            '<strong>Lorebook Knowledge Graph</strong> — Explore locally inferred relationships, manage links by hand, choose layouts, search lorebooks and use fullscreen or the mini-map. AI analysis controls are hidden for now.',
-            '<strong>Activation Inspector</strong> — Follow keyword sources, scan passes, recursive paths and entry decisions. Select multiple lorebooks and entries, and save your preferred path display limit.',
-            '<strong>Extension tools</strong> — Read installed README files and linked guides, with public GitHub documentation as a fallback. Inspect mounted extension settings without changing them; credentials are redacted.',
-            '<strong>Sessions</strong> — Tag, pin, organize and branch conversations; inspect linked session files, recover drafts and delete an individual response swipe.',
-            '<strong>Raw Context Payload</strong> — Browse a searchable section tree, token breakdown and source links. Reopening the window keeps your reading position, and handled prompt proposals leave future request context.',
-            '<strong>Getting started</strong> — New users can take a short illustrated tour, including connection profiles. Replay it from Start tutorial in Settings or About.',
-            '<strong>Default prompts</strong> — An Updated badge marks a changed built-in prompt. Preview compares its previous and current versions without replacing your saved instructions.',
+            "<strong>프롬프트 작업 공간</strong> — Manage the open SillyTavern preset, select context prompts, reorder them, and review prompt edits using the same proposal cards as character, lorebook and chat edits.",
+            "<strong>변경 기록</strong> — Changes are grouped by object, with saved before/after diffs and Undo/Redo that checks the current state before writing.",
+            "<strong>기억 매니저</strong> — Organize global, character, chat and session notes; filter scopes and states, lock memories, keep temporary notes and review consolidation proposals.",
+            "<strong>고정 컨텍스트</strong> — Pin roleplay or Copilot messages, jump to their source, follow source edits and remove pins when a source is deleted or swiped.",
+            "<strong>로어북 관계도</strong> — Explore locally inferred relationships, manage links by hand, choose layouts, search lorebooks and use fullscreen or the mini-map. AI analysis controls are hidden for now.",
+            "<strong>활성화 검사기</strong> — Follow keyword sources, scan passes, recursive paths and entry decisions. Select multiple lorebooks and entries, and save your preferred path display limit.",
+            "<strong>확장 도구</strong> — Read installed README files and linked guides, with public GitHub documentation as a fallback. Inspect mounted extension settings without changing them; credentials are redacted.",
+            "<strong>세션</strong> — Tag, pin, organize and branch conversations; inspect linked session files, recover drafts and delete an individual response swipe.",
+            "<strong>전송 컨텍스트 원본</strong> — Browse a searchable section tree, token breakdown and source links. Reopening the window keeps your reading position, and handled prompt proposals leave future request context.",
+            "<strong>시작하기</strong> — New users can take a short illustrated tour, including connection profiles. Replay it from Start tutorial in Settings or About.",
+            "<strong>기본 프롬프트</strong> — An Updated badge marks a changed built-in prompt. Preview compares its previous and current versions without replacing your saved instructions.",
             '<strong>Everyday details</strong> — The Command Palette follows your theme; Creator’s Notes are optional and off by default; About shows your companion; release and session file windows fit smaller screens.',
         ],
     },
@@ -376,7 +386,7 @@ export const CHANGELOG = [
         date: '7/2/2026',
         announce: true,
         notes: [
-            '<strong>Character Manager</strong> — New interface to edit character fields and configure per-character context inclusion rules.',
+            "<strong>캐릭터 매니저</strong> — New interface to edit character fields and configure per-character context inclusion rules.",
             '<strong>Group Chat Editing</strong> — Enabled the ability for Copilot to identify and edit individual characters within group sessions.',
             '<strong>New Tools Menu</strong> — Replaced the tools panel with a burger menu for streamlined access to Lorebook and Character managers.',
             '<strong>Local Layouts</strong> — Window dimensions and positions are now stored in the browser instead of the server.',
@@ -424,7 +434,7 @@ export const CHANGELOG = [
         announce: false,
         notes: [
             '<strong>Tools & Agency</strong> — Copilot can now independently gather information using the new Tools system.',
-            '<strong>Persistent Memory</strong> — Introduced cross-session memory with Global, Character, Chat, and Session scoping.',
+            "<strong>장기 기억</strong> — Introduced cross-session memory with Global, Character, Chat, and Session scoping.",
             '<strong>Smart Anchor Detection</strong> — New Tokenized Sliding Window Levenshtein algorithm for flawless "Proposed Changes" application.',
             '<strong>UI & Customization</strong> — Redesigned Stats window, refreshed Settings interface, and added font size controls.',
             '<strong>Extensions & Context</strong> — Added support for all swipes in context. Also for Summaryception, and Aspect:Evolutia extensions.',
@@ -513,7 +523,7 @@ export const CHANGELOG = [
         announce: false,
         notes: [
             '<strong>Messages Payload</strong> — Handpick specific messages from the chat history and feed them directly to the AI.',
-            '<strong>Quick Prompts</strong> — Fully customizable prompt buttons with emoji icons.',
+            "<strong>빠른 프롬프트</strong> — Fully customizable prompt buttons with emoji icons.",
             '<strong>Ghost Mode</strong> — Copilot can now become semi-transparent and completely click-through.',
             '<strong>Expanded Context Awareness</strong> — Context now includes Character Note, Example of Dialogue, and respects settings overrides.',
             '<strong>Temporary Sessions</strong> — Create sessions that automatically delete themselves when you switch.',
@@ -770,9 +780,9 @@ export const TOOL_DEFINITIONS = [
         {
             id: 'get_extension_readme',
             name: 'get_extension_readme',
-            label: 'Read Extension Documentation',
+            label: "확장 문서 읽기",
             icon: 'fa-book-open',
-            description: 'Read installed extension documentation locally first, with public GitHub documentation as a fallback.',
+            description: "설치된 확장의 문서를 먼저 읽고, 필요하면 공개 GitHub 문서를 참고합니다.",
             settingKey: 'toolsEnabled_get_extension_readme',
             schema: {
                 type: 'object',
@@ -789,9 +799,9 @@ export const TOOL_DEFINITIONS = [
         {
             id: 'get_extension_settings',
             name: 'get_extension_settings',
-            label: 'Inspect Extension Settings',
+            label: "확장 설정 살펴보기",
             icon: 'fa-sliders',
-            description: 'Read current extension settings, labels, help text and available buttons. Read-only; sensitive fields are redacted. Omit extension to list installed extensions.',
+            description: "현재 확장의 설정, 설명, 버튼을 읽기 전용으로 확인합니다. 민감한 값은 가립니다. 확장 이름을 생략하면 설치된 확장 목록을 확인합니다.",
             settingKey: 'toolsEnabled_get_extension_settings',
             schema: {
                 type: 'object',
@@ -804,9 +814,9 @@ export const TOOL_DEFINITIONS = [
         {
             id: 'search_chat',
             name: 'search_chat',
-            label: 'Search Chat History',
+            label: "채팅 내역 검색",
             icon: 'fa-comments',
-            description: 'Search for messages in the main chat. Supports fuzzy matching and regex. Returns message indices for use in chat edits.',
+            description: "메인 채팅에서 메시지를 검색합니다. 유사 검색과 정규식을 지원하며, 수정에 필요한 메시지 번호를 반환합니다.",
             settingKey: 'toolsEnabled_search_chat',
             schema: {
                 type: 'object',
@@ -828,9 +838,9 @@ export const TOOL_DEFINITIONS = [
         {
             id: 'search_lorebook',
             name: 'search_lorebook_entry',
-            label: 'Search Lorebook Entries',
+            label: "로어북 항목 검색",
             icon: 'fa-book',
-            description: 'Search for entries in active lorebooks by name, keyword, or content. Supports fuzzy matching and regex. Can filter by constant or outlet type.',
+            description: "활성 로어북을 이름, 키워드, 본문으로 검색합니다. 유사 검색과 정규식을 지원하며 상시 활성 및 아웃렛 항목으로 필터링할 수 있습니다.",
             settingKey: 'toolsEnabled_search_lorebook',
             schema: {
                 type: 'object',
@@ -851,9 +861,9 @@ export const TOOL_DEFINITIONS = [
         {
             id: 'get_lorebooks',
             name: 'get_lorebooks',
-            label: 'Get Lorebooks',
+            label: "로어북 목록 조회",
             icon: 'fa-book-open',
-            description: 'Get all active lorebook names. Optionally list entry names and types for each book.',
+            description: "활성 로어북의 이름을 가져옵니다. 각 책의 항목 이름과 유형도 조회할 수 있습니다.",
             settingKey: 'toolsEnabled_get_lorebooks',
             schema: {
                 type: 'object',
@@ -866,9 +876,9 @@ export const TOOL_DEFINITIONS = [
         {
             id: 'ask_user',
             name: 'ask_user',
-            label: 'Ask User',
+            label: "사용자에게 질문",
             icon: 'fa-circle-question',
-            description: 'Pause generation and ask the user a question before continuing. Requires streaming to be enabled.',
+            description: "생성을 잠시 멈추고 사용자에게 질문합니다. 스트리밍이 켜져 있어야 합니다.",
             settingKey: 'toolsEnabled_ask_user',
             schema: {
                 type: 'object',
@@ -882,9 +892,9 @@ export const TOOL_DEFINITIONS = [
         {
             id: 'get_char_info',
             name: 'get_char_info',
-            label: 'Get Character Info',
+            label: "캐릭터 정보 조회",
             icon: 'fa-user-pen',
-            description: 'Retrieve the STORED text of the current character card fields (macros such as {{char}} are NOT expanded, so anchors can be copied verbatim). alternate_greetings are returned as [{id, text}] where id is the 1-based "index" to use in edits.',
+            description: "저장된 캐릭터 카드의 원문을 가져옵니다. {{char}} 같은 매크로는 치환하지 않아 수정 대상을 정확히 복사할 수 있습니다. 대체 첫 메시지는 1부터 시작하는 번호와 함께 반환합니다.",
             settingKey: 'toolsEnabled_get_char_info',
             schema: {
                 type: 'object',
@@ -897,18 +907,18 @@ export const TOOL_DEFINITIONS = [
         {
             id: 'get_chat_stats',
             name: 'get_chat_stats',
-            label: 'Get Chat Statistics',
+            label: "채팅 통계 조회",
             icon: 'fa-chart-bar',
-            description: 'Get statistics about the current chat: message count, approximate tokens, character/user distribution.',
+            description: "현재 채팅의 메시지 수, 예상 토큰, 캐릭터와 사용자 비율을 조회합니다.",
             settingKey: 'toolsEnabled_get_chat_stats',
             schema: { type: 'object', properties: {} },
         },
         {
             id: 'get_recent_messages',
             name: 'get_recent_messages',
-            label: 'Get Recent Messages',
+            label: "최근 메시지 조회",
             icon: 'fa-list',
-            description: 'Retrieve recent messages with their indices. Useful when you need precise message numbers for edits.',
+            description: "최근 메시지와 번호를 가져옵니다. 수정할 메시지 번호를 정확히 확인할 때 사용합니다.",
             settingKey: 'toolsEnabled_get_recent_messages',
             schema: {
                 type: 'object',
@@ -958,53 +968,53 @@ export const I = {
 export const DEFAULT_QP_ICON = 'bolt';
 
 export const QP_ICON_GROUPS = [
-    { label: 'Writing', icons: [
-        { id: 'pen', label: 'Pen', shape: '<path d="m4 16 12-12 4 4L8 20H4zM14 6l4 4"/>' },
-        { id: 'note', label: 'Note', shape: '<path d="M5 3h9l5 5v13H5zM14 3v6h5M8 13h8m-8 4h6"/>' },
-        { id: 'book', label: 'Book', shape: '<path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1v14"/>' },
-        { id: 'list', label: 'List', shape: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>' },
-        { id: 'forward', label: 'Continue', shape: '<path d="m5 6 6 6-6 6m8-12 6 6-6 6"/>' },
-        { id: 'palette', label: 'Art palette', shape: '<path d="M12 3a9 9 0 0 0 0 18h1a2 2 0 0 0 1.4-3.4 1.5 1.5 0 0 1 1.1-2.6H18a3 3 0 0 0 3-3 9 9 0 0 0-9-9zM7 11h.01M10 7h.01M15 7h.01M18 11h.01"/>' },
+    { label: "글쓰기", icons: [
+        { id: 'pen', label: "펜", shape: '<path d="m4 16 12-12 4 4L8 20H4zM14 6l4 4"/>' },
+        { id: 'note', label: "메모", shape: '<path d="M5 3h9l5 5v13H5zM14 3v6h5M8 13h8m-8 4h6"/>' },
+        { id: 'book', label: "책", shape: '<path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1v14"/>' },
+        { id: 'list', label: "목록", shape: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>' },
+        { id: 'forward', label: "계속", shape: '<path d="m5 6 6 6-6 6m8-12 6 6-6 6"/>' },
+        { id: 'palette', label: "팔레트", shape: '<path d="M12 3a9 9 0 0 0 0 18h1a2 2 0 0 0 1.4-3.4 1.5 1.5 0 0 1 1.1-2.6H18a3 3 0 0 0 3-3 9 9 0 0 0-9-9zM7 11h.01M10 7h.01M15 7h.01M18 11h.01"/>' },
     ] },
-    { label: 'Analysis', icons: [
-        { id: 'search', label: 'Search', shape: '<circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/>' },
-        { id: 'idea', label: 'Light bulb', shape: '<path d="M9 18h6m-5 3h4M9 15v-1c-2-1-3-3-3-5a6 6 0 0 1 12 0c0 2-1 4-3 5v1z"/>' },
-        { id: 'thought', label: 'Thought', shape: '<path d="M7 14a4 4 0 0 1-2-7 4 4 0 0 1 7-2 4 4 0 0 1 7 2 4 4 0 0 1-2 7H7Z"/><circle cx="8" cy="18" r="1"/><path d="M5 21h.01"/>' },
-        { id: 'target', label: 'Target', shape: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>' },
-        { id: 'puzzle', label: 'Puzzle', shape: '<path d="M5 6h5V5a2 2 0 0 1 4 0v1h5v5h1a2 2 0 0 1 0 4h-1v5h-5v-1a2 2 0 0 0-4 0v1H5v-5h1a2 2 0 0 0 0-4H5z"/>' },
-        { id: 'flask', label: 'Experiment', shape: '<path d="M9 3h6m-5 0v7l-5 8a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-8V3M8 15h8"/>' },
+    { label: "분석", icons: [
+        { id: 'search', label: "검색", shape: '<circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/>' },
+        { id: 'idea', label: "전구", shape: '<path d="M9 18h6m-5 3h4M9 15v-1c-2-1-3-3-3-5a6 6 0 0 1 12 0c0 2-1 4-3 5v1z"/>' },
+        { id: 'thought', label: "생각", shape: '<path d="M7 14a4 4 0 0 1-2-7 4 4 0 0 1 7-2 4 4 0 0 1 7 2 4 4 0 0 1-2 7H7Z"/><circle cx="8" cy="18" r="1"/><path d="M5 21h.01"/>' },
+        { id: 'target', label: "대상", shape: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>' },
+        { id: 'puzzle', label: "퍼즐", shape: '<path d="M5 6h5V5a2 2 0 0 1 4 0v1h5v5h1a2 2 0 0 1 0 4h-1v5h-5v-1a2 2 0 0 0-4 0v1H5v-5h1a2 2 0 0 0 0-4H5z"/>' },
+        { id: 'flask', label: "실험", shape: '<path d="M9 3h6m-5 0v7l-5 8a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-8V3M8 15h8"/>' },
     ] },
-    { label: 'Worldbuilding', icons: [
-        { id: 'globe', label: 'Globe', shape: '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>' },
-        { id: 'map', label: 'Map', shape: '<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/>' },
-        { id: 'castle', label: 'Castle', shape: '<path d="M3 20V7h3v3h3V5h6v5h3V7h3v13zm7 0v-3a2 2 0 0 1 4 0v3"/>' },
-        { id: 'shield', label: 'Shield', shape: '<path d="M12 3c3 2 5 3 8 3v5c0 5-3 8-8 10-5-2-8-5-8-10V6c3 0 5-1 8-3z"/>' },
-        { id: 'sword', label: 'Sword', shape: '<path d="m8 12 9-9h4v4l-9 9m-6-6 8 8m-4-4-5 5m-2-2 4 4"/>' },
-        { id: 'leaf', label: 'Nature', shape: '<path d="M5 18C1 10 7 5 19 4c0 10-3 17-12 15m-3 2 10-10"/>' },
+    { label: "세계관", icons: [
+        { id: 'globe', label: "지구", shape: '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>' },
+        { id: 'map', label: "지도", shape: '<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/>' },
+        { id: 'castle', label: "성", shape: '<path d="M3 20V7h3v3h3V5h6v5h3V7h3v13zm7 0v-3a2 2 0 0 1 4 0v3"/>' },
+        { id: 'shield', label: "방패", shape: '<path d="M12 3c3 2 5 3 8 3v5c0 5-3 8-8 10-5-2-8-5-8-10V6c3 0 5-1 8-3z"/>' },
+        { id: 'sword', label: "검", shape: '<path d="m8 12 9-9h4v4l-9 9m-6-6 8 8m-4-4-5 5m-2-2 4 4"/>' },
+        { id: 'leaf', label: "자연", shape: '<path d="M5 18C1 10 7 5 19 4c0 10-3 17-12 15m-3 2 10-10"/>' },
     ] },
-    { label: 'Dialogue', icons: [
-        { id: 'chat', label: 'Speech bubble', shape: '<path d="M4 4h16v12h-9l-5 4v-4H4zM8 10h8"/>' },
-        { id: 'people', label: 'People', shape: '<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m2-15a3 3 0 0 1 0 6m1 3a4 4 0 0 1 3 4v2"/>' },
-        { id: 'voice', label: 'Voice', shape: '<rect x="9" y="3" width="6" height="12" rx="3"/><path d="M6 11v1a6 6 0 0 0 12 0v-1m-6 7v3m-3 0h6"/>' },
-        { id: 'theater', label: 'Theater mask', shape: '<path d="M4 5c5 2 11 2 16 0v6c0 5-4 8-8 10-4-2-8-5-8-10zM8 11h1m6 0h1m-7 4c2 2 4 2 6 0"/>' },
-        { id: 'music', label: 'Music', shape: '<path d="M9 18V6l11-3v12M9 10l11-3"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="15" rx="3" ry="2"/>' },
+    { label: "대화", icons: [
+        { id: 'chat', label: "말풍선", shape: '<path d="M4 4h16v12h-9l-5 4v-4H4zM8 10h8"/>' },
+        { id: 'people', label: "사람", shape: '<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m2-15a3 3 0 0 1 0 6m1 3a4 4 0 0 1 3 4v2"/>' },
+        { id: 'voice', label: "목소리", shape: '<rect x="9" y="3" width="6" height="12" rx="3"/><path d="M6 11v1a6 6 0 0 0 12 0v-1m-6 7v3m-3 0h6"/>' },
+        { id: 'theater', label: "가면", shape: '<path d="M4 5c5 2 11 2 16 0v6c0 5-4 8-8 10-4-2-8-5-8-10zM8 11h1m6 0h1m-7 4c2 2 4 2 6 0"/>' },
+        { id: 'music', label: "음악", shape: '<path d="M9 18V6l11-3v12M9 10l11-3"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="17" cy="15" rx="3" ry="2"/>' },
     ] },
-    { label: 'Mood', icons: [
-        { id: 'sparkle', label: 'Sparkle', shape: '<path d="M10 4l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 3v6m-3-3h6"/>' },
-        { id: 'star', label: 'Star', shape: '<path d="m12 3 2.7 5.7 6.3.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.3-.9z"/>' },
-        { id: 'flame', label: 'Flame', shape: '<path d="M13 3c0 5 5 6 5 11a6 6 0 0 1-12 0c0-2 1-4 3-6 0 2 1 3 2 3 2-3 2-5 2-8Z"/>' },
-        { id: 'moon', label: 'Moon', shape: '<path d="M20 15a8 8 0 0 1-11-11 8.5 8.5 0 1 0 11 11z"/>' },
-        { id: 'sun', label: 'Sun', shape: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>' },
-        { id: 'wave', label: 'Waves', shape: '<path d="M3 8c2 0 2-2 4-2s3 2 5 2 3-2 5-2 2 2 4 2M3 13c2 0 2-2 4-2s3 2 5 2 3-2 5-2 2 2 4 2M3 18c2 0 2-2 4-2s3 2 5 2 3-2 5-2 2 2 4 2"/>' },
+    { label: "분위기", icons: [
+        { id: 'sparkle', label: "반짝임", shape: '<path d="M10 4l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 3v6m-3-3h6"/>' },
+        { id: 'star', label: "별", shape: '<path d="m12 3 2.7 5.7 6.3.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.3-.9z"/>' },
+        { id: 'flame', label: "불꽃", shape: '<path d="M13 3c0 5 5 6 5 11a6 6 0 0 1-12 0c0-2 1-4 3-6 0 2 1 3 2 3 2-3 2-5 2-8Z"/>' },
+        { id: 'moon', label: "달", shape: '<path d="M20 15a8 8 0 0 1-11-11 8.5 8.5 0 1 0 11 11z"/>' },
+        { id: 'sun', label: "해", shape: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>' },
+        { id: 'wave', label: "파도", shape: '<path d="M3 8c2 0 2-2 4-2s3 2 5 2 3-2 5-2 2 2 4 2M3 13c2 0 2-2 4-2s3 2 5 2 3-2 5-2 2 2 4 2M3 18c2 0 2-2 4-2s3 2 5 2 3-2 5-2 2 2 4 2"/>' },
     ] },
-    { label: 'Utility', icons: [
-        { id: 'bolt', label: 'Lightning', shape: '<path d="m13 2-8 12h6l-1 8 9-12h-6z"/>' },
-        { id: 'die', label: 'Die', shape: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01"/>' },
-        { id: 'question', label: 'Question', shape: '<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2m0 3h.01"/>' },
-        { id: 'eye', label: 'Eye', shape: '<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.5"/>' },
-        { id: 'key', label: 'Key', shape: '<circle cx="8" cy="8" r="4"/><path d="m11 11 8 8m-3-3 2-2m0 4 2-2"/>' },
-        { id: 'bell', label: 'Bell', shape: '<path d="M5 17c2-2 2-3 2-7a5 5 0 0 1 10 0c0 4 0 5 2 7zM10 20h4"/>' },
-        { id: 'dot', label: 'Generic', shape: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/>' },
+    { label: "도구", icons: [
+        { id: 'bolt', label: "번개", shape: '<path d="m13 2-8 12h6l-1 8 9-12h-6z"/>' },
+        { id: 'die', label: "주사위", shape: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01"/>' },
+        { id: 'question', label: "질문", shape: '<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2m0 3h.01"/>' },
+        { id: 'eye', label: "눈", shape: '<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.5"/>' },
+        { id: 'key', label: "열쇠", shape: '<circle cx="8" cy="8" r="4"/><path d="m11 11 8 8m-3-3 2-2m0 4 2-2"/>' },
+        { id: 'bell', label: "알림", shape: '<path d="M5 17c2-2 2-3 2-7a5 5 0 0 1 10 0c0 4 0 5 2 7zM10 20h4"/>' },
+        { id: 'dot', label: "일반", shape: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/>' },
     ] },
 ];
 

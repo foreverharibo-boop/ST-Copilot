@@ -26,7 +26,7 @@ function restoreUiPreferences(settings) {
     } catch {   }
 }
 
-export const DEFAULT_CONTEXT_ACKNOWLEDGEMENT = 'Understood. I have reviewed the current roleplay context. How can I help?';
+export const DEFAULT_CONTEXT_ACKNOWLEDGEMENT = "현재 RP 컨텍스트를 확인했습니다. 무엇을 도와드릴까요?";
 
 // ─── Settings ───────────────────────────────────────────────────────────────
 export function getSettings() {
@@ -35,6 +35,10 @@ export function getSettings() {
     if (!extensionSettings[EXT_NAME]) extensionSettings[EXT_NAME] = {};
     const s = extensionSettings[EXT_NAME];
     restoreUiPreferences(s);
+    // Enforce appearance even when importing profiles created by the upstream extension.
+    s.opacity = 100;
+    s.ghostModeHotkeyEnabled = false;
+    s.windowBg = 'none';
     const defaults = {
         enabled: true,
         performanceMode: false,
@@ -43,7 +47,7 @@ export function getSettings() {
         windowX: null, windowY: null,
         iconX: null, iconY: null,
         windowW: 440, windowH: 600,
-        opacity: 95,
+        opacity: 100,
         hotkey: 'Alt+Shift+C',
         hotkeyEnabled: true,
         searchHotkey: 'Ctrl+F',
@@ -92,14 +96,14 @@ export function getSettings() {
         reasoningTrimStrings: '',
         ghostModeOpacity: 15,
         ghostModeHotkey: 'Alt+Shift+G',
-        ghostModeHotkeyEnabled: true,
+        ghostModeHotkeyEnabled: false,
         quickPromptsVisible: false,
         quickPrompts: [
-            { id: 'qp_d1', label: 'Analyze', icon: 'search', text: 'Analyze the current scene and character motivations in detail.' },
-            { id: 'qp_d2', label: 'Ideas', icon: 'idea', text: 'Give me 3 creative plot twist ideas for the current scene.' },
-            { id: 'qp_d3', label: 'Summary', icon: 'list', text: 'Summarize everything that has happened in the roleplay so far.' },
-            { id: 'qp_d4', label: 'Feelings', icon: 'thought', text: 'What is {{char}} likely feeling right now and why?' },
-            { id: 'qp_d5', label: 'Next?', icon: 'target', text: 'What are the most interesting directions the story could go next?' },
+            { id: 'qp_d1', label: "분석", icon: 'search', text: "현재 장면과 캐릭터의 행동 동기를 자세히 분석해 줘." },
+            { id: 'qp_d2', label: "아이디어", icon: 'idea', text: "현재 장면에 어울리는 창의적인 반전 아이디어를 3개 제안해 줘." },
+            { id: 'qp_d3', label: "요약", icon: 'list', text: "지금까지 RP에서 일어난 일을 요약해 줘." },
+            { id: 'qp_d4', label: "감정", icon: 'thought', text: "지금 {{char}}는 어떤 감정을 느끼고 있을까? 그 이유도 알려 줘." },
+            { id: 'qp_d5', label: "다음 전개", icon: 'target', text: "다음 이야기가 전개될 만한 흥미로운 방향을 제안해 줘." },
         ],
         quickPromptSets: {},
         activeQuickPromptSet: '',
@@ -367,13 +371,13 @@ export function isPromptProposalWriteInProgress(session, proposalId) {
     return !!fileName && _activePromptProposalWrites.has(_promptProposalWriteKey(fileName, proposalId));
 }
 export function getPromptProposalDecisionBlockReason(session, proposalId) {
-    if (!isActiveSessionReady() || getActiveSession(false) !== session || !_currentSessionFileId) return 'The active session is unavailable.';
+    if (!isActiveSessionReady() || getActiveSession(false) !== session || !_currentSessionFileId) return "현재 세션을 사용할 수 없습니다.";
     const fileName = _currentSessionFileId;
-    if (_uncertainWrites.has(fileName) || _hasAmbiguousWrite(fileName)) return 'The session file has an uncertain save. Resolve its recovery state before applying this proposal.';
+    if (_uncertainWrites.has(fileName) || _hasAmbiguousWrite(fileName)) return "세션 파일의 저장 결과가 불확실합니다. 복구 상태를 해결한 뒤 제안을 적용하세요.";
     const latest = session.promptProposalEvents?.filter(event => event?.id === proposalId).at(-1);
-    if (!latest || latest.status !== 'pending') return 'This proposal already has a recorded decision.';
-    if (latest.readOnly) return latest.reason || 'This proposal is read-only.';
-    if (_proposalWrites.has(fileName) || _activePromptProposalWrites.has(_promptProposalWriteKey(fileName, proposalId))) return 'Another session decision is being saved. Wait for it to finish.';
+    if (!latest || latest.status !== 'pending') return "이미 처리 결과가 기록된 제안입니다.";
+    if (latest.readOnly) return latest.reason || "읽기 전용 제안입니다.";
+    if (_proposalWrites.has(fileName) || _activePromptProposalWrites.has(_promptProposalWriteKey(fileName, proposalId))) return "다른 세션 변경을 저장 중입니다. 끝날 때까지 기다려주세요.";
     return null;
 }
 export function beginPromptProposalDecision(session, proposalId, decision) {
@@ -981,7 +985,7 @@ function _queueFileWrite(fileId, payload, beforeWrite, afterWrite, write = _save
             _uncertainWrites.set(fileId, { candidate: resolved, base: base ? { ...base } : null,
                 bucket: latestBucket, chatId: resolved.chat_id_reference, owner: _copyPayload(_fileOwners.get(fileId)), resolution: 'confirmed', status: 'unsaved' });
             if (!_saveQueue.has(fileId)) _saveQueue.set(fileId, { timer: null, payload: resolved, bucketRef: latestBucket });
-            if (_currentSessionFileId === fileId) toastr.warning('Session changes are not saved. Retry or export them in Sessions → Session files. This RAM-only draft may be lost on reload or tab close.', EXT_DISPLAY, { timeOut: 15000 });
+            if (_currentSessionFileId === fileId) toastr.warning("세션 변경이 저장되지 않았습니다. 세션 → 세션 파일에서 재시도하거나 내보내세요. 메모리에만 있는 초안은 새로고침하거나 탭을 닫으면 사라질 수 있습니다.", EXT_DISPLAY, { timeOut: 15000 });
         }
         let published = false;
         if (success === true) {
@@ -1526,7 +1530,7 @@ function _retryUncertainSessionSave(fileId) {
                 record.status = 'unsaved';
                 const old = _saveQueue.get(fileId); if (old) clearTimeout(old.timer);
                 _saveQueue.set(fileId, { timer: null, payload: latest, bucketRef: record.bucket });
-                if (_currentSessionFileId === fileId) toastr.warning('The latest session changes are not saved. Retry or export this RAM-only draft before reload or tab close, when it may be lost.', EXT_DISPLAY, { timeOut: 15000 });
+                if (_currentSessionFileId === fileId) toastr.warning("최근 세션 변경이 저장되지 않았습니다. 새로고침하거나 탭을 닫기 전에 재시도하거나 메모리의 초안을 내보내세요.", EXT_DISPLAY, { timeOut: 15000 });
                 return { status: 'unsaved' };
             }
             trusted = await _trustedFile(latest);
@@ -2145,14 +2149,14 @@ export async function initChatBucket({ forceReset = false, expectedStorage = nul
             ? 'Session storage from an older or different Copilot build was found; ownership cannot be verified. Open Sessions → Session files and use Copy into this chat to open it here. The original is kept.'
             : kind === 'copy'
                 ? 'This branch still points to its parent session file. Open Sessions → Session files to retry copying it into this branch.'
-                : 'Session storage could not be loaded. The original file remains linked. Open Sessions → Session files to retry.', EXT_DISPLAY, { timeOut: 15000 });
+                : "세션 저장소를 불러오지 못했습니다. 원본 파일 연결은 유지합니다. 세션 → 세션 파일에서 다시 시도하세요.", EXT_DISPLAY, { timeOut: 15000 });
     };
     const autoForkPayload = async (sourceFileId, sourcePayload, source = null, reason = 'auto-fork') => {
         blockLoad(sourceFileId, 'copy', sourcePayload, source, false, reason);
         if (getSessionRecoveryStatus()?.status === 'load-copy') {
             const result = await copyRecoverySession(sourceFileId);
             if (!result?.bodyInstalled && !superseded()) {
-                toastr.warning('Could not automatically copy sessions into this chat. Open Sessions → Session files to retry.', EXT_DISPLAY, { timeOut: 15000 });
+                toastr.warning("이 채팅으로 세션을 자동 복사하지 못했습니다. 세션 → 세션 파일에서 다시 시도하세요.", EXT_DISPLAY, { timeOut: 15000 });
             }
             return result;
         }
@@ -2688,7 +2692,7 @@ export async function initChatBucket({ forceReset = false, expectedStorage = nul
         const closedDraft = _closedDrafts.get(meta.file_id);
         if (_closedFiles.has(meta.file_id) && _recordMatches(closedDraft, meta.file_id, ctx)) {
             _applyLoadedState({ fileId: meta.file_id, bucket: closedDraft.bucket, onDisk: true, chatId, identity });
-            toastr.warning('Session deletion was not confirmed. Saving is paused; export the draft or retry Clear All.', EXT_DISPLAY, { timeOut: 15000 });
+            toastr.warning("세션 삭제를 확인하지 못해 저장을 멈췄습니다. 초안을 내보내거나 전체 삭제를 다시 시도하세요.", EXT_DISPLAY, { timeOut: 15000 });
             return;
         }
         // Never attach or flush another owner or chat's unresolved draft.
@@ -2709,7 +2713,7 @@ export async function initChatBucket({ forceReset = false, expectedStorage = nul
             const recovery = await retryUncertainSessionSave(meta.file_id);
             if (superseded()) return;
             _applyLoadedState({ fileId: meta.file_id, bucket: recoveryRecord.bucket, onDisk: recovery.status === 'confirmed' || recoveryRecord.base?.kind === 'file', chatId, identity });
-            if (_uncertainWrites.has(meta.file_id)) toastr.warning('Session changes are not yet saved. Open the proposal to retry the save check.', EXT_DISPLAY, { timeOut: 15000 });
+            if (_uncertainWrites.has(meta.file_id)) toastr.warning("세션 변경이 아직 저장되지 않았습니다. 제안을 열어 저장 확인을 다시 시도하세요.", EXT_DISPLAY, { timeOut: 15000 });
             return;
         }
         if (meta.chat_id === chatId) {
@@ -2951,7 +2955,7 @@ export function getAcknowledgedChangeJournal(session) {
 export const isChangeProposalOperationLive = entry => _liveJournalOperations.has(entry) || _journalAcknowledged.has(entry);
 export const isChangeProposalOperationClaimed = entry => _liveJournalOperations.has(entry);
 export const LOREBOOK_JOURNAL_UNAVAILABLE_REASON = 'Lorebook journal apply is unavailable: SillyTavern reads cache-backed data and its save is debounced without reliable acknowledgement. No lorebook write was attempted.';
-export const MANUAL_LOREBOOK_STATUS = 'Manual apply requested \u00b7 save unconfirmed';
+export const MANUAL_LOREBOOK_STATUS = "수동 적용 요청됨 · 저장 미확인";
 
 export function canRequestManualLorebookApply(entry) {
     return entry?.source === 'lorebook' && !entry.readOnly && !entry.manualApplyRequested &&
@@ -3116,7 +3120,7 @@ export function persistLocalJournalNow(session) {
 
 /** Record a proposal in the active Copilot session payload, outside capped messages. */
 export function recordChangeProposalEvent(session, proposal) {
-    if (!isActiveSessionReady() || getActiveSession(false) !== session) throw new Error('The active session changed.');
+    if (!isActiveSessionReady() || getActiveSession(false) !== session) throw new Error("현재 세션이 바뀌었습니다.");
     if (!proposal || typeof proposal.id !== 'string' || !proposal.id || !['lorebook', 'character', 'chat-edit', 'native-prompt', 'memory', 'copilot-message'].includes(proposal.source)) throw new Error('Invalid proposal journal entry.');
     getChangeJournal(session); // Hydrate this session's local history before admitting another proposal.
     session.changeJournal ||= [];
@@ -3133,7 +3137,7 @@ export function recordChangeProposalEvent(session, proposal) {
         sourceSwipeIndex: proposal.sourceSwipeIndex || 0,
         sourceSwipeId: proposal.sourceSwipeId || '',
         ...(typeof proposal.sourceItemVersion === 'string' ? { sourceItemVersion: proposal.sourceItemVersion.slice(0, 64) } : {}),
-        target: String(proposal.target || 'Unknown target').slice(0, 240),
+        target: String(proposal.target || "알 수 없는 대상").slice(0, 240),
         preview: String(proposal.preview || '').slice(0, 1200),
         ...(typeof proposal.sourceBlockVersion === 'string' ? { sourceBlockVersion: proposal.sourceBlockVersion.slice(0, 64) } : {}),
         status: 'pending',
@@ -3435,7 +3439,7 @@ export async function undoSessionPromptProposal(session, proposalId, isTargetCur
 
 /** Persist proposal history outside conversation messages and model context. */
 export function recordPromptProposalEvent(session, proposal, status) {
-    if (!isActiveSessionReady() || getActiveSession(false) !== session) throw new Error('The active session changed.');
+    if (!isActiveSessionReady() || getActiveSession(false) !== session) throw new Error("현재 세션이 바뀌었습니다.");
     if (!['pending', 'applied', 'rejected'].includes(status)) throw new Error('Invalid proposal status.');
     if (!Array.isArray(session.promptProposalEvents)) session.promptProposalEvents = [];
     const previous = session.promptProposalEvents.filter(event => event && typeof event === 'object' && event.id === proposal.id).at(-1);
@@ -3545,7 +3549,7 @@ export function createSession(name, isTemporary = false, recordStats = true) {
     }
     const bucket = getChatBucket();
     const id = genId('sess');
-    const sess = { id, name: name || `Session ${bucket.sessions.length + 1}`, created: Date.now(), messages: [], isTemporary };
+    const sess = { id, name: name || `세션 ${bucket.sessions.length + 1}`, created: Date.now(), messages: [], isTemporary };
 
     if (recordStats) {
         const prev = bucket.sessions.find(s => s.id === bucket.activeSessionId);
@@ -3568,18 +3572,18 @@ export function createSession(name, isTemporary = false, recordStats = true) {
 }
 
 export function branchSessionAtMessage(source, messageId) {
-    if (!isActiveSessionReady() || !_inMemoryBucket.sessions.includes(source)) throw new Error('The source session is unavailable.');
+    if (!isActiveSessionReady() || !_inMemoryBucket.sessions.includes(source)) throw new Error("원본 세션을 사용할 수 없습니다.");
     const index = source.messages.findIndex(message => message.id === messageId);
-    if (index < 0 || source.messages.slice(0, index + 1).some(message => message._streamPending)) throw new Error('Wait for the message to finish before branching.');
+    if (index < 0 || source.messages.slice(0, index + 1).some(message => message._streamPending)) throw new Error("메시지 생성이 끝난 뒤 분기하세요.");
     const messages = structuredClone(source.messages.slice(0, index + 1));
     for (const message of messages) {
         message.id = genId('msg'); message._branchHistorical = true;
         for(const swipe of message.swipes||[])swipe._branchHistorical=true;
         delete message._tcTemp; delete message._streamPending;
-        for (const call of message.toolCalls || []) {call.historical = true;if(call.status==='running'){call.status='warning';call.result??='Historical call; no operation was resumed in this branch.';}}
+        for (const call of message.toolCalls || []) {call.historical = true;if(call.status==='running'){call.status='warning';call.result??="이전 호출 기록입니다. 이 분기에서 작업을 다시 실행하지 않습니다.";}}
     }
-    const branch = createSession(`${source.name || 'Session'} — branch`, false, false);
-    if (!branch) throw new Error('Session storage is not ready.');
+    const branch = createSession(`${source.name || "세션"} — 분기`, false, false);
+    if (!branch) throw new Error("세션 저장소가 준비되지 않았습니다.");
     Object.assign(branch, { messages, overrides: structuredClone(source.overrides || {}),
         pickedChatIndices: structuredClone(source.pickedChatIndices || []), tags: [...(source.tags || [])],
         branchedFrom: { sessionId: source.id, name: source.name, messageId, timestamp: Date.now() } });
@@ -3705,8 +3709,8 @@ export function expandMacros(text) {
         const d = char?.data || {};
         const now = new Date();
         return text
-            .replace(/\{\{user\}\}/gi, ctx.name1 || 'User')
-            .replace(/\{\{char\}\}/gi, char?.name || ctx.name2 || 'Character')
+            .replace(/\{\{user\}\}/gi, ctx.name1 || "사용자")
+            .replace(/\{\{char\}\}/gi, char?.name || ctx.name2 || "캐릭터")
             .replace(/\{\{time\}\}/gi, now.toLocaleTimeString())
             .replace(/\{\{date\}\}/gi, now.toLocaleDateString())
             .replace(/\{\{isodate\}\}/gi, now.toISOString().split('T')[0])
@@ -3808,7 +3812,7 @@ export function expandReadOnlyPromptMacros(text, { settings = null, previewState
             return text;
         }
         const ctx = SillyTavern.getContext();
-        const names = { user: ctx.name1 || 'User', char: ctx.name2 || ctx.characters?.[ctx.characterId]?.name || 'Character' };
+        const names = { user: ctx.name1 || "사용자", char: ctx.name2 || ctx.characters?.[ctx.characterId]?.name || "캐릭터" };
         const expandedPreview = masked.replace(/\{\{(user|char|active_prompts_names)\}\}/gi, (_, name) =>
             name.toLowerCase() === 'active_prompts_names'
                 ? activeEditablePromptNames(settings)
@@ -3841,9 +3845,9 @@ export function exportCurrentSession() {
         a.download = `st-copilot-session-${safeName}.json`;
         a.click();
         URL.revokeObjectURL(url);
-        toastr.success('Session exported.', EXT_DISPLAY);
+        toastr.success("세션을 내보냈습니다.", EXT_DISPLAY);
     } catch (e) {
-        toastr.error(`Export failed: ${e.message}`, EXT_DISPLAY);
+        toastr.error(`내보내기 실패: ${e.message}`, EXT_DISPLAY);
     }
 }
 
@@ -3864,16 +3868,16 @@ export function importSession(onSuccessCallback) {
                 return ids.some(id => typeof id !== 'string' || !id.trim()) || new Set(ids).size !== ids.length;
             });
             if (!data.session || hasTransientRows || invalidAttachmentIds || !_validBucket({ activeSessionId: data.session.id, sessions: [data.session] })) {
-                toastr.error('Invalid session file.', EXT_DISPLAY); return;
+                toastr.error("세션 파일이 올바르지 않습니다.", EXT_DISPLAY); return;
             }
             const ok = await showCustomDialog({
                 type: 'confirm',
-                title: 'Import Session',
-                message: `Import session "${data.session.name || 'unnamed'}"${data.charName ? ` (from ${data.charName})` : ''}? It will be added to the current chat metadata.`,
+                title: "세션 가져오기",
+                message: `가져올 세션: "${data.session.name || 'unnamed'}"${data.charName ? ` (from ${data.charName})` : ''}? 현재 채팅에 추가됩니다.`,
             });
             if (!ok || !isChatStorageBindingCurrent(binding)) return;
             const bucket = getChatBucket();
-            const imported = { ...data.session, id: genId('sess'), name: `${data.session.name || 'Imported'} (imported)` };
+            const imported = { ...data.session, id: genId('sess'), name: `${data.session.name || "가져옴"} (가져옴)` };
             imported.isTemporary = false;
             for (const event of imported.promptProposalEvents || []) {
                 if (event.status === 'applied' && !isValidPromptUndoEvent(event)) { event.readOnly = true; event.reason = 'Unsupported imported prompt undo data. This history is read-only.'; }
@@ -3890,16 +3894,16 @@ export function importSession(onSuccessCallback) {
                     entry.reason = 'Imported character undo data is unsupported. No character write is allowed.';
                 }
             }
-            if (!_validBucket({ ...bucket, activeSessionId: imported.id, sessions: [...bucket.sessions, imported] })) { toastr.error('Invalid session file.', EXT_DISPLAY); return; }
+            if (!_validBucket({ ...bucket, activeSessionId: imported.id, sessions: [...bucket.sessions, imported] })) { toastr.error("세션 파일이 올바르지 않습니다.", EXT_DISPLAY); return; }
             bucket.sessions.push(imported);
             _knownSessions.add(imported);
             bucket.activeSessionId = imported.id;
             _activationGeneration++;
             saveSessionsToMetadata();
-            toastr.success(`Session "${escHtml(imported.name)}" imported.`, EXT_DISPLAY);
+            toastr.success(`세션 "${escHtml(imported.name)}" 가져오기 완료.`, EXT_DISPLAY);
             if (onSuccessCallback) onSuccessCallback();
         } catch (e) {
-            toastr.error(`Import failed: ${e.message}`, EXT_DISPLAY);
+            toastr.error(`가져오기 실패: ${e.message}`, EXT_DISPLAY);
         }
     };
     inp.click();
@@ -3911,16 +3915,16 @@ export function showSessionDialog({ defaultName = '' } = {}) {
         overlay.className = 'scp-dialog-overlay';
         overlay.innerHTML = `
             <div class="scp-dialog-box">
-                <div class="scp-dialog-title">New Session</div>
-                <div class="scp-dialog-msg">Session name:</div>
+                <div class="scp-dialog-title">새 세션</div>
+                <div class="scp-dialog-msg">세션 이름:</div>
                 <input type="text" class="scp-dialog-input" value="${escHtml(defaultName)}" placeholder="${escHtml(defaultName)}">
                 <label class="scp-sess-tmp-label">
                     <div class="scp-lb-toggle" id="scp-sess-tmp-toggle"><div class="scp-lb-toggle-knob"></div></div>
-                    <span>Temporary — auto-delete when switching</span>
+                    <span>임시 · 세션을 바꾸면 자동 삭제</span>
                 </label>
                 <div class="scp-dialog-btns">
-                    <button class="scp-dialog-btn scp-dialog-cancel">Cancel</button>
-                    <button class="scp-dialog-btn scp-dialog-ok">Create</button>
+                    <button class="scp-dialog-btn scp-dialog-cancel">취소</button>
+                    <button class="scp-dialog-btn scp-dialog-ok">만들기</button>
                 </div>
             </div>`;
         document.body.appendChild(overlay);

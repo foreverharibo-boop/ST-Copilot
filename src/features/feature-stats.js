@@ -5,14 +5,14 @@ import { EXT_DISPLAY } from '../constants.js';
 export const SM = { msg:0, regen:1, sess:2, tokIn:3, tokOut:4, qp:5, lb:6, edit:7 };
 const _STAT_N = 8;
 const _STAT_META = [
-    { key:'msg',   label:'Messages',    color:'#7c6dfa', icon:'fa-message' },
-    { key:'regen', label:'Regens',      color:'#4caf7d', icon:'fa-rotate-right' },
-    { key:'sess',  label:'Sessions',    color:'#ffb432', icon:'fa-list' },
-    { key:'tokIn', label:'Tokens In',   color:'#5bc0eb', icon:'fa-arrow-right-to-bracket' },
-    { key:'tokOut',label:'Tokens Out',  color:'#f06292', icon:'fa-arrow-right-from-bracket' },
-    { key:'qp',    label:'QPrompts',    color:'#ff8a65', icon:'fa-bolt' },
-    { key:'lb',    label:'LB Changes',  color:'#ab47bc', icon:'fa-book-open' },
-    { key:'edit',  label:'Edits',       color:'#78909c', icon:'fa-pen-to-square' },
+    { key:'msg',   label:"메시지",    color:"var(--scp-accent)", icon:'fa-message' },
+    { key:'regen', label:"재생성",      color:"var(--scp-accent)", icon:'fa-rotate-right' },
+    { key:'sess',  label:"세션",    color:"var(--scp-accent)", icon:'fa-list' },
+    { key:'tokIn', label:"입력 토큰",   color:"var(--scp-accent)", icon:'fa-arrow-right-to-bracket' },
+    { key:'tokOut',label:"출력 토큰",  color:"var(--scp-accent)", icon:'fa-arrow-right-from-bracket' },
+    { key:'qp',    label:'QPrompts',    color:"var(--scp-accent)", icon:'fa-bolt' },
+    { key:'lb',    label:"로어북 수정",  color:"var(--scp-accent)", icon:'fa-book-open' },
+    { key:'edit',  label:"수정",       color:"var(--scp-accent)", icon:'fa-pen-to-square' },
 ];
 
 export function _ensureStats() {
@@ -73,7 +73,7 @@ export function getStatBuckets(scope, period) {
             const v = obj[_toDateKey(d)];
             const vals = v ? v.slice() : EMPTY();
             while (vals.length < _STAT_N) vals.push(0);
-            const lbl = i === 0 ? 'Today' : `${d.getMonth()+1}/${d.getDate()}`;
+            const lbl = i === 0 ? "오늘" : `${d.getMonth()+1}/${d.getDate()}`;
             results.push({ label: lbl, vals });
         }
     } else if (period === 'week') {
@@ -86,7 +86,7 @@ export function getStatBuckets(scope, period) {
                 const v = obj[_toDateKey(day)];
                 if (v) v.forEach((n, i) => { if (i < _STAT_N) agg[i] += (n || 0); });
             }
-            results.push({ label: w === 0 ? 'This wk' : `${wStart.getMonth()+1}/${wStart.getDate()}`, vals: agg });
+            results.push({ label: w === 0 ? "이번 주" : `${wStart.getMonth()+1}/${wStart.getDate()}`, vals: agg });
         }
     } else if (period === 'month') {
         for (let m = 11; m >= 0; m--) {
@@ -170,13 +170,13 @@ export function renderStatsPane(container) {
         return row;
     };
 
-    controls.appendChild(mkPillRow('Scope',
-        [['g','Global'],['c','Character'],['ch','Chat']],
+    controls.appendChild(mkPillRow("범위",
+        [['g',"전체"],['c',"캐릭터"],['ch',"채팅"]],
         'scope',
         () => { refreshStatCards(container); refreshStatsChart(container); }
     ));
-    controls.appendChild(mkPillRow('Period',
-        [['day','30 Days'],['week','12 Weeks'],['month','12 Mo'],['year','All Years']],
+    controls.appendChild(mkPillRow("기간",
+        [['day','30 Days'],['week','12 Weeks'],['month','12 Mo'],['year',"전체 연도"]],
         'period',
         () => refreshStatsChart(container)
     ));
@@ -194,17 +194,17 @@ export function renderStatsPane(container) {
 
     const danger = document.createElement('div');
     danger.className = 'scp-sp-group scp-stats-danger';
-    danger.innerHTML = `<div class="scp-sp-group-title" style="color:var(--scp-danger)"><i class="fa-solid fa-triangle-exclamation"></i> Danger Zone</div>`;
+    danger.innerHTML = `<div class="scp-sp-group-title" style="color:var(--scp-danger)"><i class="fa-solid fa-triangle-exclamation"></i> 데이터 삭제 및 진단</div>`;
     const resetBtn = document.createElement('button');
     resetBtn.className = 'scp-action-btn scp-sp-danger-btn';
-    resetBtn.innerHTML = '<i class="fa-solid fa-trash"></i><span>Reset Statistics</span>';
+    resetBtn.innerHTML = "<i class=\"fa-solid fa-trash\"></i><span>통계 초기화</span>";
     resetBtn.addEventListener('click', async () => {
-        const ok = await showCustomDialog({ type:'confirm', title:'Reset Statistics', message:'Delete ALL collected statistics permanently? This cannot be undone.', delayConfirm:3 });
+        const ok = await showCustomDialog({ type:'confirm', title:"통계 초기화", message:"수집한 통계를 모두 영구 삭제할까요? 되돌릴 수 없습니다.", delayConfirm:3 });
         if (!ok) return;
         getSettings().stats = { g:{}, c:{}, ch:{} };
         saveSettings();
         renderStatsPane(container);
-        toastr.success('Statistics cleared.', EXT_DISPLAY);
+        toastr.success("통계를 비웠습니다.", EXT_DISPLAY);
     });
     danger.appendChild(resetBtn);
     container.appendChild(danger);

@@ -401,106 +401,18 @@ export function saveWindowState(windowEl) {
 }
 
 export function applyCustomTheme(theme) {
-    if (!theme) return;
+    // All surfaces inherit live SillyTavern colors from the scoped stylesheet.
     document.body?.classList?.toggle('scp-perf-mode', !!getSettings().performanceMode);
-
-    // Lazy get elements just to be safe
-    const windowEl = document.getElementById(WIN_ID);
-    const iconEl = document.getElementById('scp-dock-icon');
-    const targets = [
-        windowEl,
-        iconEl,
-        document.getElementById('scp-lb-overlay'),
-        document.getElementById('scp-char-overlay'),
-        document.getElementById('scp-diff-modal'),
-        ...['scp-pm-modal', 'scp-journal-modal', 'scp-storage-modal', 'scp-ctx-modal', 'scp-changelog-modal'].map(id => document.getElementById(id)),
-        document.getElementById('scp-settings-overlay'),
-        document.getElementById('scp-picker-overlay'),
-        ...document.querySelectorAll('.scp-x-overlay'),
-    ].filter(Boolean);
-    const s = getSettings();
-
-    for (const [key, cssVar] of Object.entries(THEME_CSS_MAP)) {
-        if (key === 'font' || key === 'fontSize') continue;
-        if (theme[key] !== undefined && theme[key] !== '') {
-            let val = theme[key];
-
-            if (s.performanceMode) {
-                if (key === 'blur') val = 'none';
-                if (key === 'shadow') val = '0 8px 24px rgba(0,0,0,0.85)';
-                if (key === 'bg' && val.includes('rgba')) {
-                    val = val.replace(/,\s*0\.[0-8]\d*\)/, ', 0.96)');
-                }
-            }
-
-            targets.forEach(t => t.style.setProperty(cssVar, val));
-        }
+    for (const el of document.querySelectorAll('[id^="scp-"], [class*="scp-"]')) {
+        for (const cssVar of Object.values(THEME_CSS_MAP)) el.style.removeProperty(cssVar);
     }
-    const fontVal = (theme.font || '').trim();
-    targets.forEach(t => fontVal
-        ? t.style.setProperty('--scp-font', fontVal)
-        : t.style.removeProperty('--scp-font'));
-
-    let fontSizeVal = (theme.fontSize || '').trim();
-    if (/^\d+$/.test(fontSizeVal)) fontSizeVal += 'px';
-
-    targets.forEach(t => {
-        if (fontSizeVal) {
-            t.style.setProperty('--scp-font-size', fontSizeVal);
-            t.style.fontSize = fontSizeVal;
-        } else {
-            t.style.removeProperty('--scp-font-size');
-            t.style.fontSize = '';
-        }
-    });
 }
 
 export function applyWindowBackground() {
     const windowEl = document.getElementById(WIN_ID);
-    if (!windowEl) return;
-    const s = getSettings();
-    const bgId = s.windowBg || 'none';
-    const dim = (s.windowBgDim ?? 50) / 100;
-
-    windowEl.style.removeProperty('--scp-bg-image');
-    windowEl.classList.remove('scp-has-bg');
-
-    let mediaEl = document.getElementById('scp-bg-media');
-
-    if (bgId === 'none' || !s.customBackgrounds || !s.customBackgrounds[bgId]) {
-        if (mediaEl) mediaEl.remove();
-        return;
-    }
-
-    const bg = s.customBackgrounds[bgId];
-    const fit = bg.fit || 'cover';
-
-    const isVideo = bg.isVideo;
-    if (mediaEl) {
-        const isVideoTag = mediaEl.tagName.toLowerCase() === 'video';
-        if (isVideo !== isVideoTag) {
-            mediaEl.remove();
-            mediaEl = null;
-        }
-    }
-
-    if (!mediaEl) {
-        mediaEl = document.createElement(isVideo ? 'video' : 'img');
-        mediaEl.id = 'scp-bg-media';
-        if (isVideo) {
-            mediaEl.autoplay = true;
-            mediaEl.loop = true;
-            mediaEl.muted = true;
-            mediaEl.playsInline = true;
-        }
-        windowEl.insertBefore(mediaEl, windowEl.firstChild);
-    }
-
-    mediaEl.className = `scp-bg-media bg-${fit}`;
-    if (mediaEl.src !== bg.dataUrl) mediaEl.src = bg.dataUrl;
-
-    windowEl.style.setProperty('--scp-bg-dim', dim);
-    windowEl.classList.add('scp-has-bg');
+    windowEl?.style.removeProperty('--scp-bg-image');
+    windowEl?.classList.remove('scp-has-bg');
+    document.getElementById('scp-bg-media')?.remove();
 }
 
 export function restoreWindowState(windowEl, iconEl) {
@@ -586,7 +498,7 @@ export function restoreWindowState(windowEl, iconEl) {
         windowEl.style.width = `${w}px`;
         windowEl.style.height = `${h}px`;
     }
-    windowEl.style.opacity = ((s.opacity || 95) / 100).toString();
+    windowEl.style.opacity = '1';
     applyCustomTheme(s.customTheme || THEME_PRESETS.default);
     applyWindowBackground();
 }
@@ -608,28 +520,14 @@ export function updateIconVisibility(iconEl) {
 }
 
 export function setGhostMode(enabled) {
+    state.ghostModeActive = false;
     const windowEl = document.getElementById(WIN_ID);
-    state.ghostModeActive = enabled;
-    if (!windowEl) return;
-    const s = getSettings();
-    const ghostBtn = document.getElementById('scp-ghost-btn');
-
-    if (enabled) {
-        const opacity = Math.max(15, Math.min(50, s.ghostModeOpacity ?? 15)) / 100;
-        windowEl.classList.add('scp-ghost-mode');
-        windowEl.style.opacity = opacity.toString();
-        ghostBtn?.classList.add('active');
-    } else {
-        windowEl.classList.remove('scp-ghost-mode');
-        windowEl.style.opacity = ((s.opacity ?? 95) / 100).toString();
-        ghostBtn?.classList.remove('active');
-    }
+    windowEl?.classList.remove('scp-ghost-mode');
+    if (windowEl) windowEl.style.opacity = '1';
 }
 
 export function toggleGhostMode() {
-    const windowEl = document.getElementById(WIN_ID);
-    if (!windowEl || windowEl.style.display === 'none') return;
-    setGhostMode(!state.ghostModeActive);
+    setGhostMode(false);
 }
 
 let _hotkeyHandler = null;
@@ -656,21 +554,7 @@ let _ghostHotkeyHandler = null;
 export function setupGhostHotkey() {
     if (_ghostHotkeyHandler) document.removeEventListener('keydown', _ghostHotkeyHandler);
     _ghostHotkeyHandler = null;
-    const s = getSettings();
-    if (!s.ghostModeHotkeyEnabled || !s.ghostModeHotkey) return;
-    const parts = s.ghostModeHotkey.toLowerCase().split('+').map(p => p.trim());
-    const key = parts[parts.length - 1];
-    const needAlt = parts.includes('alt');
-    const needCtrl = parts.includes('ctrl') || parts.includes('control');
-    const needShift = parts.includes('shift');
-    const needMeta = parts.includes('meta') || parts.includes('cmd');
-    _ghostHotkeyHandler = e => {
-        if (e.key.toLowerCase() !== key) return;
-        if (needAlt !== e.altKey || needCtrl !== e.ctrlKey || needShift !== e.shiftKey || needMeta !== e.metaKey) return;
-        e.preventDefault();
-        toggleGhostMode();
-    };
-    document.addEventListener('keydown', _ghostHotkeyHandler);
+    setGhostMode(false);
 }
 
 export function minimize() {
@@ -717,7 +601,7 @@ export function showWindow() {
     const windowEl = document.getElementById(WIN_ID);
     const iconEl = document.getElementById('scp-dock-icon');
     const s = getSettings();
-    if (!s.enabled) { toastr.warning('ST-Copilot is disabled.', EXT_DISPLAY); return; }
+    if (!s.enabled) { toastr.warning("ST-Copilot이 꺼져 있습니다.", EXT_DISPLAY); return; }
     s.windowVisible = true;
     s.minimized = false;
     if(windowEl) windowEl.style.display = 'flex';

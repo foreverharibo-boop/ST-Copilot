@@ -5,7 +5,7 @@ import { messageSourceMeta } from '../state.js';
 import { getCurrentSession, getChatBucket } from '../session.js';
 import { el, action } from './ui-expansion.js';
 
-const colors = ['#73b9ef', '#ad90db', '#83c9a0', '#e6b66f', '#db8da8', '#6ccbd0', '#b5bc72'];
+const colors = ["var(--scp-accent)", "var(--scp-accent)", "var(--scp-accent)", "var(--scp-accent)", "var(--scp-accent)", "var(--scp-accent)", "var(--scp-accent)"];
 export function contextTokenBreakdown(messages) {
     const counts = {};
     const add = (name, length) => {
@@ -16,17 +16,17 @@ export function contextTokenBreakdown(messages) {
             typeof message.content === 'string'
                 ? message.content
                 : (message.content || []).map((p) => (p.type === 'text' ? p.text : '[Image]')).join('\n');
-        const base = message.role === 'system' ? 'Copilot instructions' : 'Copilot history';
+        const base = message.role === 'system' ? "코파일럿 지시문" : "코파일럿 대화 내역";
         let remaining = text.length;
         const tags = {
-            st_roleplay_prompt: 'SillyTavern prompts',
-            lorebook_context: 'Lorebooks',
-            persistent_memory: 'Memory',
-            installed_extensions: 'Extension inventory',
-            roleplay_context: 'Roleplay history',
-            context_pins: 'Context Pins',
-            character_information: 'Characters & persona',
-            user_persona: 'Characters & persona',
+            st_roleplay_prompt: "실리태번 프롬프트",
+            lorebook_context: "로어북",
+            persistent_memory: "기억",
+            installed_extensions: "확장 목록",
+            roleplay_context: "RP 대화 내역",
+            context_pins: "고정 컨텍스트",
+            character_information: "캐릭터와 페르소나",
+            user_persona: "캐릭터와 페르소나",
         };
         const spans = [];
         for (const [tag, name] of Object.entries(tags)) {
@@ -124,12 +124,12 @@ export function enhanceContextInspector(root, messages, sectionsFor, sectionsByI
         if (!rootButton) return;
         const baseLabel =
             message.role === 'system'
-                ? 'System'
+                ? "시스템"
                 : /^\s*<context_pins>/.test(raw)
-                  ? 'Context Pins'
+                  ? "고정 컨텍스트"
                   : /^\s*<roleplay_context\b/.test(raw)
-                    ? 'Roleplay History'
-                    : 'Copilot History';
+                    ? "RP 대화 내역"
+                    : "코파일럿 대화 내역";
         if (message.role === 'system') rootButton.remove();
         else groupFor(baseLabel).append(rootButton);
         let promptGroup = null;
@@ -142,34 +142,34 @@ export function enhanceContextInspector(root, messages, sectionsFor, sectionsByI
                 continue;
             }
             const label = /^<(?:memory_system|character_management|chat_messages_editing|lorebook_management|prompt_management|prompt_editing_instructions)\b/.test(content)
-                ? 'Editing Instructions'
+                ? "수정 지시문"
                 : /^<persistent_memory\b/.test(content)
-                ? 'Memory'
+                ? "기억"
                 : /^<(?:lorebook_context|character_information|user_persona|chat_group_members)\b/.test(
                         content,
                     )
-                  ? 'World Information'
+                  ? "세계관 정보"
                   : /^<roleplay_context\b/.test(content)
-                    ? 'Roleplay History'
+                    ? "RP 대화 내역"
                     : /^<(?:context_pins|copilot_context_policy)\b/.test(content)
-                      ? 'Context Pins'
+                      ? "고정 컨텍스트"
                       : message.role === 'system'
-                        ? 'System'
+                        ? "시스템"
                         : baseLabel;
             const group = groupFor(label);
             if (/^<st_roleplay_prompt\b/.test(content)) {
                 promptGroup = el('details', null, 'scp-ctx-tree-subgroup');
-                promptGroup.dataset.treeKey = 'SillyTavern prompts';
-                promptGroup.open = expanded['SillyTavern prompts'] !== false;
+                promptGroup.dataset.treeKey = "실리태번 프롬프트";
+                promptGroup.open = expanded["실리태번 프롬프트"] !== false;
                 const subSummary = el('summary');
-                subSummary.append(icon('layers'), el('span', 'SillyTavern prompts'));
+                subSummary.append(icon('layers'), el('span', "실리태번 프롬프트"));
                 promptGroup.append(subSummary, button);
                 group.append(promptGroup);
                 const subgroup = promptGroup;
                 subgroup.addEventListener('toggle', (event) => {
                     if (event.target !== subgroup || nav.querySelector('input[type=search]')?.value.trim())
                         return;
-                    expanded['SillyTavern prompts'] = subgroup.open;
+                    expanded["실리태번 프롬프트"] = subgroup.open;
                     try {
                         localStorage.setItem(settingsKey, JSON.stringify(expanded));
                     } catch (_) {}
@@ -181,12 +181,12 @@ export function enhanceContextInspector(root, messages, sectionsFor, sectionsByI
         }
     });
     controls.append(
-        action('Expand all', () => nav.querySelectorAll('details').forEach((n) => (n.open = true))),
-        action('Collapse all', () => nav.querySelectorAll('details').forEach((n) => (n.open = false))),
+        action("모두 펼치기", () => nav.querySelectorAll('details').forEach((n) => (n.open = true))),
+        action("모두 접기", () => nav.querySelectorAll('details').forEach((n) => (n.open = false))),
     );
     const navCloseBtn = el('button', null, 'scp-ctx-nav-close');
     navCloseBtn.type = 'button';
-    navCloseBtn.setAttribute('aria-label', 'Close sections menu');
+    navCloseBtn.setAttribute('aria-label', "구역 메뉴 닫기");
     navCloseBtn.append(icon('close'));
     nav.querySelector('.scp-ctx-nav-summary')?.append(navCloseBtn);
     nav.prepend(controls);
@@ -267,18 +267,18 @@ export function enhanceContextInspector(root, messages, sectionsFor, sectionsByI
 
     const sectionToolbar = el('div', null, 'scp-ctx-section-tools'),
         navToggleBtn = el('button', null, 'scp-ctx-nav-toggle'),
-        currentTitle = el('span', 'Context');
+        currentTitle = el('span', "컨텍스트");
     navToggleBtn.type = 'button';
-    navToggleBtn.setAttribute('aria-label', 'Toggle sections navigation');
+    navToggleBtn.setAttribute('aria-label', "구역 탐색 열기 / 닫기");
     navToggleBtn.setAttribute('aria-expanded', 'false');
-    navToggleBtn.append(icon('menu'), el('span', 'Sections'));
+    navToggleBtn.append(icon('menu'), el('span', "구역"));
     navToggleBtn.addEventListener('click', () => setNavOpen(!inspector.classList.contains('scp-ctx-nav-open')));
 
     let activeButton = null;
-    const copy = action('Copy section', async () => {
+    const copy = action("구역 복사", async () => {
         await copyText(rawById.get(activeButton?.dataset.t) || '');
     });
-    const edit = action('Open source', async () => {
+    const edit = action("원문 열기", async () => {
         const source = resolveSource(activeButton?.dataset.t);
         if (!source) return;
         document.getElementById('scp-modal-close')?.click();
@@ -461,7 +461,7 @@ export function enhanceContextInspector(root, messages, sectionsFor, sectionsByI
     });
     const divider = el('div', null, 'scp-ctx-resizer');
     divider.setAttribute('role', 'separator');
-    divider.setAttribute('aria-label', 'Navigation width');
+    divider.setAttribute('aria-label', "탐색 영역 너비");
     divider.tabIndex = 0;
     nav.after(divider);
     let resizing = false;
@@ -497,7 +497,7 @@ export function enhanceContextInspector(root, messages, sectionsFor, sectionsByI
     head.type = 'button';
     head.setAttribute('aria-expanded', 'false');
     head.append(
-        el('strong', 'Total context ≈ ' + data.total.toLocaleString() + ' tokens · text estimates'),
+        el('strong', "전체 컨텍스트 약 " + data.total.toLocaleString() + ' tokens · text estimates'),
         icon('chevron'),
     );
     head.addEventListener('click', () => {
@@ -529,7 +529,7 @@ export function enhanceContextInspector(root, messages, sectionsFor, sectionsByI
                           const index = Number(/^scp-ctx-b(\d+)$/.exec(id)?.[1]);
                           return (
                               Number.isInteger(index) &&
-                              (row.label === 'Copilot instructions'
+                              (row.label === "코파일럿 지시문"
                                   ? messages[index]?.role === 'system'
                                   : messages[index]?.role === 'assistant')
                           );

@@ -3,12 +3,12 @@
         <div class="scp-lb-header">
             <div class="scp-lb-header-left">
                 <span class="scp-lb-title-icon">${I.book}</span>
-                <span class="scp-lb-title">Lorebook Manager</span>
+                <span class="scp-lb-title">로어북 매니저</span>
             </div>
             <div class="scp-lb-header-center">
                 <div class="scp-lb-search-wrap">
                     ${I.search}
-                    <input type="text" id="scp-lb-search" class="scp-lb-search" placeholder="Search entries by name, keys, content…">
+                    <input type="text" id="scp-lb-search" class="scp-lb-search" placeholder="이름, 키워드, 본문으로 항목 검색…">
                 </div>
             </div>
             <div class="scp-lb-header-right">
@@ -19,76 +19,76 @@
         <div class="scp-lb-body">
             <div class="scp-lb-sidebar">
                 <div class="scp-lb-sidebar-header">
-                    <span class="scp-lb-sidebar-title">Lorebooks</span>
-                    <button class="scp-tbtn" id="scp-lb-refresh" title="Refresh list">${I.refresh}</button>
+                    <span class="scp-lb-sidebar-title">로어북</span>
+                    <button class="scp-tbtn" id="scp-lb-refresh" title="목록 새로고침">${I.refresh}</button>
                 </div>
                 <div class="scp-lb-book-list" id="scp-lb-book-list">
-                    <div class="scp-lb-loading">Loading…</div>
+                    <div class="scp-lb-loading">불러오는 중…</div>
                 </div>
                 <div class="scp-lb-sidebar-legend">
-                    <span class="scp-lb-legend-item"><span class="scp-lb-src-badge scp-lb-src-global">G</span> Global</span>
-                    <span class="scp-lb-legend-item"><span class="scp-lb-src-badge scp-lb-src-character">C</span> Char</span>
-                    <span class="scp-lb-legend-item"><span class="scp-lb-src-badge scp-lb-src-chat">Ch</span> Chat</span>
-                    <span class="scp-lb-legend-item"><span class="scp-lb-src-badge scp-lb-src-persona">P</span> Persona</span>
+                    <span class="scp-lb-legend-item"><span class="scp-lb-src-badge scp-lb-src-global">G</span> 전체</span>
+                    <span class="scp-lb-legend-item"><span class="scp-lb-src-badge scp-lb-src-character">C</span> 캐릭터</span>
+                    <span class="scp-lb-legend-item"><span class="scp-lb-src-badge scp-lb-src-chat">Ch</span> 채팅</span>
+                    <span class="scp-lb-legend-item"><span class="scp-lb-src-badge scp-lb-src-persona">P</span> 페르소나</span>
                 </div>
             </div>
 
             <div class="scp-lb-main">
                 <div class="scp-lb-main-toolbar">
-                    <span class="scp-lb-entries-label" id="scp-lb-entries-label">Select a lorebook</span>
+                    <span class="scp-lb-entries-label" id="scp-lb-entries-label">로어북 선택</span>
                     <div class="scp-lb-main-actions" id="scp-lb-main-actions" style="display:none">
-                        <button class="scp-lb-bulk-btn" id="scp-lb-enable-all">Force All On</button>
-                        <button class="scp-lb-bulk-btn" id="scp-lb-disable-all">Force All Off</button>
-                        <button class="scp-lb-bulk-btn" id="scp-lb-reset-overrides">Reset All</button>
+                        <button class="scp-lb-bulk-btn" id="scp-lb-enable-all">모두 강제 포함</button>
+                        <button class="scp-lb-bulk-btn" id="scp-lb-disable-all">모두 강제 제외</button>
+                        <button class="scp-lb-bulk-btn" id="scp-lb-reset-overrides">모두 초기화</button>
                         <button class="scp-lb-bulk-btn scp-lb-add-btn" id="scp-lb-add-entry">${I.plus} New Entry</button>
                     </div>
                 </div>
                 <div class="scp-lb-ctx-legend" id="scp-lb-ctx-legend" style="display:none">
-                    <span class="scp-lb-ctx-legend-item"><span class="scp-lb-ind-demo scp-lb-ind-in-ctx"></span>In context</span>
-                    <span class="scp-lb-ctx-legend-item"><span class="scp-lb-ind-demo forced-on"></span>Force On</span>
-                    <span class="scp-lb-ctx-legend-item"><span class="scp-lb-ind-demo forced-off"></span>Force Off</span>
-                    <span class="scp-lb-ctx-legend-item"><span class="scp-lb-ind-demo scp-lb-ind-demo-disabled"></span>Disabled</span>
-                    <span class="scp-lb-ctx-legend-item"><span class="scp-lb-ind-demo"></span>Default</span>
+                    <span class="scp-lb-ctx-legend-item"><span class="scp-lb-ind-demo scp-lb-ind-in-ctx"></span>컨텍스트에 포함됨</span>
+                    <span class="scp-lb-ctx-legend-item"><span class="scp-lb-ind-demo forced-on"></span>강제 포함</span>
+                    <span class="scp-lb-ctx-legend-item"><span class="scp-lb-ind-demo forced-off"></span>강제 제외</span>
+                    <span class="scp-lb-ctx-legend-item"><span class="scp-lb-ind-demo scp-lb-ind-demo-disabled"></span>비활성화</span>
+                    <span class="scp-lb-ctx-legend-item"><span class="scp-lb-ind-demo"></span>기본값</span>
                 </div>
                 <div class="scp-lb-entries-container">
                     <div class="scp-lb-entries" id="scp-lb-entries">
-                        <div class="scp-lb-empty-state"><div class="scp-empty-icon">${I.book}</div><div>Select a lorebook to view its entries</div></div>
+                        <div class="scp-lb-empty-state"><div class="scp-empty-icon">${I.book}</div><div>항목을 볼 로어북을 선택하세요</div></div>
                     </div>
                     <div class="scp-lb-entry-detail" id="scp-lb-entry-detail" style="display:none">
                         <div class="scp-lb-detail-header">
-                            <button class="scp-lb-back-btn" id="scp-lb-back">← Back</button>
-                            <span class="scp-lb-detail-title" id="scp-lb-detail-title">Entry</span>
+                            <button class="scp-lb-back-btn" id="scp-lb-back">← 뒤로</button>
+                            <span class="scp-lb-detail-title" id="scp-lb-detail-title">항목</span>
                             <div class="scp-lb-detail-actions">
-                                <button class="scp-lb-detail-btn" id="scp-lb-detail-copy" title="Copy content">${I.copy}</button>
-                                <button class="scp-lb-detail-btn scp-lb-detail-save-btn" id="scp-lb-detail-save" title="Save">${I.check} Save</button>
-                                <button class="scp-lb-detail-btn scp-lb-detail-danger" id="scp-lb-detail-delete" title="Delete entry">${I.trash}</button>
+                                <button class="scp-lb-detail-btn" id="scp-lb-detail-copy" title="본문 복사">${I.copy}</button>
+                                <button class="scp-lb-detail-btn scp-lb-detail-save-btn" id="scp-lb-detail-save" title="저장">${I.check} Save</button>
+                                <button class="scp-lb-detail-btn scp-lb-detail-danger" id="scp-lb-detail-delete" title="항목 삭제">${I.trash}</button>
                             </div>
                         </div>
                         <div class="scp-lb-detail-body">
                             <div class="scp-lb-detail-row">
-                                <label class="scp-lb-detail-label">Name / Comment</label>
-                                <input type="text" class="scp-lb-detail-input" id="scp-lb-detail-name" placeholder="Entry name">
+                                <label class="scp-lb-detail-label">이름 / 메모</label>
+                                <input type="text" class="scp-lb-detail-input" id="scp-lb-detail-name" placeholder="항목 이름">
                             </div>
                             <div class="scp-lb-detail-row">
-                                <label class="scp-lb-detail-label">Trigger Keys <span class="scp-lb-label-hint">(comma-separated)</span></label>
-                                <input type="text" class="scp-lb-detail-input" id="scp-lb-detail-triggers" placeholder="keyword1, keyword2, /regex/i">
+                                <label class="scp-lb-detail-label">호출 키워드 <span class="scp-lb-label-hint">(쉼표로 구분)</span></label>
+                                <input type="text" class="scp-lb-detail-input" id="scp-lb-detail-triggers" placeholder="키워드1, 키워드2, /정규식/i">
                             </div>
                             <div class="scp-lb-detail-row scp-lb-detail-row-grow">
-                                <label class="scp-lb-detail-label">Content</label>
-                                <textarea class="scp-lb-detail-textarea" id="scp-lb-detail-content" placeholder="Entry content…"></textarea>
+                                <label class="scp-lb-detail-label">본문</label>
+                                <textarea class="scp-lb-detail-textarea" id="scp-lb-detail-content" placeholder="항목 본문…"></textarea>
                             </div>
                             <div class="scp-lb-detail-meta-row">
                                 <div class="scp-lb-detail-meta-item">
-                                    <span class="scp-lb-detail-label">Lorebook Status</span>
-                                    <div class="scp-lb-detail-status" id="scp-lb-detail-lb-status" title="Click to toggle in lorebook">Enabled</div>
+                                    <span class="scp-lb-detail-label">로어북 활성 상태</span>
+                                    <div class="scp-lb-detail-status" id="scp-lb-detail-lb-status" title="클릭하여 로어북에서 활성 상태 변경">활성화</div>
                                 </div>
                                 <div class="scp-lb-detail-meta-item">
-                                    <span class="scp-lb-detail-label">Copilot Context Injection</span>
+                                    <span class="scp-lb-detail-label">코파일럿 컨텍스트 포함 여부</span>
                                     <div style="display:flex;flex-direction:column;gap:4px">
                                         <div class="scp-lb-detail-injection">
-                                            <button class="scp-lb-inj-btn" data-val="default" id="scp-lb-inj-default">Default</button>
-                                            <button class="scp-lb-inj-btn" data-val="true" id="scp-lb-inj-force-on">Force On</button>
-                                            <button class="scp-lb-inj-btn" data-val="false" id="scp-lb-inj-force-off">Force Off</button>
+                                            <button class="scp-lb-inj-btn" data-val="default" id="scp-lb-inj-default">기본값</button>
+                                            <button class="scp-lb-inj-btn" data-val="true" id="scp-lb-inj-force-on">강제 포함</button>
+                                            <button class="scp-lb-inj-btn" data-val="false" id="scp-lb-inj-force-off">강제 제외</button>
                                         </div>
                                         <span class="scp-lb-inj-hint" id="scp-lb-inj-hint"></span>
                                     </div>
@@ -114,8 +114,8 @@
             <button class="scp-hbtn scp-hbtn-close" id="scp-diff-close">${I.x}</button>
         </div>
         <div class="scp-modal-tabs">
-            <button class="scp-modal-tab active" data-diff-tab="split">Split</button>
-            <button class="scp-modal-tab" data-diff-tab="unified">Unified</button>
+            <button class="scp-modal-tab active" data-diff-tab="split">나란히 보기</button>
+            <button class="scp-modal-tab" data-diff-tab="unified">통합 보기</button>
         </div>
         <div class="scp-modal-body scp-diff-body" id="scp-diff-body"></div>
     </div>

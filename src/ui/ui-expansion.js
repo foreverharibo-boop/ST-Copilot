@@ -8,7 +8,7 @@ export function el(tag, text, className = '') {
 function assertCurrentContext(node) {
     for (let parent = node; parent; parent = parent.parentElement) {
         if (parent._scpContextCheck && !parent._scpContextCheck()) {
-            throw new Error('The active context changed. Reopen this tool before continuing.');
+            throw new Error("현재 컨텍스트가 바뀌었습니다. 계속하려면 도구를 다시 여세요.");
         }
     }
 }

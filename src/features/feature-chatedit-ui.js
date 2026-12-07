@@ -18,8 +18,8 @@ export function logChatEditHistory(changes, statusStr, afterMsgId = null, origin
     try {
         const session = originSession;
         if (getCurrentSession() !== session) return;
-        const icon = statusStr === 'Applied' ? '✓' : (statusStr === 'Rejected' ? '✕' : '·');
-        const actionText = statusStr === 'Applied' ? 'ACCEPTED' : (statusStr === 'Rejected' ? 'REJECTED' : 'DISMISSED');
+        const icon = statusStr === "적용됨" ? '✓' : (statusStr === "거절됨" ? '✕' : '·');
+        const actionText = statusStr === "적용됨" ? 'ACCEPTED' : (statusStr === "거절됨" ? 'REJECTED' : 'DISMISSED');
 
         const newLines = changes.map(c => {
             let target = `\`#${escHtml(c.msg_index ?? c.msg_id ?? '?')}\``;
@@ -58,9 +58,9 @@ export function renderChatProposalCard(changes, msgEl) {
         captureChatChangePreview(change, stMsgs);
         let entry = bindProposalItemVersion(journalSession, change, 'chat-edit', msgEl.dataset.id, sourceSwipeIndex, sourceSwipeIdentity, reservedProposalIds);
         if (!entry) {
-            const target = change.action === 'rename_chat' ? 'Current chat name' :
-                Array.isArray(change.msg_indices) ? `Messages ${change.msg_indices.join(', ')}` :
-                    Array.isArray(change.msg_range) ? `Messages ${change.msg_range[0]}-${change.msg_range[1]}` : `Message ${change.msg_index ?? '?'}`;
+            const target = change.action === 'rename_chat' ? "현재 채팅 이름" :
+                Array.isArray(change.msg_indices) ? `메시지 ${change.msg_indices.join(', ')}` :
+                    Array.isArray(change.msg_range) ? `메시지 ${change.msg_range[0]}-${change.msg_range[1]}` : `메시지 ${change.msg_index ?? '?'}`;
             const preview = JSON.stringify({ action: change.action, content: change.content, replace: change.replace, patches: change.patches, replacements: change.replacements, name: change.name }).slice(0, 1200);
             entry = recordChangeProposalEvent(journalSession, {
                 id: change.proposalId, source: 'chat-edit', sourceMessageId: msgEl.dataset.id, sourceSwipeIndex, sourceSwipeId: sourceSwipeIdentity, sourceItemVersion: change.sourceItemVersion,
@@ -88,17 +88,17 @@ export function renderChatProposalCard(changes, msgEl) {
     const initialItemStates = itemStates.slice();
 
     const ACTION_LABELS = {
-        add: '<i class="fa-solid fa-square-plus" style="margin-right: 4px;"></i> Add',
-        replace: '<i class="fa-solid fa-pen-to-square" style="margin-right: 4px;"></i> Replace',
-        overwrite: '<i class="fa-solid fa-rotate" style="margin-right: 4px;"></i> Overwrite',
-        prepend: '<i class="fa-solid fa-arrow-up" style="margin-right: 4px;"></i> Prepend',
-        append: '<i class="fa-solid fa-arrow-down" style="margin-right: 4px;"></i> Append',
-        bulk_replace: '<i class="fa-solid fa-list-check" style="margin-right: 4px;"></i> Bulk',
-        regex: '<i class="fa-solid fa-terminal" style="margin-right: 4px;"></i> Regex',
-        delete: '<i class="fa-solid fa-trash" style="margin-right: 4px;"></i> Delete',
-        hide: '<i class="fa-solid fa-eye-slash" style="margin-right: 4px;"></i> Hide',
-        unhide: '<i class="fa-solid fa-eye" style="margin-right: 4px;"></i> Unhide',
-        rename_chat: '<i class="fa-solid fa-tag" style="margin-right: 4px;"></i> Rename Chat'
+        add: "<i class=\"fa-solid fa-square-plus\" style=\"margin-right: 4px;\"></i> 추가",
+        replace: "<i class=\"fa-solid fa-pen-to-square\" style=\"margin-right: 4px;\"></i> 교체",
+        overwrite: "<i class=\"fa-solid fa-rotate\" style=\"margin-right: 4px;\"></i> 덮어쓰기",
+        prepend: "<i class=\"fa-solid fa-arrow-up\" style=\"margin-right: 4px;\"></i> 앞에 추가",
+        append: "<i class=\"fa-solid fa-arrow-down\" style=\"margin-right: 4px;\"></i> 뒤에 추가",
+        bulk_replace: "<i class=\"fa-solid fa-list-check\" style=\"margin-right: 4px;\"></i> 일괄",
+        regex: "<i class=\"fa-solid fa-terminal\" style=\"margin-right: 4px;\"></i> 정규식",
+        delete: "<i class=\"fa-solid fa-trash\" style=\"margin-right: 4px;\"></i> 삭제",
+        hide: "<i class=\"fa-solid fa-eye-slash\" style=\"margin-right: 4px;\"></i> 숨기기",
+        unhide: "<i class=\"fa-solid fa-eye\" style=\"margin-right: 4px;\"></i> 숨김 해제",
+        rename_chat: "<i class=\"fa-solid fa-tag\" style=\"margin-right: 4px;\"></i> 채팅 이름 변경"
     };
 
     const card = document.createElement('div');
@@ -142,18 +142,18 @@ export function renderChatProposalCard(changes, msgEl) {
         if (change.previewInvalid) return { valid: false, reason: 'The saved preview is invalid. This proposal is read-only; request a new proposal.' };
         const stMsgs = SillyTavern.getContext().chat || [];
         if (change.action === 'rename_chat') {
-            return { valid: !!(change.name && change.name.trim()), reason: 'Chat name cannot be empty' };
+            return { valid: !!(change.name && change.name.trim()), reason: "채팅 이름은 비워둘 수 없습니다" };
         }
         if (change.action === 'add') {
-            if (!['user', 'assistant', 'system'].includes(change.role)) return { valid: false, reason: 'Invalid role' };
-            if (change.msg_index < 0 || change.msg_index > stMsgs.length + 1) return { valid: false, reason: 'Index out of bounds' };
+            if (!['user', 'assistant', 'system'].includes(change.role)) return { valid: false, reason: "역할이 올바르지 않습니다" };
+            if (change.msg_index < 0 || change.msg_index > stMsgs.length + 1) return { valid: false, reason: "메시지 번호가 범위를 벗어났습니다" };
             return { valid: true };
         }
         let startIdx, endIdx;
         if (['bulk_replace', 'regex', 'hide', 'unhide'].includes(change.action)) {
             if (Array.isArray(change.msg_indices) && change.msg_indices.length) {
                 const invalid = change.msg_indices.filter(i => i < 0 || i >= stMsgs.length);
-                if (invalid.length) return { valid: false, reason: `Indices out of bounds: ${invalid.join(', ')}` };
+                if (invalid.length) return { valid: false, reason: `범위를 벗어난 번호: ${invalid.join(', ')}` };
                 if (change.action === 'hide' || change.action === 'unhide') return { valid: true };
                 if (change.action === 'bulk_replace') {
                     let anyMatch = false;
@@ -166,14 +166,14 @@ export function renderChatProposalCard(changes, msgEl) {
                         }
                         if (thisMsgMatch && change.replacements?.length > 0) anyMatch = true;
                     }
-                    if (!anyMatch) return { valid: false, reason: 'Anchors not found in the specified messages' };
+                    if (!anyMatch) return { valid: false, reason: "지정한 메시지에서 수정 기준 문구를 찾지 못했습니다" };
                 } else if (change.action === 'regex') {
                     try {
                         const m = (change.regex || '').match(/^\/([\s\S]+)\/([a-z]*)$/i);
                         const re = m ? new RegExp(m[1], m[2]) : new RegExp(change.regex, 'g');
                         const anyMatch = change.msg_indices.some(i => _reTest(re, stMsgs[i].mes || ''));
-                        if (!anyMatch) return { valid: false, reason: 'Regex matched nothing in the specified messages' };
-                    } catch(e) { return { valid: false, reason: 'Invalid regex syntax' }; }
+                        if (!anyMatch) return { valid: false, reason: "지정한 메시지에서 정규식과 일치하는 내용을 찾지 못했습니다" };
+                    } catch(e) { return { valid: false, reason: "정규식 문법이 올바르지 않습니다" }; }
                 }
                 return { valid: true };
             }
@@ -181,7 +181,7 @@ export function renderChatProposalCard(changes, msgEl) {
                 startIdx = change.msg_range[0]; endIdx = change.msg_range[1];
             } else if (change.msg_index !== undefined) {
                 startIdx = change.msg_index; endIdx = change.msg_index;
-            } else return { valid: false, reason: 'Target index or range not specified' };
+            } else return { valid: false, reason: "대상 번호 또는 범위가 지정되지 않았습니다" };
 
             if (startIdx < 0 || endIdx >= stMsgs.length || startIdx > endIdx) return { valid: false, reason: `Range [${startIdx}-${endIdx}] is out of bounds` };
 
@@ -199,7 +199,7 @@ export function renderChatProposalCard(changes, msgEl) {
                     }
                     if (thisMsgMatch && change.replacements?.length > 0) anyMatch = true;
                 }
-                if (!anyMatch) return { valid: false, reason: 'Anchors not found in the specified range' };
+                if (!anyMatch) return { valid: false, reason: "지정한 범위에서 수정 기준 문구를 찾지 못했습니다" };
             } else if (change.action === 'regex') {
                 try {
                     const m = (change.regex || '').match(/^\/([\s\S]+)\/([a-z]*)$/i);
@@ -207,14 +207,14 @@ export function renderChatProposalCard(changes, msgEl) {
                     for (let i = startIdx; i <= endIdx; i++) {
                         if (_reTest(re, stMsgs[i].mes || '')) { anyMatch = true; break; }
                     }
-                    if (!anyMatch) return { valid: false, reason: 'Regex matched nothing in the specified range' };
-                } catch(e) { return { valid: false, reason: 'Invalid regex syntax' }; }
+                    if (!anyMatch) return { valid: false, reason: "지정한 범위에서 정규식과 일치하는 내용을 찾지 못했습니다" };
+                } catch(e) { return { valid: false, reason: "정규식 문법이 올바르지 않습니다" }; }
             }
             return { valid: true };
         } else {
             if (Array.isArray(change.msg_indices) && change.msg_indices.length) {
                 const invalid = change.msg_indices.filter(i => i < 0 || i >= stMsgs.length);
-                if (invalid.length) return { valid: false, reason: `Indices out of bounds: ${invalid.join(', ')}` };
+                if (invalid.length) return { valid: false, reason: `범위를 벗어난 번호: ${invalid.join(', ')}` };
                 if (change.action === 'replace') {
                     for (const idx of change.msg_indices) {
                         let content = stMsgs[idx].mes || '';
@@ -280,7 +280,7 @@ export function renderChatProposalCard(changes, msgEl) {
     headerLeft.innerHTML = `<span class="scp-lb-proposal-icon" style="color:var(--scp-accent);display:flex">${I.chatEdit}</span><span class="scp-lb-proposal-title">Proposed Chat Edits</span>`;
     headerLeft.appendChild(countBadge);
     const dismissBtn = document.createElement('button');
-    dismissBtn.className = 'scp-lb-proposal-dismiss'; dismissBtn.innerHTML = I.x; dismissBtn.title = 'Dismiss all';
+    dismissBtn.className = 'scp-lb-proposal-dismiss'; dismissBtn.innerHTML = I.x; dismissBtn.title = "모두 거절";
     dismissBtn.addEventListener('click', async () => {
         if (!currentCard()) return;
         if (editableChanges.some((change, index) => getProposalItemVersion(change) !== initialItemVersions[index]) && !syncBlockToMessage()) {
@@ -290,12 +290,12 @@ export function renderChatProposalCard(changes, msgEl) {
         for (let i = 0; i < editableChanges.length; i++) {
             if (!currentCard()) return;
             const change = editableChanges[i];
-            if (!isProposalSourceIdentityBlocked(journalSession, change) && itemStates[i] === 'pending' && !isChangeProposalOperationLive(getChangeJournal(journalSession).find(entry => entry.id === change.proposalId)) && await transitionChangeProposalEvent(journalSession, change.proposalId, 'rejected', { reason: 'Dismissed by owner.' })) {
+            if (!isProposalSourceIdentityBlocked(journalSession, change) && itemStates[i] === 'pending' && !isChangeProposalOperationLive(getChangeJournal(journalSession).find(entry => entry.id === change.proposalId)) && await transitionChangeProposalEvent(journalSession, change.proposalId, 'rejected', { reason: "사용자가 거절했습니다." })) {
                 if (!currentCard()) return;
                 itemStates[i] = 'rejected'; dismissed.push(change);
             }
         }
-        if (dismissed.length) logChatEditHistory(dismissed, 'Dismissed', card.dataset.for, journalSession);
+        if (dismissed.length) logChatEditHistory(dismissed, "거절됨", card.dataset.for, journalSession);
         syncBlockToMessage(); refreshJournalItems(); checkAllResolved();
     });
     header.appendChild(headerLeft); header.appendChild(dismissBtn);
@@ -322,9 +322,9 @@ export function renderChatProposalCard(changes, msgEl) {
             const change = editableChanges[ci];
             let targetDesc = '';
             if (change.action === 'rename_chat') {
-                targetDesc = `Current chat`;
+                targetDesc = `현재 채팅`;
             } else if (change.action === 'add') {
-                targetDesc = `Insert at #${change.msg_index} (${change.role})`;
+                targetDesc = `삽입 위치 #${change.msg_index} (${change.role})`;
             } else if (Array.isArray(change.msg_indices) && change.msg_indices.length) {
                 targetDesc = `msgs [${change.msg_indices.join(', ')}]`;
             } else if (['bulk_replace', 'regex', 'hide', 'unhide'].includes(change.action)) {
@@ -332,7 +332,7 @@ export function renderChatProposalCard(changes, msgEl) {
                 else targetDesc = `msg #${change.msg_index}`;
             } else {
                 const resolved = _resolveStMsgByIndexOrId(change);
-                targetDesc = resolved ? `#${resolved.idx} ${stMsgs[resolved.idx]?.is_user ? '(user)' : '(assistant)'}` : `Index ${change.msg_index ?? change.msg_id}`;
+                targetDesc = resolved ? `#${resolved.idx} ${stMsgs[resolved.idx]?.is_user ? '(user)' : '(assistant)'}` : `번호 ${change.msg_index ?? change.msg_id}`;
             }
             targetDescEl.textContent = targetDesc;
         };
@@ -347,7 +347,7 @@ export function renderChatProposalCard(changes, msgEl) {
 
         const warnEl = document.createElement('div');
         warnEl.style.cssText = 'font-size:10px;color:var(--scp-danger);margin-top:4px;width:100%;display:none;cursor:pointer;';
-        warnEl.title = 'Click to open the edit panel and fix manually';
+        warnEl.title = "편집창을 열어 직접 수정하려면 클릭하세요";
         meta.appendChild(warnEl);
 
         const btns = document.createElement('div');
@@ -355,7 +355,7 @@ export function renderChatProposalCard(changes, msgEl) {
 
         if (['replace', 'overwrite', 'bulk_replace', 'regex'].includes(c.action)) {
             const diffBtn = document.createElement('button');
-            diffBtn.className = 'scp-lb-proposal-diff-btn'; diffBtn.title = 'View diff'; diffBtn.innerHTML = I.diff;
+            diffBtn.className = 'scp-lb-proposal-diff-btn'; diffBtn.title = "변경 비교"; diffBtn.innerHTML = I.diff;
             diffBtn.addEventListener('click', e => {
                 e.stopPropagation();
                 const ctx = SillyTavern.getContext();
@@ -367,11 +367,11 @@ export function renderChatProposalCard(changes, msgEl) {
                 } else {
                     let startIdx = change.msg_index !== undefined ? change.msg_index : (change.msg_range ? change.msg_range[0] : null);
                     let endIdx = change.msg_index !== undefined ? change.msg_index : (change.msg_range ? change.msg_range[1] : null);
-                    if (startIdx === null || endIdx === null) { toastr.warning('Message index not specified.', EXT_DISPLAY); return; }
+                    if (startIdx === null || endIdx === null) { toastr.warning("메시지 번호가 지정되지 않았습니다.", EXT_DISPLAY); return; }
                     for (let i = Math.max(0, startIdx); i <= Math.min(stMsgs.length - 1, endIdx); i++) { if (stMsgs[i]) targetIdxList.push(i); }
                 }
 
-                if (!targetIdxList.length) { toastr.warning(`Message(s) not found — chat may have changed since this proposal was generated.`, EXT_DISPLAY, { timeOut: 7000 }); return; }
+                if (!targetIdxList.length) { toastr.warning(`메시지를 찾지 못했습니다. 제안 이후 채팅이 바뀌었을 수 있습니다.`, EXT_DISPLAY, { timeOut: 7000 }); return; }
 
                 let origCombined = [];
                 let newCombined = [];
@@ -390,15 +390,15 @@ export function renderChatProposalCard(changes, msgEl) {
                 }
 
                 if (changesFound === 0) {
-                    toastr.info('No changes would be made to these messages.', EXT_DISPLAY);
+                    toastr.info("이 메시지들에는 변경할 내용이 없습니다.", EXT_DISPLAY);
                     return;
                 }
 
                 const finalOrig = origCombined.join('\n\n' + '—'.repeat(30) + '\n\n');
                 const finalNew = newCombined.join('\n\n' + '—'.repeat(30) + '\n\n');
                 const title = targetIdxList.length === 1
-                    ? `Diff: ${stMsgs[targetIdxList[0]]?.is_user ? 'User' : 'Copilot/Char'} Message #${targetIdxList[0]}`
-                    : `Diff: Messages [${targetIdxList.join(', ')}]`;
+                    ? `변경 비교: ${stMsgs[targetIdxList[0]]?.is_user ? "사용자" : 'Copilot/Char'} 메시지 #${targetIdxList[0]}`
+                    : `변경 비교: 메시지 [${targetIdxList.join(', ')}]`;
 
                 openTextDiffModal(title, finalOrig, finalNew);
             });
@@ -409,28 +409,28 @@ export function renderChatProposalCard(changes, msgEl) {
         let editPanel = null;
         if (c.action !== 'delete') {
             editToggleBtn = document.createElement('button');
-            editToggleBtn.className = 'scp-lb-proposal-edit-toggle'; editToggleBtn.title = 'Edit before applying'; editToggleBtn.textContent = '✎';
+            editToggleBtn.className = 'scp-lb-proposal-edit-toggle'; editToggleBtn.title = "적용 전 수정"; editToggleBtn.textContent = '✎';
             btns.appendChild(editToggleBtn);
         }
 
         const applyBtn = document.createElement('button');
-        applyBtn.className = 'scp-lb-proposal-item-apply'; applyBtn.title = 'Apply'; applyBtn.textContent = '✓';
+        applyBtn.className = 'scp-lb-proposal-item-apply'; applyBtn.title = "적용"; applyBtn.textContent = '✓';
 
         const refreshValidation = () => {
             const change = editableChanges[ci];
             const live = getChangeJournal(journalSession).find(entry => entry.id === change.proposalId);
             if (isProposalSourceIdentityBlocked(journalSession, change) || itemStates[ci] !== 'pending' || isChangeProposalOperationLive(live) || live?.applyPending || live?.persistence) {
                 applyBtn.disabled = true;
-                applyBtn.title = change.sourceIdentityAmbiguous ? 'The source identity is ambiguous; this item is read-only.' : change.sourceIdentityBusy || isChangeProposalOperationLive(live) ? 'This proposal is already being applied; wait for its save to finish.' : 'This proposal is not actionable.';
+                applyBtn.title = change.sourceIdentityAmbiguous ? 'The source identity is ambiguous; this item is read-only.' : change.sourceIdentityBusy || isChangeProposalOperationLive(live) ? 'This proposal is already being applied; wait for its save to finish.' : "적용할 수 없는 제안입니다.";
                 return;
             }
             const { valid, reason } = validateChatChange(change);
             if (!valid) {
                 applyBtn.disabled = true; applyBtn.title = reason;
                 item.style.borderLeftColor = 'var(--scp-danger)';
-                warnEl.textContent = `Warning: ${reason}`; warnEl.style.display = 'block';
+                warnEl.textContent = `주의: ${reason}`; warnEl.style.display = 'block';
             } else {
-                applyBtn.disabled = false; applyBtn.title = 'Apply';
+                applyBtn.disabled = false; applyBtn.title = "적용";
                 item.style.borderLeftColor = '';
                 warnEl.style.display = 'none';
             }
@@ -462,7 +462,7 @@ export function renderChatProposalCard(changes, msgEl) {
                     if (!await prepareChangeProposalEvent(journalSession, change.proposalId, {
                         applyPending: true, operationOwner: change, sourceItemVersion: change.sourceItemVersion,
                         submittedChange: module.createSubmittedChatChange(change),
-                        target: `Chat message ${change.msg_index ?? change.msg_id ?? (change.msg_indices || change.msg_range || 'range')}`,
+                        target: `채팅 메시지 ${change.msg_index ?? change.msg_id ?? (change.msg_indices || change.msg_range || 'range')}`,
                         preview: JSON.stringify({ action: change.action, content: change.content, replace: change.replace, patches: change.patches, replacements: change.replacements, name: change.name }).slice(0, 1200),
                         reversible: false, reason: 'Chat edit operations have no stable target revision for conflict-checked undo.',
                     })) throw new Error('The pending journal entry could not be confirmed. No chat edit was applied.');
@@ -490,13 +490,13 @@ export function renderChatProposalCard(changes, msgEl) {
                     if (!editedWhileApplying) itemStates[ci] = applied ? 'applied' : 'failed';
                     if (applied) {
                         item.classList.toggle('scp-lb-item-applied', !editedWhileApplying);
-                        logChatEditHistory([change], 'Applied', card.dataset.for, journalSession);
+                        logChatEditHistory([change], "적용됨", card.dataset.for, journalSession);
                         toastr.success('[ChatEdit] Change applied.', EXT_DISPLAY);
                     } else {
                         item.classList.remove('scp-lb-item-applied');
                         toastr[uncertain ? 'warning' : 'error'](uncertain
                             ? `[ChatEdit] Outcome uncertain: ${outcome.knownAffected} earlier message(s) saved; the last write may have persisted. Check the chat before retrying.`
-                            : `[ChatEdit] ${liveValidation.valid ? 'Change was not saved.' : liveValidation.reason}`, EXT_DISPLAY);
+                            : `[ChatEdit] ${liveValidation.valid ? "변경 사항을 저장하지 못했습니다." : liveValidation.reason}`, EXT_DISPLAY);
                     }
                     syncBlockToMessage();
                     checkAllResolved();
@@ -516,7 +516,7 @@ export function renderChatProposalCard(changes, msgEl) {
                     updateFooterBtns();
                     syncBlockToMessage();
 
-                    toastr.error(`Failed: ${err.message}`, EXT_DISPLAY);
+                    toastr.error(`실패: ${err.message}`, EXT_DISPLAY);
                     applyBtn.disabled = blocked;
                     applyBtn.textContent = '✓';
                 } finally {
@@ -526,7 +526,7 @@ export function renderChatProposalCard(changes, msgEl) {
             });
         });
         const rejectBtn = document.createElement('button');
-        rejectBtn.className = 'scp-lb-proposal-item-reject'; rejectBtn.title = 'Reject'; rejectBtn.textContent = '✕';
+        rejectBtn.className = 'scp-lb-proposal-item-reject'; rejectBtn.title = "거절"; rejectBtn.textContent = '✕';
         rejectBtn.addEventListener('click', async e => {
             e.stopPropagation();
             if (!currentCard() || isProposalSourceIdentityBlocked(journalSession, editableChanges[ci]) || isChangeProposalOperationLive(getChangeJournal(journalSession).find(entry => entry.id === editableChanges[ci].proposalId))) return;
@@ -541,7 +541,7 @@ export function renderChatProposalCard(changes, msgEl) {
             itemStates[ci] = 'rejected';
             item.classList.add('scp-lb-item-rejected');
             btns.querySelectorAll('button').forEach(b => { b.disabled = true; });
-            logChatEditHistory([editableChanges[ci]], 'Rejected', card.dataset.for, journalSession);
+            logChatEditHistory([editableChanges[ci]], "거절됨", card.dataset.for, journalSession);
             persistState(); countBadge.textContent = `${getPending()} pending`; updateFooterBtns(); syncBlockToMessage(); checkAllResolved();
         });
         btns.appendChild(applyBtn); btns.appendChild(rejectBtn);
@@ -550,13 +550,13 @@ export function renderChatProposalCard(changes, msgEl) {
 
         const buildPreview = () => {
             const change = editableChanges[ci];
-            if (change.action === 'rename_chat') return `New Name: ${change.name || ''}`;
-            if (change.action === 'hide') return 'Exclude message(s) from AI prompt context.';
-            if (change.action === 'unhide') return 'Include message(s) back into AI context.';
+            if (change.action === 'rename_chat') return `새 이름: ${change.name || ''}`;
+            if (change.action === 'hide') return "메시지를 AI 컨텍스트에서 제외합니다.";
+            if (change.action === 'unhide') return "메시지를 AI 컨텍스트에 다시 포함합니다.";
             if (change.action === 'replace' && change.patches?.length) {
                 const target = Array.isArray(change.msg_indices) && change.msg_indices.length
                     ? ` (msgs ${change.msg_indices.join(', ')})` : '';
-                return change.patches.map((p, pi) => `Patch ${pi+1}${target}: "${(p.search||p.anchor||'').slice(0,60)}" → "${(p.replace||'').slice(0,60)}"`).join('\n');
+                return change.patches.map((p, pi) => `수정 ${pi+1}${target}: "${(p.search||p.anchor||'').slice(0,60)}" → "${(p.replace||'').slice(0,60)}"`).join('\n');
             }
             if (change.action === 'bulk_replace' && change.replacements?.length) {
                 return change.replacements.map(r => `"${(r.search||r.anchor||'').slice(0,40)}" → "${(r.replace||'').slice(0,40)}"`).join('\n');
@@ -599,7 +599,7 @@ export function renderChatProposalCard(changes, msgEl) {
                     nameTa.type = 'text'; nameTa.className = 'scp-lb-pe-input';
                     nameTa.value = change.name || '';
                     nameTa.addEventListener('input', () => { change.name = nameTa.value; refreshPreview(); });
-                    editPanel.appendChild(mkRow('New Name', nameTa));
+                    editPanel.appendChild(mkRow("새 이름", nameTa));
                     return;
                 }
 
@@ -612,7 +612,7 @@ export function renderChatProposalCard(changes, msgEl) {
                         change.msg_indices = idxInp.value.split(',').map(s => parseInt(s.trim())).filter(n => !isNaN(n));
                         refreshPreview(); refreshValidation(); updateTargetDesc();
                     });
-                    editPanel.appendChild(mkRow('Message Indices (comma-separated)', idxInp));
+                    editPanel.appendChild(mkRow("메시지 번호 (쉼표로 구분)", idxInp));
                 } else if (change.msg_range) {
                     const rangeRow = document.createElement('div');
                     rangeRow.style.cssText = 'display:flex;gap:8px;';
@@ -621,11 +621,11 @@ export function renderChatProposalCard(changes, msgEl) {
                     sInp.addEventListener('input', () => { change.msg_range[0] = parseInt(sInp.value)||0; refreshPreview(); refreshValidation(); updateTargetDesc(); });
                     eInp.addEventListener('input', () => { change.msg_range[1] = parseInt(eInp.value)||0; refreshPreview(); refreshValidation(); updateTargetDesc(); });
                     rangeRow.append(sInp, eInp);
-                    editPanel.appendChild(mkRow('Msg Range (Start - End)', rangeRow));
+                    editPanel.appendChild(mkRow("메시지 범위 (시작 - 끝)", rangeRow));
                 } else if (change.msg_index !== undefined || change.msg_id !== undefined) {
                     const idxInp = document.createElement('input'); idxInp.type='number'; idxInp.className='scp-lb-pe-input'; idxInp.value=change.msg_index ?? change.msg_id;
                     idxInp.addEventListener('input', () => { change.msg_index = parseInt(idxInp.value)||0; refreshPreview(); refreshValidation(); updateTargetDesc(); });
-                    editPanel.appendChild(mkRow('Message Index', idxInp));
+                    editPanel.appendChild(mkRow("메시지 번호", idxInp));
                 }
 
                 if (['hide', 'unhide'].includes(change.action)) {
@@ -640,24 +640,24 @@ export function renderChatProposalCard(changes, msgEl) {
                     });
                     roleSel.value = change.role || 'assistant';
                     roleSel.addEventListener('change', () => { change.role = roleSel.value; refreshValidation(); updateTargetDesc(); });
-                    editPanel.appendChild(mkRow('Role', roleSel));
+                    editPanel.appendChild(mkRow("역할", roleSel));
 
                     const valueTa = document.createElement('textarea');
                     valueTa.className = 'scp-lb-pe-textarea';
                     valueTa.rows = 4;
-                    valueTa.placeholder = 'Type the message content here...';
+                    valueTa.placeholder = "메시지 내용을 입력하세요…";
                     valueTa.value = change.content || '';
                     valueTa.addEventListener('input', () => {
                         change.content = valueTa.value;
                         refreshPreview();
                         refreshValidation();
                     });
-                    editPanel.appendChild(mkRow('Content', valueTa));
+                    editPanel.appendChild(mkRow("본문", valueTa));
                 } else if (change.action === 'replace') {
                     (change.patches || []).forEach((patch, pi) => {
                         const pHdr = document.createElement('div');
                         pHdr.style.cssText = 'display:flex;align-items:center;justify-content:space-between;margin-bottom:4px';
-                        pHdr.innerHTML = `<span style="font-size:10px;font-weight:700;color:var(--scp-accent);text-transform:uppercase;letter-spacing:.04em">Patch ${pi+1}</span>`;
+                        pHdr.innerHTML = `<span style="font-size:10px;font-weight:700;color:var(--scp-accent);text-transform:uppercase;letter-spacing:.04em">수정 ${pi+1}</span>`;
                         if (change.patches.length > 1) {
                             const delP = document.createElement('button');
                             delP.style.cssText = 'background:none;border:none;color:var(--scp-danger);cursor:pointer;font-size:11px;padding:0;font-family:var(--scp-font)';
@@ -672,12 +672,12 @@ export function renderChatProposalCard(changes, msgEl) {
                         const replaceTa = document.createElement('textarea');
                         replaceTa.className = 'scp-lb-pe-textarea'; replaceTa.rows = 3; replaceTa.value = patch.replace || '';
                         replaceTa.addEventListener('input', () => { change.patches[pi].replace = replaceTa.value; refreshPreview(); refreshValidation(); });
-                        editPanel.appendChild(mkRow('Anchor', searchTa));
-                        editPanel.appendChild(mkRow('Replace', replaceTa));
+                        editPanel.appendChild(mkRow("기준 문구", searchTa));
+                        editPanel.appendChild(mkRow("교체", replaceTa));
                     });
                     const addPatchBtn = document.createElement('button');
                     addPatchBtn.className = 'scp-action-btn'; addPatchBtn.style.marginTop = '8px';
-                    addPatchBtn.innerHTML = `${I.plus}<span>Add Patch</span>`;
+                    addPatchBtn.innerHTML = `${I.plus}<span>수정 추가</span>`;
                     addPatchBtn.addEventListener('click', () => { change.patches.push({ search: '', replace: '' }); rebuildEditPanel(); });
                     editPanel.appendChild(addPatchBtn);
                 } else if (change.action === 'bulk_replace') {
@@ -688,24 +688,24 @@ export function renderChatProposalCard(changes, msgEl) {
                         const replaceTa = document.createElement('textarea');
                         replaceTa.className = 'scp-lb-pe-textarea'; replaceTa.rows = 1; replaceTa.value = rp.replace || '';
                         replaceTa.addEventListener('input', () => { change.replacements[ri].replace = replaceTa.value; refreshPreview(); refreshValidation(); });
-                        editPanel.appendChild(mkRow(`Replace pair ${ri+1} — Anchor`, searchTa));
-                        editPanel.appendChild(mkRow('Replace', replaceTa));
+                        editPanel.appendChild(mkRow(`교체 문구 쌍 ${ri+1} — 기준 문구`, searchTa));
+                        editPanel.appendChild(mkRow("교체", replaceTa));
                     });
                 } else if (change.action === 'regex') {
                     const regTa = document.createElement('textarea');
                     regTa.className = 'scp-lb-pe-textarea'; regTa.rows = 1; regTa.value = change.regex || '';
                     regTa.addEventListener('input', () => { change.regex = regTa.value; refreshPreview(); refreshValidation(); });
-                    editPanel.appendChild(mkRow('Regex Pattern', regTa));
+                    editPanel.appendChild(mkRow("정규식 패턴", regTa));
 
                     const replTa = document.createElement('textarea');
                     replTa.className = 'scp-lb-pe-textarea'; replTa.rows = 2; replTa.value = change.replace || '';
                     replTa.addEventListener('input', () => { change.replace = replTa.value; refreshPreview(); refreshValidation(); });
-                    editPanel.appendChild(mkRow('Replace', replTa));
+                    editPanel.appendChild(mkRow("교체", replTa));
                 } else {
                     const valueTa = document.createElement('textarea');
                     valueTa.className = 'scp-lb-pe-textarea'; valueTa.rows = 5; valueTa.value = change.content || '';
                     valueTa.addEventListener('input', () => { change.content = valueTa.value; refreshPreview(); refreshValidation(); });
-                    editPanel.appendChild(mkRow('Content', valueTa));
+                    editPanel.appendChild(mkRow("본문", valueTa));
                 }
             };
             rebuildEditPanel();
@@ -761,9 +761,9 @@ export function renderChatProposalCard(changes, msgEl) {
                 let entry = bindProposalItemVersion(journalSession, change, 'chat-edit', msgEl.dataset.id, sourceSwipeIndex, sourceSwipeIdentity, reserved);
                 if (!entry && !isProposalSourceIdentityBlocked(journalSession, change)) entry = recordChangeProposalEvent(journalSession, {
                     id: change.proposalId, source: 'chat-edit', sourceMessageId: msgEl.dataset.id, sourceSwipeIndex, sourceSwipeId: sourceSwipeIdentity,
-                    sourceItemVersion: change.sourceItemVersion, target: `Chat message ${change.msg_index ?? change.msg_id ?? (change.msg_indices || change.msg_range || 'range')}`,
+                    sourceItemVersion: change.sourceItemVersion, target: `채팅 메시지 ${change.msg_index ?? change.msg_id ?? (change.msg_indices || change.msg_range || 'range')}`,
                     preview: JSON.stringify({ action: change.action, content: change.content, replace: change.replace, patches: change.patches, replacements: change.replacements, name: change.name }).slice(0, 1200),
-                    reversible: false, reason: 'Edited source is persisted before any Apply attempt.',
+                    reversible: false, reason: "적용하기 전에 수정한 제안 원문을 저장합니다.",
                 });
                 itemStates[index] = entry?.status || 'pending';
                 initialItemVersions[index] = getProposalItemVersion(change);
@@ -845,9 +845,9 @@ export function renderChatProposalCard(changes, msgEl) {
         const reservedProposalIds = new Set(currentChanges.map(change => change.proposalId).filter(Boolean));
         let currentEntry = bindProposalItemVersion(journalSession, currentChange, 'chat-edit', msgEl.dataset.id, sourceSwipeIndex, sourceSwipeIdentity, reservedProposalIds);
         if (!currentEntry && !isProposalSourceIdentityBlocked(journalSession, currentChange)) {
-            const target = currentChange.action === 'rename_chat' ? 'Current chat name' :
-                Array.isArray(currentChange.msg_indices) ? `Messages ${currentChange.msg_indices.join(', ')}` :
-                    Array.isArray(currentChange.msg_range) ? `Messages ${currentChange.msg_range[0]}-${currentChange.msg_range[1]}` : `Message ${currentChange.msg_index ?? '?'}`;
+            const target = currentChange.action === 'rename_chat' ? "현재 채팅 이름" :
+                Array.isArray(currentChange.msg_indices) ? `메시지 ${currentChange.msg_indices.join(', ')}` :
+                    Array.isArray(currentChange.msg_range) ? `메시지 ${currentChange.msg_range[0]}-${currentChange.msg_range[1]}` : `메시지 ${currentChange.msg_index ?? '?'}`;
             currentEntry = recordChangeProposalEvent(journalSession, {
                 id: currentChange.proposalId, source: 'chat-edit', sourceMessageId: msgEl.dataset.id,
                 sourceSwipeIndex, sourceSwipeId: sourceSwipeIdentity, sourceItemVersion: currentChange.sourceItemVersion,
@@ -870,9 +870,9 @@ export function renderChatProposalCard(changes, msgEl) {
     const footer = document.createElement('div');
     footer.className = 'scp-lb-proposal-footer';
     const applyAllBtn = document.createElement('button');
-    applyAllBtn.className = 'scp-lb-proposal-apply'; applyAllBtn.textContent = 'Apply All';
+    applyAllBtn.className = 'scp-lb-proposal-apply'; applyAllBtn.textContent = "모두 적용";
     const rejectAllBtn = document.createElement('button');
-    rejectAllBtn.className = 'scp-lb-proposal-reject'; rejectAllBtn.textContent = 'Reject All';
+    rejectAllBtn.className = 'scp-lb-proposal-reject'; rejectAllBtn.textContent = "모두 거절";
 
     const updateFooterBtns = () => {
         const p = getPending();
@@ -880,7 +880,7 @@ export function renderChatProposalCard(changes, msgEl) {
         rejectAllBtn.style.display = p > 0 ? '' : 'none';
         const pending = editableChanges.filter((_, i) => itemStates[i] === 'pending');
         const actionable = pending.length > 0 && pending.every(change => !isProposalSourceIdentityBlocked(journalSession, change) && !change.previewInvalid && !isChangeProposalOperationLive(getChangeJournal(journalSession).find(entry => entry.id === change.proposalId)) && !getChangeJournal(journalSession).find(entry => entry.id === change.proposalId)?.applyPending && !getChangeJournal(journalSession).find(entry => entry.id === change.proposalId)?.persistence);
-        applyAllBtn.disabled = !actionable || applyAllBtn.textContent.includes('Applying');
+        applyAllBtn.disabled = !actionable || applyAllBtn.textContent.includes("적용 중");
         rejectAllBtn.disabled = !actionable;
     };
     updateFooterBtns();
@@ -920,7 +920,7 @@ export function renderChatProposalCard(changes, msgEl) {
                     if (!await prepareChangeProposalEvent(journalSession, change.proposalId, {
                         applyPending: true, operationOwner: change, sourceItemVersion: change.sourceItemVersion,
                         submittedChange: module.createSubmittedChatChange(change),
-                        target: `Chat message ${change.msg_index ?? change.msg_id ?? (change.msg_indices || change.msg_range || 'range')}`,
+                        target: `채팅 메시지 ${change.msg_index ?? change.msg_id ?? (change.msg_indices || change.msg_range || 'range')}`,
                         preview: JSON.stringify({ action: change.action, content: change.content, replace: change.replace, patches: change.patches, replacements: change.replacements, name: change.name }).slice(0, 1200),
                         reversible: false, reason: 'Chat edit operations have no stable target revision for conflict-checked undo.',
                     })) throw new Error('A pending journal entry could not be confirmed. No chat edits were applied.');
@@ -958,7 +958,7 @@ export function renderChatProposalCard(changes, msgEl) {
                     }
                 }
                 if (accepted.length) {
-                    logChatEditHistory(accepted, 'Applied', card.dataset.for, journalSession);
+                    logChatEditHistory(accepted, "적용됨", card.dataset.for, journalSession);
                     toastr.success(`[ChatEdit] ${accepted.length} change(s) applied.`, EXT_DISPLAY);
                 }
                 for (let submittedIndex = 0; submittedIndex < pending.length; submittedIndex++) preserveLateEditAsNewProposal(pendingIndices[submittedIndex], pending[submittedIndex]);
@@ -993,9 +993,9 @@ export function renderChatProposalCard(changes, msgEl) {
                 updateFooterBtns();
                 syncBlockToMessage();
 
-                toastr.error(`Failed: ${e.message}`, EXT_DISPLAY);
+                toastr.error(`실패: ${e.message}`, EXT_DISPLAY);
                 applyAllBtn.disabled = false;
-                applyAllBtn.textContent = 'Apply All';
+                applyAllBtn.textContent = "모두 적용";
             } finally {
                 if (!hostApplyStarted) for (const change of prepared) await prepareChangeProposalEvent(journalSession, change.proposalId, { applyPending: undefined, operationOwner: change });
                 for (const change of pending) releaseChangeProposalOperation(journalSession, change.proposalId, change);
@@ -1023,7 +1023,7 @@ export function renderChatProposalCard(changes, msgEl) {
             rejected.push(change);
         }
         if (!currentCard()) return;
-        if (rejected.length) logChatEditHistory(rejected, 'Rejected', card.dataset.for, journalSession);
+        if (rejected.length) logChatEditHistory(rejected, "거절됨", card.dataset.for, journalSession);
         persistState(); countBadge.textContent = `${getPending()} pending`; updateFooterBtns(); syncBlockToMessage(); checkAllResolved();
     });
 

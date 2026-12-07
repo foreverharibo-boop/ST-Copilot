@@ -1,3 +1,4 @@
+import { canvasThemeResolver, observeHostTheme } from '../ui/ui-theme.js';
 import { icon, decorateAction } from '../ui/ui-icons.js';
 import { activationViewModel, activationId, activationAncestors, ACTIVATION_TYPES } from './feature-activation-view.js';
 import { createReadOnlyRegexTransform } from './feature-activation-regex.js';
@@ -215,7 +216,7 @@ export async function evaluateLorebooks(
     const stMessages = processed
         .map(({ text, message, index }) => ({
             text: (native.world_info_include_names && message.name ? message.name + ': ' : '') + text,
-            label: 'Roleplay message #' + index,
+            label: "RP 메시지 #" + index,
         }))
         .reverse();
     const copilotDepth = Math.max(0, settings.lorebookCopilotScanDepth ?? 6);
@@ -253,7 +254,7 @@ export async function evaluateLorebooks(
     const result = await evaluateNativeLorebook({
         entries,
         messages: testText === undefined ? stMessages.map((m) => m.text) : [String(testText)],
-        sourceLabels: testText === undefined ? stMessages.map((m) => m.label) : ['Test text'],
+        sourceLabels: testText === undefined ? stMessages.map((m) => m.label) : ["테스트 문구"],
         settings: native,
         externalActivations: testText === undefined ? [...externalLorebookActivations.values()] : [],
         context: {
@@ -290,21 +291,21 @@ export async function evaluateLorebooks(
         row.nativeActivated = row.activated;
         if (excludedBooksSet.has(row.world) || override === false) {
             row.activated = false;
-            row.reason = 'Excluded from Copilot context by a user override';
+            row.reason = "사용자 설정으로 코파일럿 컨텍스트에서 제외됨";
         } else if (override === true || selectedBooksSet.has(row.world)) {
             row.activated = true;
-            row.reason = 'Manually included in Copilot context; native activation settings are unchanged';
+            row.reason = "코파일럿 컨텍스트에 수동으로 포함됨. 실리태번 활성화 설정은 바뀌지 않습니다";
         }
     }
     result.sourceSnapshots = Object.fromEntries([
         ...(testText === undefined
             ? stMessages.map((message) => [message.label, message.text])
-            : [['Test text', String(testText)]]),
+            : [["테스트 문구", String(testText)]]),
         ...Object.entries(capturedScanData).filter(([key]) => key !== 'trigger'),
         ...(testText === undefined
             ? Object.entries(extraPrompts)
                   .filter(([, prompt]) => prompt.scan)
-                  .map(([name, prompt]) => ['Extension prompt: ' + name, String(prompt.value || '')])
+                  .map(([name, prompt]) => ["확장 프롬프트: " + name, String(prompt.value || '')])
             : []),
     ]);
     result.conditions = {
@@ -312,10 +313,10 @@ export async function evaluateLorebooks(
         tokenizer:
             tokenize === ctx.getTokenCountAsync
                 ? 'SillyTavern'
-                : 'Native tokenizer when available; otherwise text estimate',
+                : "가능하면 실리태번 토크나이저를 사용하고, 아니면 텍스트 길이로 추정합니다",
         deferredMacros: deferred,
         settings: native,
-        externalListeners: 'Host scan hooks are isolated',
+        externalListeners: "실리태번 검색 과정과 분리되어 실행됩니다",
         capturedAt: Date.now(),
         identity,
         activation,
@@ -346,6 +347,7 @@ export async function loadActivationBooks() {
 export async function openActivationInspector({ test = false } = {}) {
     const identity = getChatStorageIdentity(),
         activation = getSessionActivationToken();
+    let stopThemeWatch = null;
     let closed = false,
         result,
         model,
@@ -360,11 +362,12 @@ export async function openActivationInspector({ test = false } = {}) {
         diagramRaf = 0,
         diagramRedraw = null,
         removeListeners = [];
-    const view = modal('scp-activation-modal', 'Lorebook Activation Inspector', {
+    const view = modal('scp-activation-modal', "로어북 활성화 검사기", {
         wide: true,
         isCurrent: () => identity === getChatStorageIdentity() && activation === getSessionActivationToken(),
         onClose: () => {
             closed = true;
+            stopThemeWatch?.();
             generation++;
             clearTimeout(refreshTimer);
             clearTimeout(searchTimer);
@@ -379,6 +382,7 @@ export async function openActivationInspector({ test = false } = {}) {
         view.overlay.isConnected &&
         identity === getChatStorageIdentity() &&
         activation === getSessionActivationToken();
+    stopThemeWatch = observeHostTheme(() => diagramRedraw?.());
     const redrawAfterModalLayout = () => diagramRedraw?.();
     for (const eventName of ['transitionend', 'animationend']) {
         view.dialog.addEventListener(eventName, redrawAfterModalLayout);
@@ -386,38 +390,38 @@ export async function openActivationInspector({ test = false } = {}) {
     }
     const intro = el(
         'p',
-        'Follow the evidence from a source and keyword to each activated entry. Local tests never call AI or change your roleplay.',
+        "어떤 원문과 키워드가 각 항목을 활성화했는지 확인합니다. 로컬 테스트는 AI를 호출하거나 RP를 변경하지 않습니다.",
         'scp-x-intro',
     );
     const search = input('', 'search');
-    search.placeholder = 'Find an entry, key or decision…';
-    search.setAttribute('aria-label', 'Search activation results');
-    const filter = multiSelectDropdown('Entry states', [
-            ['active', 'Activated'],
-            ['inactive', 'Not activated'],
-            ['recursive', 'Recursive'],
-            ['restricted', 'Restricted'],
-        ], { allLabel: 'All states' }),
-        bookFilter = multiSelectDropdown('Lorebooks', [], { allLabel: 'All lorebooks' });
+    search.placeholder = "항목, 키워드, 판정 검색…";
+    search.setAttribute('aria-label', "활성화 결과 검색");
+    const filter = multiSelectDropdown("항목 상태", [
+            ['active', "활성화됨"],
+            ['inactive', "비활성"],
+            ['recursive', "재귀"],
+            ['restricted', "제한됨"],
+        ], { allLabel: "모든 상태" }),
+        bookFilter = multiSelectDropdown("로어북", [], { allLabel: "모든 로어북" });
     const controls = el('div', null, 'scp-x-toolbar'),
         overview = el('div', null, 'scp-activation-overview'),
         modeLabel = el('div', null, 'scp-activation-mode');
     const testPanel = el('details', null, 'scp-activation-test'),
         testSummary = el('summary');
-    testSummary.append(icon('activity'), el('span', 'Test activation locally (sandbox)'));
+    testSummary.append(icon('activity'), el('span', "로컬 활성화 테스트"));
     testPanel.append(testSummary);
     testPanel.open = test;
     const testExplain = el(
         'p',
-        'Type sample chat text below to simulate which lorebook entries would trigger. This runs in an isolated sandbox — it never calls AI, never modifies your chat, and never changes timed effects.',
+        "아래에 채팅 예시를 입력하면 어떤 로어북 항목이 활성화될지 확인할 수 있습니다. 별도로 실행되며 AI 호출, 채팅 수정, 유지·대기 효과 변경은 하지 않습니다.",
         'scp-x-muted scp-activation-test-help',
     );
     const testText = el('textarea', null, 'scp-sp-textarea');
     testText.rows = 3;
-    testText.placeholder = 'Paste or type a sample message to see which entries activate…';
+    testText.placeholder = "활성화될 항목을 확인할 메시지를 입력하거나 붙여넣으세요…";
     const seed = input(1, 'number'),
         trigger = select(['normal', 'continue', 'impersonate', 'swipe', 'regenerate', 'quiet'], 'normal'),
-        rerollSeed = action('Reroll', () => {
+        rerollSeed = action("다시 뽑기", () => {
             seed.value = String(Math.floor(Math.random() * 99999) + 1);
             if (displayMode === 'test') run(true);
         }),
@@ -426,44 +430,44 @@ export async function openActivationInspector({ test = false } = {}) {
     seed.min = '1';
     seed.step = '1';
     seedRow.append(seed, rerollSeed);
-    const seedField = field('Probability roll (Seed)', seedRow);
+    const seedField = field("확률 추첨 시드", seedRow);
     seedField.append(
         el(
             'small',
-            'Only affects entries with Probability < 100% or weighted inclusion groups. Keeping the same number repeats the exact same random roll; click Reroll to try another roll.',
+            "활성화 확률이 100% 미만이거나 가중치가 있는 그룹에만 적용됩니다. 같은 숫자는 같은 추첨 결과를 내며, 다시 뽑기를 누르면 결과가 바뀝니다.",
             'scp-x-muted',
         ),
     );
-    const triggerField = field('Generation trigger', trigger);
+    const triggerField = field("생성 동작", trigger);
     triggerField.append(
         el(
             'small',
-            'Simulates which SillyTavern action triggered the scan (used by entries restricted to specific triggers like swipe or quiet).',
+            "스와이프나 조용한 생성 등 특정 동작에만 반응하는 항목의 검색 조건을 재현합니다.",
             'scp-x-muted',
         ),
     );
     testFields.append(triggerField, seedField);
-    testPanel.append(testExplain, field('Sample message to test', testText), testFields);
+    testPanel.append(testExplain, field("테스트 메시지", testText), testFields);
     const testActions = el('div', null, 'scp-x-toolbar');
     const testButton = decorateAction(
-        action('Run local test', () => run(true)),
+        action("로컬 테스트 실행", () => run(true)),
         'activity',
     );
     testButton.classList.add('scp-activation-run-btn');
-    const exitTestInline = action('Exit test & return to live chat', () => run(false));
+    const exitTestInline = action("테스트 종료 후 실제 채팅으로", () => run(false));
     exitTestInline.hidden = true;
     testActions.append(testButton, exitTestInline);
     testPanel.append(testActions);
-    const refresh = action('Refresh live context', () => run(false));
+    const refresh = action("실제 컨텍스트 새로고침", () => run(false));
     controls.append(search, filter.element, bookFilter.element, refresh);
     const workspace = el('div', null, 'scp-activation-workspace'),
         diagram = el('section', null, 'scp-activation-diagram'),
         inspector = el('aside', null, 'scp-activation-detail'),
         list = el('div', null, 'scp-activation-cards');
-    diagram.setAttribute('aria-label', 'Activation evidence diagram');
+    diagram.setAttribute('aria-label', "활성화 근거 관계도");
     workspace.append(diagram, inspector);
     const resultsTitle = el('div', null, 'scp-activation-results-title');
-    resultsTitle.append(icon('layers'), el('strong', 'Entry decisions'));
+    resultsTitle.append(icon('layers'), el('strong', "항목별 판정"));
     view.body.append(intro, modeLabel, overview, testPanel, controls, workspace, resultsTitle, list);
     const typeBadge = (row) => {
         const badge = el('span', null, 'scp-activation-badge scp-activation-' + row.kind);
@@ -476,7 +480,7 @@ export async function openActivationInspector({ test = false } = {}) {
         const data = await fetchWorldInfoBook(row.world);
         if (!isCurrent()) return;
         const entry = wiEntriesToArray(data).find((entry) => String(entry.uid) === String(row.uid));
-        if (!entry) throw new Error('Entry was deleted.');
+        if (!entry) throw new Error("삭제된 항목입니다.");
         view.close();
         await ui.openLorebookManager();
         await ui.viewLorebookEntries(row.world);
@@ -485,55 +489,55 @@ export async function openActivationInspector({ test = false } = {}) {
     const locateSourceButton = (source) =>
         decorateAction(
             action(source, async () => {
-                const index = /^Roleplay message #(\d+)$/.exec(source)?.[1];
+                const index = /^(?:Roleplay message #|RP 메시지 #)(\d+)$/.exec(source)?.[1];
                 if (index !== undefined) {
                     const node = document.querySelector('#chat .mes[mesid="' + index + '"]');
                     if (node) {
                         node.scrollIntoView({ block: 'center', behavior: 'smooth' });
-                        view.status.textContent = 'Located ' + source + ' in the roleplay.';
+                        view.status.textContent = "찾은 위치: " + source + ' in the roleplay.';
                     } else {
                         (await import('../ui/ui-chat.js')).openChatPicker();
                     }
                     return;
                 }
-                if (source === 'Test text') {
+                if (source === "테스트 문구") {
                     testPanel.open = true;
                     testText.focus();
                     return;
                 }
-                if (/persona|character|scenario|creator/i.test(source)) {
+                if (/persona|character|scenario|creator|페르소나|캐릭터|상황|제작자/i.test(source)) {
                     (await import('./feature-character-manager-ui.js')).openCharacterManager();
                     return;
                 }
-                view.status.textContent = 'Scan source: ' + source;
+                view.status.textContent = "검색 원문: " + source;
             }),
             'chat',
         );
     const sourceButton = (source) =>
         decorateAction(
             action(source, () => {
-                const preview = modal('scp-activation-source', 'Activation source', { isCurrent });
+                const preview = modal('scp-activation-source', "활성화 원문", { isCurrent });
                 preview.body.append(
                     el('strong', source),
-                    el('small', 'Snapshot of the text used by this diagnostic scan.', 'scp-x-muted'),
+                    el('small', "이 진단에서 사용한 원문의 사본입니다.", 'scp-x-muted'),
                     el(
                         'pre',
                         result.sourceSnapshots?.[source] ??
-                            'The exact source text was not captured for this older scan. Refresh the context to capture it.',
+                            "이전 검색에는 정확한 원문이 저장되지 않았습니다. 컨텍스트를 새로고침하세요.",
                         'scp-activation-source-text',
                     ),
                 );
                 if (
-                    /^Roleplay message #\d+$/.test(source) ||
-                    source === 'Test text' ||
-                    /persona|character|scenario|creator/i.test(source)
+                    /^(?:Roleplay message #|RP 메시지 #)\d+$/.test(source) ||
+                    source === "테스트 문구" ||
+                    /persona|character|scenario|creator|페르소나|캐릭터|상황|제작자/i.test(source)
                 ) {
                     const locate = locateSourceButton(source);
-                    locate.replaceChildren(icon('link'), el('span', 'Locate original source'));
+                    locate.replaceChildren(icon('link'), el('span', "원문 위치로 이동"));
                     locate.addEventListener('click', () => {
                         preview.close();
-                        if (/^Roleplay message #\d+$/.test(source)) view.close();
-                        if (source === 'Test text') testText.focus();
+                        if (/^(?:Roleplay message #|RP 메시지 #)\d+$/.test(source)) view.close();
+                        if (source === "테스트 문구") testText.focus();
                     });
                     preview.body.append(locate);
                 }
@@ -543,14 +547,14 @@ export async function openActivationInspector({ test = false } = {}) {
     const restrictions = (row) => {
         const wrap = el('div', null, 'scp-activation-restrictions');
         for (const [flag, label] of [
-            ['excludeRecursion', 'Non-recursable: does not match during recursive scans'],
+            ['excludeRecursion', "재귀 제외: 재귀 검색에서 일치 여부를 확인하지 않습니다"],
             [
                 'preventRecursion',
-                'Recursion stops here: this content is not added to the next recursive buffer',
+                "재귀 중단: 이 본문을 다음 재귀 검색에 추가하지 않습니다",
             ],
             [
                 'delayUntilRecursion',
-                'Delay until recursion: eligible from level ' + Number(row.delayUntilRecursion || 0),
+                "재귀 지연: 활성화 가능 단계 " + Number(row.delayUntilRecursion || 0),
             ],
         ])
             if (row[flag]) {
@@ -573,10 +577,10 @@ export async function openActivationInspector({ test = false } = {}) {
         if (!row) {
             inspector.append(
                 icon('activity'),
-                el('strong', 'Explore an activation path'),
+                el('strong', "활성화 경로 살펴보기"),
                 el(
                     'p',
-                    'Choose a node or entry to inspect matched keys, source messages and native decisions.',
+                    "노드나 항목을 선택하여 일치한 키워드, 원문 메시지, 실리태번 판정을 확인하세요.",
                     'scp-x-muted',
                 ),
             );
@@ -596,17 +600,17 @@ export async function openActivationInspector({ test = false } = {}) {
         const incoming = model.incomingByTo?.get(row.id) || model.links.filter((link) => link.to === row.id),
             outgoing = model.outgoingByFrom?.get(row.id) || model.links.filter((link) => link.from === row.id);
         if (incoming.length) {
-            inspector.append(el('strong', 'Matched evidence'));
+            inspector.append(el('strong', "일치 근거"));
             for (const link of incoming) {
                 const item = el('div', null, 'scp-activation-evidence');
                 item.append(
                     el('code', link.keyword),
-                    el('small', 'Pass ' + link.loop + (link.candidate ? ' · candidate, not admitted' : '')),
+                    el('small', "검색 단계 " + link.loop + (link.candidate ? ' · candidate, not admitted' : '')),
                 );
                 if (link.source) item.append(sourceButton(link.source));
                 else
                     item.append(
-                        action(model.byId.get(link.from)?.name || 'Parent entry', () => choose(link.from)),
+                        action(model.byId.get(link.from)?.name || "상위 항목", () => choose(link.from)),
                     );
                 inspector.append(item);
             }
@@ -615,27 +619,27 @@ export async function openActivationInspector({ test = false } = {}) {
                 el(
                     'p',
                     row.kind === 'constant'
-                        ? 'Always eligible under native constant rules; other native checks still apply.'
+                        ? "상시 활성 조건에 해당하지만 다른 실리태번 검사도 적용됩니다."
                         : row.kind === 'manual'
-                          ? 'Included by a Copilot override, not by a native activation chain.'
-                          : 'No exact keyword source was recorded for this decision.',
+                          ? "실리태번 활성화 경로가 아닌 코파일럿 설정으로 포함되었습니다."
+                          : "이 판정의 정확한 키워드 원문이 기록되지 않았습니다.",
                     'scp-x-muted',
                 ),
             );
         if (outgoing.length) {
-            inspector.append(el('strong', 'Matched in later passes'));
+            inspector.append(el('strong', "이후 검색 단계에서 일치"));
             for (const link of outgoing)
                 inspector.append(
                     action(model.byId.get(link.to).name + ' · ' + link.keyword, () => choose(link.to)),
                 );
         }
         const details = el('details'),
-            summary = el('summary', 'Native decision trace');
+            summary = el('summary', "실리태번 판정 과정");
         details.append(summary, el('pre', JSON.stringify(row.events, null, 2)));
         inspector.append(
             details,
             decorateAction(
-                action('Open lorebook entry', () => openEntry(row)),
+                action("로어북 항목 열기", () => openEntry(row)),
                 'book',
             ),
         );
@@ -670,21 +674,21 @@ export async function openActivationInspector({ test = false } = {}) {
         const heading = el('div', null, 'scp-activation-diagram-heading');
         heading.append(
             icon('graph'),
-            el('strong', 'Activation paths'),
-            el('small', 'Recorded matches · arrows show evidence, not inferred relationships', 'scp-x-muted'),
+            el('strong', "활성화 경로"),
+            el('small', "기록된 일치 결과 · 화살표는 추정 관계가 아닌 실제 근거를 나타냅니다", 'scp-x-muted'),
         );
-        const full = decorateAction(action(view.dialog.classList.contains('scp-activation-dialog-fullscreen') ? 'Exit fullscreen' : 'Fullscreen map', () => {
+        const full = decorateAction(action(view.dialog.classList.contains('scp-activation-dialog-fullscreen') ? "전체 화면 종료" : "관계도 전체 화면", () => {
             view.dialog.classList.toggle('scp-activation-dialog-fullscreen');
             renderDiagram();
         }), 'expand');
         full.setAttribute('aria-pressed', String(view.dialog.classList.contains('scp-activation-dialog-fullscreen')));
         const count = input(diagramLimit, 'number'); count.min = '1'; count.max = '5000'; count.step = '1';
-        count.setAttribute('aria-label', 'Path entries shown');
+        count.setAttribute('aria-label', "표시할 경로 항목 수");
         count.addEventListener('change', () => {
             diagramLimit = Math.max(1, Math.min(5000, Math.trunc(Number(count.value) || 50)));
             getSettings().activationPathLimit = diagramLimit; saveSettings(); renderDiagram();
         });
-        heading.append(field('Path entries shown', count), full);
+        heading.append(field("표시할 경로 항목 수", count), full);
         diagram.append(heading);
         const related = activationAncestors(model, selectedId);
         const rows = visibleRows(),
@@ -694,7 +698,7 @@ export async function openActivationInspector({ test = false } = {}) {
             : admitted.slice(0, diagramLimit);
         if (!shown.length) {
             diagram.append(
-                el('p', 'No activation paths match this view. Browse entry decisions below.', 'scp-x-empty'),
+                el('p', "조건에 맞는 활성화 경로가 없습니다. 아래에서 항목별 판정을 확인하세요.", 'scp-x-empty'),
             );
             return;
         }
@@ -720,7 +724,7 @@ export async function openActivationInspector({ test = false } = {}) {
         const colFrag = document.createDocumentFragment();
         if (sources.length) {
             const column = el('div', null, 'scp-activation-column');
-            column.append(el('div', 'Initial sources', 'scp-activation-pass'));
+            column.append(el('div', "최초 원문", 'scp-activation-pass'));
             for (const source of sources) {
                 const node = action(
                     '',
@@ -730,7 +734,7 @@ export async function openActivationInspector({ test = false } = {}) {
                             el('h3', source),
                             el(
                                 'p',
-                                'This source matched the following recorded keywords. Select a target to follow its activation.',
+                                "이 원문이 아래 키워드와 일치했습니다. 대상을 선택하여 활성화 경로를 따라가세요.",
                             ),
                             sourceButton(source),
                         );
@@ -743,12 +747,12 @@ export async function openActivationInspector({ test = false } = {}) {
                                 ),
                             );
                         if (srcLinks.length > 120)
-                            frag.append(el('small', `+ ${srcLinks.length - 120} more matches`, 'scp-x-muted'));
+                            frag.append(el('small', `+ ${srcLinks.length - 120} 추가 일치`, 'scp-x-muted'));
                         inspector.append(frag);
                     },
                     'scp-activation-node scp-activation-constant',
                 );
-                node.append(icon('chat'), el('strong', source), el('small', 'Recorded scan source'));
+                node.append(icon('chat'), el('strong', source), el('small', "기록된 검색 원문"));
                 column.append(node);
                 elements.set('source:' + source, node);
             }
@@ -756,18 +760,18 @@ export async function openActivationInspector({ test = false } = {}) {
         }
         if (boundaryParents.length) {
             const column = el('div', null, 'scp-activation-column');
-            column.append(el('div', 'Earlier path entries', 'scp-activation-pass'));
+            column.append(el('div', "앞선 경로의 항목", 'scp-activation-pass'));
             for (const id of boundaryParents) {
                 const row = model.byId.get(id); if (!row) continue;
                 const node = action('', () => choose(id), 'scp-activation-node scp-activation-' + row.kind);
-                node.append(typeBadge(row), el('strong', row.name), el('small', 'Outside the current filter or display limit'));
+                node.append(typeBadge(row), el('strong', row.name), el('small', "현재 필터 또는 표시 개수 밖의 항목"));
                 column.append(node); elements.set(id, node);
             }
             colFrag.append(column);
         }
         for (const [pass, entries] of [...passes].sort((a, b) => a[0] - b[0])) {
             const column = el('div', null, 'scp-activation-column');
-            column.append(el('div', pass ? 'Scan pass ' + pass : 'Not admitted', 'scp-activation-pass'));
+            column.append(el('div', pass ? "검색 단계 " + pass : "포함되지 않음", 'scp-activation-pass'));
             for (const row of entries) {
                 const node = action(
                     '',
@@ -792,15 +796,15 @@ export async function openActivationInspector({ test = false } = {}) {
                         el(
                             'small',
                             row.kind === 'constant'
-                                ? 'Constant activation'
+                                ? "상시 활성"
                                 : row.kind === 'manual'
-                                  ? 'Manual context inclusion'
-                                  : 'See native decision',
+                                  ? "수동으로 컨텍스트에 포함"
+                                  : "실리태번 판정 보기",
                         ),
                     );
                 if (row.preventRecursion) {
                     const stop = el('span', null, 'scp-activation-stop');
-                    stop.append(icon('stop'), el('span', 'Recursion stops'));
+                    stop.append(icon('stop'), el('span', "재귀 중단"));
                     node.append(stop);
                 }
                 column.append(node);
@@ -875,6 +879,7 @@ export async function openActivationInspector({ test = false } = {}) {
                 }
                 lineLayer.style.width = mapWidth + 'px';
                 lineLayer.style.height = mapHeight + 'px';
+                const themeColor = canvasThemeResolver(lineLayer);
                 const ctx2d = lineLayer.getContext('2d');
                 if (!ctx2d) return;
                 ctx2d.setTransform(scaleX, 0, 0, scaleY, 0, 0);
@@ -891,8 +896,9 @@ export async function openActivationInspector({ test = false } = {}) {
                 };
 
                 for (const passActive of [false, true]) {
-                    ctx2d.strokeStyle = passActive ? '#c9beff' : 'rgba(172, 157, 232, 0.45)';
-                    ctx2d.fillStyle = passActive ? '#c9beff' : 'rgba(172, 157, 232, 0.72)';
+                    ctx2d.strokeStyle = themeColor('var(--scp-accent)');
+                    ctx2d.fillStyle = themeColor('var(--scp-accent)');
+                    ctx2d.globalAlpha = passActive ? 1 : 0.55;
                     ctx2d.lineWidth = passActive ? 2.2 : 1.3;
                     for (const edge of visualEdges) {
                         const isAct = Boolean(selectedId && (edge.from === selectedId || edge.toKey === selectedId));
@@ -946,7 +952,7 @@ export async function openActivationInspector({ test = false } = {}) {
             const frag = document.createDocumentFragment();
             const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
             defs.innerHTML =
-                '<marker id="scp-activation-arrow" markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto"><path d="M0 0 6 3 0 6" fill="#ac9de8"/></marker>';
+                "<marker id=\"scp-activation-arrow\" markerWidth=\"6\" markerHeight=\"6\" refX=\"5\" refY=\"3\" orient=\"auto\"><path d=\"M0 0 6 3 0 6\" fill=\"var(--scp-accent)\"/></marker>";
             frag.append(defs);
 
             for (const edge of visualEdges) {
@@ -962,7 +968,7 @@ export async function openActivationInspector({ test = false } = {}) {
                 if (selectedId && (edge.from === selectedId || edge.toKey === selectedId))
                     path.classList.add('active');
                 const title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
-                title.textContent = 'Matched ' + edge.keywords.map((k) => '“' + k + '”').join(', ') + ' in pass ' + edge.loop;
+                title.textContent = "일치: " + edge.keywords.map((k) => '“' + k + '”').join(', ') + ' in pass ' + edge.loop;
                 path.append(title);
                 frag.append(path);
             }
@@ -981,7 +987,7 @@ export async function openActivationInspector({ test = false } = {}) {
         });
         if (selectedId)
             diagram.append(
-                action('Show all paths', () => {
+                action("모든 경로 보기", () => {
                     selectedId = null;
                     renderDiagram();
                     renderDetail();
@@ -991,7 +997,7 @@ export async function openActivationInspector({ test = false } = {}) {
             el(
                 'small',
                 selectedId
-                    ? 'Showing the selected entry and its recorded direct connections. Choose another node to follow its branch.'
+                    ? "선택한 항목과 기록된 직접 연결을 표시합니다. 다른 노드를 선택하면 그 경로를 따라갑니다."
                     : shown.length +
                           ' of ' +
                           admitted.length +
@@ -1011,8 +1017,8 @@ export async function openActivationInspector({ test = false } = {}) {
         overview.replaceChildren();
         overview.hidden = model.total === 0;
         const activity = el('div', null, 'scp-activation-distribution');
-        activity.setAttribute('aria-label', `${model.active} active, ${model.total - model.active} inactive, ${model.total} total entries`);
-        for (const [count, name, label] of [[model.active, 'direct', 'Active'], [model.total - model.active, 'inactive', 'Inactive']]) if (count) {
+        activity.setAttribute('aria-label', `${model.active} 활성, ${model.total - model.active} 비활성, ${model.total} 전체 항목`);
+        for (const [count, name, label] of [[model.active, 'direct', "활성"], [model.total - model.active, 'inactive', "비활성"]]) if (count) {
             const segment = el('span', `${label} ${count}`, 'scp-activation-' + name);
             segment.style.width = count / Math.max(1, model.total) * 100 + '%'; segment.title = `${label}: ${count}`;
             activity.append(segment);
@@ -1047,7 +1053,7 @@ export async function openActivationInspector({ test = false } = {}) {
         list.replaceChildren();
         const filteredRows = visibleRows();
         if (!filteredRows.length) {
-            list.append(el('p', model.total ? 'No entries match these filters.' : 'No active lorebooks are available. Link a lorebook in SillyTavern, then refresh.', 'scp-x-empty'));
+            list.append(el('p', model.total ? "조건에 맞는 항목이 없습니다." : "활성 로어북이 없습니다. 실리태번에서 로어북을 연결한 뒤 새로고침하세요.", 'scp-x-empty'));
         } else {
             let renderedCount = 0;
             let sentinel = null;
@@ -1065,14 +1071,14 @@ export async function openActivationInspector({ test = false } = {}) {
                 const cardControls = el('div', null, 'scp-x-toolbar');
                 cardControls.append(
                     decorateAction(
-                        action('Follow activation path', () => {
+                        action("활성화 경로 따라가기", () => {
                             choose(row.id);
                             diagram.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
                         }),
                         'graph',
                     ),
                     decorateAction(
-                        action('Open lorebook entry', () => openEntry(row)),
+                        action("로어북 항목 열기", () => openEntry(row)),
                         'book',
                     ),
                 );
@@ -1094,7 +1100,7 @@ export async function openActivationInspector({ test = false } = {}) {
                 if (renderedCount < filteredRows.length) {
                     sentinel = el('div', null, 'scp-activation-load-more');
                     const remaining = filteredRows.length - renderedCount;
-                    const loadBtn = action(`Show more entries (${renderedCount} of ${filteredRows.length} shown, ${remaining} left)`, appendNextChunk);
+                    const loadBtn = action(`항목 더 보기 (${renderedCount} of ${filteredRows.length} 표시, ${remaining} 남음)`, appendNextChunk);
                     sentinel.append(loadBtn);
                     list.append(sentinel);
                     if (typeof IntersectionObserver !== 'undefined') {
@@ -1126,20 +1132,20 @@ export async function openActivationInspector({ test = false } = {}) {
             const snippet = (testText.value || '').trim().replace(/\s+/g, ' ').slice(0, 72);
             const infoWrap = el('div', null, 'scp-activation-mode-info');
             infoWrap.append(
-                el('strong', `Local Test Mode Active — ${model.active} of ${model.total} entries activated`),
+                el('strong', `로컬 테스트 모드 — ${model.active} of ${model.total} 개 항목 활성화`),
                 el(
                     'small',
-                    `${result.loops.length} scan pass${result.loops.length === 1 ? '' : 'es'} · trigger: ${trigger.value} · seed: ${result.conditions.seed}${snippet ? ` · text: “${snippet}${snippet.length >= 72 ? '…' : ''}”` : ' · (empty test text)'}. Live chat auto-updates are paused until you exit.`,
+                    `${result.loops.length} 검색 단계${result.loops.length === 1 ? '' : 'es'} · 생성 동작: ${trigger.value} · 시드: ${result.conditions.seed}${snippet ? ` · 문구: “${snippet}${snippet.length >= 72 ? '…' : ''}”` : ' · (empty test text)'}. 종료할 때까지 실제 채팅 자동 갱신을 멈춥니다.`,
                 ),
             );
             const modeActions = el('div', null, 'scp-activation-mode-actions');
             modeActions.append(
-                action('Edit test', () => {
+                action("테스트 수정", () => {
                     testPanel.open = true;
                     testText.focus();
                 }),
                 decorateAction(
-                    action('Exit test & return to live chat', () => run(false)),
+                    action("테스트 종료 후 실제 채팅으로", () => run(false)),
                     'close',
                 ),
             );
@@ -1151,9 +1157,9 @@ export async function openActivationInspector({ test = false } = {}) {
         }
         view.status.textContent =
             (displayMode === 'test'
-                ? `Local test complete: ${model.active} of ${model.total} entries activated (seed ${result.conditions.seed}). Click "Exit test & return to live chat" to resume live context.`
-                : (label.startsWith('Captured scan') ? 'Captured live scan' : 'Live context simulation') +
-                  ` · ${model.active} of ${model.total} entries activated · host metadata unchanged`) +
+                ? `로컬 테스트 완료: ${model.active} of ${model.total} 개 항목 활성화 (시드 ${result.conditions.seed}). 실제 컨텍스트를 보려면 테스트 종료를 누르세요.`
+                : (label.startsWith("저장된 검색 결과") ? "저장된 실제 검색 결과" : "실제 컨텍스트 모의 검색") +
+                  ` · ${model.active} of ${model.total} 개 항목 활성화 · 실리태번 메타데이터 유지`) +
             (result.conditions.deferredMacros.length
                 ? ' · Deferred macros: ' + result.conditions.deferredMacros.join(', ')
                 : '');
@@ -1169,8 +1175,8 @@ export async function openActivationInspector({ test = false } = {}) {
         const mine = ++generation;
         refresh.disabled = testButton.disabled = true;
         view.status.textContent = isTest
-            ? 'Running isolated local activation test…'
-            : 'Evaluating live chat activation rules…';
+            ? "별도의 로컬 활성화 테스트 실행 중…"
+            : "현재 채팅의 활성화 조건 확인 중…";
         try {
             const books = await loadActivationBooks();
             if (!isCurrent() || mine !== generation) return;
@@ -1180,13 +1186,13 @@ export async function openActivationInspector({ test = false } = {}) {
                 ...(isTest ? { testText: testText.value, seed: Number(seed.value) || 1 } : {}),
             });
             if (!isCurrent() || mine !== generation) return;
-            showResult(next, isTest ? 'Local test' : 'Live chat context');
+            showResult(next, isTest ? "로컬 테스트" : "실제 채팅 컨텍스트");
             if (isTest) {
                 testPanel.open = false;
                 modeLabel.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
             }
         } catch (error) {
-            if (isCurrent()) view.status.textContent = 'Activation could not be evaluated: ' + error.message;
+            if (isCurrent()) view.status.textContent = "활성화 여부를 확인하지 못했습니다: " + error.message;
         } finally {
             if (mine === generation) {
                 refresh.disabled = testButton.disabled = false;
@@ -1210,13 +1216,13 @@ export async function openActivationInspector({ test = false } = {}) {
     if (actual && !test)
         showResult(
             actual,
-            'Captured scan · ' + new Date(actual.conditions.capturedAt).toLocaleTimeString(),
+            "저장된 검색 · " + new Date(actual.conditions.capturedAt).toLocaleTimeString(),
         );
     else await run(false);
     if (!isCurrent()) return view;
     const scheduleRefresh = () => {
         if (!isCurrent()) {
-            view.status.textContent = 'The active chat or session changed. Reopen the inspector for its current context.';
+            view.status.textContent = "채팅 또는 세션이 바뀌었습니다. 검사기를 다시 열어 현재 컨텍스트를 확인하세요.";
             return;
         }
         if (displayMode === 'test') return;
@@ -1232,7 +1238,7 @@ export async function openActivationInspector({ test = false } = {}) {
     const receiveScan = () => {
         if (displayMode !== 'test' && isCurrent() && lastActivationResult?.conditions.identity === identity) {
             generation++;
-            showResult(lastActivationResult, 'Captured scan · ' + new Date(lastActivationResult.conditions.capturedAt).toLocaleTimeString());
+            showResult(lastActivationResult, "저장된 검색 · " + new Date(lastActivationResult.conditions.capturedAt).toLocaleTimeString());
             refresh.disabled = testButton.disabled = false;
         }
     };

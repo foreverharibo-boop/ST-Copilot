@@ -11,11 +11,11 @@
             <span class="scp-char-badge" id="scp-char-badge"></span>
         </div>
         <div class="scp-header-right">
-            <button class="scp-hbtn scp-search-hbtn" id="scp-search-btn" title="Search in chat (Ctrl+F)">${I.search}</button>
-            <button class="scp-hbtn scp-hbtn-ghost" id="scp-ghost-btn" title="Toggle Ghost Mode — transparent & click-through">${I.ghost}</button>
-            <button class="scp-hbtn scp-hbtn-gear" id="scp-ext-settings-btn" title="Settings">${I.gear}<span class="scp-gear-ov-dot" id="scp-gear-ov-dot" style="display:none"></span></button>
-            <button class="scp-hbtn" id="scp-min-btn" title="Minimize to icon">${I.minus}</button>
-            <button class="scp-hbtn scp-hbtn-close" id="scp-close-btn" title="Hide">${I.x}</button>
+            <button class="scp-hbtn scp-search-hbtn" id="scp-search-btn" title="채팅에서 검색 (Ctrl+F)">${I.search}</button>
+
+            <button class="scp-hbtn scp-hbtn-gear" id="scp-ext-settings-btn" title="설정">${I.gear}<span class="scp-gear-ov-dot" id="scp-gear-ov-dot" style="display:none"></span></button>
+            <button class="scp-hbtn" id="scp-min-btn" title="아이콘으로 최소화">${I.minus}</button>
+            <button class="scp-hbtn scp-hbtn-close" id="scp-close-btn" title="숨기기">${I.x}</button>
         </div>
     </div>
 
@@ -23,84 +23,84 @@
         <div class="scp-sess-wrap">
             <div class="scp-sess-dropdown" id="scp-sess-dropdown">
                 <button class="scp-sess-trigger" id="scp-sess-trigger">
-                    <span class="scp-sess-trigger-name" id="scp-sess-name">Session</span>
+                    <span class="scp-sess-trigger-name" id="scp-sess-name">세션</span>
                     ${I.chevron}
                 </button>
                 <div class="scp-sess-panel" id="scp-sess-panel">
                     <div class="scp-sess-list" id="scp-sess-list"></div>
                     <div class="scp-sess-footer">
                         <button class="scp-sess-new-btn" id="scp-new-sess-btn">
-                            ${I.plus}<span>New Session</span>
+                            ${I.plus}<span>새 세션</span>
                         </button>
-                        <button class="scp-sess-new-btn" id="scp-session-storage-btn" type="button"><i class="fa-solid fa-box-archive"></i><span>Session files</span></button>
+                        <button class="scp-sess-new-btn" id="scp-session-storage-btn" type="button"><i class="fa-solid fa-box-archive"></i><span>세션 파일</span></button>
                         <div style="display:flex;gap:4px;padding:5px 5px 2px;border-top:var(--scp-border)">
                             <button class="scp-sess-new-btn" id="scp-export-sess-btn" style="color:var(--scp-text-muted);font-size:10px">
-                                <i class="fa-solid fa-file-export"></i><span>Export</span>
+                                <i class="fa-solid fa-file-export"></i><span>내보내기</span>
                             </button>
                             <button class="scp-sess-new-btn" id="scp-import-sess-btn" style="color:var(--scp-text-muted);font-size:10px">
-                                <i class="fa-solid fa-file-import"></i><span>Import</span>
+                                <i class="fa-solid fa-file-import"></i><span>가져오기</span>
                             </button>
                         </div>
                     </div>
                 </div>
             </div>
-            <button class="scp-tbtn" id="scp-rename-sess-btn" title="Rename session">${I.edit}</button>
-            <button class="scp-tbtn scp-tbtn-danger" id="scp-del-sess-btn" title="Delete session">${I.trash}</button>
+            <button class="scp-tbtn" id="scp-rename-sess-btn" title="세션 이름 변경">${I.edit}</button>
+            <button class="scp-tbtn scp-tbtn-danger" id="scp-del-sess-btn" title="세션 삭제">${I.trash}</button>
         </div>
         <div class="scp-toolbar-sep"></div>
-        <label class="scp-depth-label" title="Main chat messages injected into each request">Ctx</label>
+        <label class="scp-depth-label" title="요청마다 포함할 메인 채팅 메시지 수">범위</label>
         <input type="range" id="scp-depth-slider" class="scp-slider scp-depth-slider" min="0" max="100" step="1" value="15">
-        <span class="scp-depth-val scp-depth-clickable" id="scp-depth-val" title="Click to enter exact value">15</span>
+        <span class="scp-depth-val scp-depth-clickable" id="scp-depth-val" title="클릭하여 정확한 값 입력">15</span>
         <div class="scp-toolbar-sep"></div>
         <div class="scp-pick-wrap">
-            <button class="scp-tbtn" id="scp-pick-btn" title="Pick specific chat messages for context (replaces Ctx slider)">${I.pick}</button>
+            <button class="scp-tbtn" id="scp-pick-btn" title="컨텍스트에 넣을 채팅 메시지를 직접 선택합니다 (범위 슬라이더 대신 사용)">${I.pick}</button>
             <span class="scp-pick-badge" id="scp-pick-badge" style="display:none"></span>
         </div>
         <div class="scp-menu-dropdown" id="scp-menu-dropdown">
-            <button class="scp-tbtn" id="scp-menu-trigger" title="Menu">${I.menu}</button>
+            <button class="scp-tbtn" id="scp-menu-trigger" title="메뉴">${I.menu}</button>
             <div class="scp-menu-panel" id="scp-menu-panel">
-                <button class="scp-menu-item" id="scp-menu-lb-item">${I.book}<span>Lorebook Manager</span></button>
-                <button class="scp-menu-item" id="scp-menu-char-item">${I.user}<span>Character Manager</span></button>
-                <button class="scp-menu-item" id="scp-menu-prompt-item"><i class="fa-solid fa-layer-group"></i><span>Prompt Manager</span></button>
-                <button class="scp-menu-item" id="scp-menu-journal-item"><i class="fa-solid fa-clock-rotate-left"></i><span>Change Journal</span></button>
+                <button class="scp-menu-item" id="scp-menu-lb-item">${I.book}<span>로어북 매니저</span></button>
+                <button class="scp-menu-item" id="scp-menu-char-item">${I.user}<span>캐릭터 매니저</span></button>
+                <button class="scp-menu-item" id="scp-menu-prompt-item"><i class="fa-solid fa-layer-group"></i><span>프롬프트 매니저</span></button>
+                <button class="scp-menu-item" id="scp-menu-journal-item"><i class="fa-solid fa-clock-rotate-left"></i><span>변경 기록</span></button>
             </div>
         </div>
     </div>
 
     <div class="scp-search-bar" id="scp-search-bar">
         <span class="scp-search-bar-icon">${I.search}</span>
-        <input type="text" id="scp-search-input" class="scp-search-input" placeholder="Search messages…" autocomplete="off" spellcheck="false">
-        <button class="scp-search-nav scp-search-word-btn" id="scp-search-word" title="Whole word">W</button>
+        <input type="text" id="scp-search-input" class="scp-search-input" placeholder="메시지 검색…" autocomplete="off" spellcheck="false">
+        <button class="scp-search-nav scp-search-word-btn" id="scp-search-word" title="단어 단위로 검색">단어</button>
         <span class="scp-search-count" id="scp-search-count"></span>
-        <button class="scp-search-nav" id="scp-search-prev" title="Previous (Shift+Enter)">↑</button>
-        <button class="scp-search-nav" id="scp-search-next" title="Next (Enter)">↓</button>
-        <button class="scp-search-close-btn" id="scp-search-close" title="Close">✕</button>
+        <button class="scp-search-nav" id="scp-search-prev" title="이전 (Shift+Enter)">↑</button>
+        <button class="scp-search-nav" id="scp-search-next" title="다음 (Enter)">↓</button>
+        <button class="scp-search-close-btn" id="scp-search-close" title="닫기">✕</button>
     </div>
 
     <div class="scp-messages" id="scp-messages"></div>
 
     <div class="scp-thinking-bar" id="scp-thinking-bar" style="display:none">
         <div class="scp-dots"><span></span><span></span><span></span></div>
-        <span id="scp-thinking-text">Thinking…</span>
-        <button class="scp-stop-btn" id="scp-stop-btn" title="Abort">${I.stop}</button>
+        <span id="scp-thinking-text">생각하는 중…</span>
+        <button class="scp-stop-btn" id="scp-stop-btn" title="중단">${I.stop}</button>
     </div>
 
     <div class="scp-actions-bar">
-        <button class="scp-action-btn" id="scp-inspect-btn" title="View raw context payload">${I.search}<span>Context</span></button>
-        <button class="scp-action-btn" id="scp-regen-btn" title="Regenerate last response">${I.refresh}<span>Regen</span></button>
-        <button class="scp-action-btn scp-qp-toggle-action" id="scp-qp-toggle-btn" title="Quick Prompts">${I.lightning}</button>
-        <button class="scp-action-btn scp-fav-toggle-action" id="scp-fav-btn" title="Starred Messages">${I.star}</button>
+        <button class="scp-action-btn" id="scp-inspect-btn" title="전송할 컨텍스트 원본 보기">${I.search}<span>컨텍스트</span></button>
+        <button class="scp-action-btn" id="scp-regen-btn" title="마지막 응답 다시 생성">${I.refresh}<span>재생성</span></button>
+        <button class="scp-action-btn scp-qp-toggle-action" id="scp-qp-toggle-btn" title="빠른 프롬프트">${I.lightning}</button>
+        <button class="scp-action-btn scp-fav-toggle-action" id="scp-fav-btn" title="별표한 메시지">${I.star}</button>
         <div class="scp-flex-grow"></div>
-        <span class="scp-token-count" id="scp-token-count" title="Estimated payload tokens"></span>
+        <span class="scp-token-count" id="scp-token-count" title="예상 전송 토큰"></span>
         <span class="scp-msg-count" id="scp-msg-count"></span>
     </div>
 
     <div class="scp-qp-bar" id="scp-qp-bar"></div>
 
     <div class="scp-input-row">
-        <button class="scp-attach-btn" id="scp-attach-btn" title="Attach files or images">${I.paperclip}</button>
-        <textarea id="scp-input" class="scp-input" placeholder="Ask about the roleplay…" rows="1"></textarea>
-        <button class="scp-send-btn" id="scp-send-btn" title="Send (Enter)">${I.send}</button>
+        <button class="scp-attach-btn" id="scp-attach-btn" title="파일 또는 이미지 첨부">${I.paperclip}</button>
+        <textarea id="scp-input" class="scp-input" placeholder="RP에 관해 물어보세요…" rows="1"></textarea>
+        <button class="scp-send-btn" id="scp-send-btn" title="보내기 (Enter)">${I.send}</button>
     </div>
 
     <div id="scp-fav-panel" class="scp-fav-panel" style="display:none">
@@ -109,12 +109,12 @@
             <button class="scp-hbtn scp-hbtn-close" id="scp-fav-close">${I.x}</button>
         </div>
         <div class="scp-fav-list" id="scp-fav-list">
-            <div class="scp-fav-empty" id="scp-fav-empty">No starred messages yet.<br><span style="opacity:.6">Hover over a message and click ★ to star it.</span></div>
+            <div class="scp-fav-empty" id="scp-fav-empty">아직 별표한 메시지가 없습니다.<br><span style="opacity:.6">메시지에 마우스를 올리고 ★를 눌러 별표하세요.</span></div>
         </div>
     </div>
 </div>
 
-<div id="scp-dock-icon" class="scp-dock-icon" style="display:none" title="ST-Copilot — click to restore">
+<div id="scp-dock-icon" class="scp-dock-icon" style="display:none" title="ST-Copilot — 클릭하여 다시 열기">
     ${I.bot}
 </div>
 
@@ -125,7 +125,7 @@
             <button class="scp-hbtn scp-hbtn-close" id="scp-modal-close">${I.x}</button>
         </div>
         <div class="scp-modal-tabs">
-            <button class="scp-modal-tab active" data-tab="formatted">Formatted</button>
+            <button class="scp-modal-tab active" data-tab="formatted">보기 좋게 표시</button>
             <button class="scp-modal-tab" data-tab="json">JSON</button>
         </div>
         <p id="scp-ctx-draft-note" class="scp-sp-hint scp-ctx-draft-note" hidden></p>
@@ -134,15 +134,15 @@
             <pre id="scp-ctx-json" class="scp-ctx-pre" style="display:none"></pre>
         </div>
         <div class="scp-modal-footer">
-            <button class="scp-action-btn" id="scp-ctx-copy-btn">${I.copy}<span>Copy</span></button>
+            <button class="scp-action-btn" id="scp-ctx-copy-btn">${I.copy}<span>복사</span></button>
         </div>
     </div>
 </div>
 
 <div id="scp-changelog-modal" class="scp-modal-overlay" style="display:none">
-    <div class="scp-modal scp-changelog-modal-box" role="dialog" aria-modal="true" aria-label="What's New in ST-Copilot 3.0.0">
+    <div class="scp-modal scp-changelog-modal-box" role="dialog" aria-modal="true" aria-label="ST-Copilot 3.0.0 업데이트 내역">
         <div class="scp-modal-header">
-            <span style="display:flex;align-items:center;gap:8px">${I.starFill}<span style="color:var(--scp-text);font-size:13px;font-weight:600">What's New in ST-Copilot</span></span>
+            <span style="display:flex;align-items:center;gap:8px">${I.starFill}<span style="color:var(--scp-text);font-size:13px;font-weight:600">ST-Copilot 업데이트 내역</span></span>
             <button class="scp-hbtn scp-hbtn-close" id="scp-changelog-close">${I.x}</button>
         </div>
         <div class="scp-modal-body scp-changelog-body" id="scp-changelog-body"></div>
@@ -151,15 +151,15 @@
 
 <div id="scp-pm-modal" class="scp-modal-overlay" style="display:none">
     <section class="scp-modal scp-manager-window" role="dialog" aria-modal="true" aria-labelledby="scp-pm-title">
-        <div class="scp-modal-header"><span id="scp-pm-title"><i class="fa-solid fa-layer-group"></i> Prompt Manager</span>
-            <button type="button" class="scp-hbtn scp-hbtn-close" id="scp-pm-close" aria-label="Close Prompt Manager">${I.x}</button></div>
+        <div class="scp-modal-header"><span id="scp-pm-title"><i class="fa-solid fa-layer-group"></i> 프롬프트 매니저</span>
+            <button type="button" class="scp-hbtn scp-hbtn-close" id="scp-pm-close" aria-label="프롬프트 매니저 닫기">${I.x}</button></div>
         <div class="scp-manager-controls">
-            <div><strong id="scp-pm-profile">Active SillyTavern preset</strong><div class="scp-manager-note" id="scp-pm-scope-note"></div></div>
+            <div><strong id="scp-pm-profile">현재 실리태번 프리셋</strong><div class="scp-manager-note" id="scp-pm-scope-note"></div></div>
             <button type="button" class="scp-action-btn" id="scp-pm-refresh">${I.refresh} Refresh</button>
         </div>
         <div class="scp-manager-filters" id="scp-pm-filters">
-            <input id="scp-pm-search" type="search" class="scp-sp-input" aria-label="Search preset prompts" placeholder="Search names or prompt text…" />
-            <select id="scp-pm-filter" class="scp-sp-select" aria-label="Filter prompts"><option value="all">All prompts</option><option value="included">Enabled</option><option value="excluded">Disabled</option><option value="editable">Editable</option></select>
+            <input id="scp-pm-search" type="search" class="scp-sp-input" aria-label="프리셋 프롬프트 검색" placeholder="이름 또는 프롬프트 내용 검색…" />
+            <select id="scp-pm-filter" class="scp-sp-select" aria-label="프롬프트 필터"><option value="all">모든 프롬프트</option><option value="included">활성화</option><option value="excluded">비활성화</option><option value="editable">수정 가능</option></select>
         </div>
         <div class="scp-modal-body"><div id="scp-pm-editor"></div><div id="scp-pm-list"></div></div>
         <div id="scp-pm-status" class="scp-manager-status" role="status" aria-live="polite"></div>
@@ -167,18 +167,18 @@
 </div>
 <div id="scp-storage-modal" class="scp-modal-overlay" style="display:none">
     <section class="scp-modal scp-storage-dialog" role="dialog" aria-modal="true" aria-labelledby="scp-storage-title">
-        <div class="scp-modal-header"><span id="scp-storage-title"><i class="fa-solid fa-box-archive"></i> Session files</span><button type="button" class="scp-hbtn scp-hbtn-close" aria-label="Close session files" id="scp-storage-close">${I.x}</button></div>
+        <div class="scp-modal-header"><span id="scp-storage-title"><i class="fa-solid fa-box-archive"></i> 세션 파일</span><button type="button" class="scp-hbtn scp-hbtn-close" aria-label="세션 파일 닫기" id="scp-storage-close">${I.x}</button></div>
         <div id="scp-storage-body" class="scp-modal-body scp-storage-body"></div>
     </section>
 </div>
 <div id="scp-journal-modal" class="scp-modal-overlay" style="display:none">
     <section class="scp-modal scp-manager-window scp-journal-modal" role="dialog" aria-modal="true" aria-labelledby="scp-journal-title">
-        <div class="scp-modal-header"><span id="scp-journal-title"><i class="fa-solid fa-clock-rotate-left"></i> Change Journal</span>
-            <button type="button" class="scp-hbtn scp-hbtn-close" id="scp-journal-close" aria-label="Close Change Journal">${I.x}</button></div>
+        <div class="scp-modal-header"><span id="scp-journal-title"><i class="fa-solid fa-clock-rotate-left"></i> 변경 기록</span>
+            <button type="button" class="scp-hbtn scp-hbtn-close" id="scp-journal-close" aria-label="변경 기록 닫기">${I.x}</button></div>
         <div class="scp-manager-filters">
-            <input id="scp-journal-search" type="search" class="scp-sp-input" aria-label="Search journal" placeholder="Search changes…" />
-            <select id="scp-journal-state" class="scp-sp-select" aria-label="Filter by status"><option value="all">All statuses</option><option value="pending">Pending review</option><option value="applied">Applied</option><option value="requested">Save requested</option><option value="rejected">Rejected</option><option value="undone">Undone</option><option value="failed">Failed</option></select>
-            <select id="scp-journal-source" class="scp-sp-select" aria-label="Filter by source"><option value="all">All sources</option><option value="prompt">Prompts</option><option value="lorebook">Lorebook</option><option value="character">Characters</option><option value="chat-edit">Chat edits</option></select>
+            <input id="scp-journal-search" type="search" class="scp-sp-input" aria-label="변경 기록 검색" placeholder="변경 내용 검색…" />
+            <select id="scp-journal-state" class="scp-sp-select" aria-label="상태별 필터"><option value="all">모든 상태</option><option value="pending">검토 대기</option><option value="applied">적용됨</option><option value="requested">저장 요청됨</option><option value="rejected">거절됨</option><option value="undone">되돌림</option><option value="failed">실패</option></select>
+            <select id="scp-journal-source" class="scp-sp-select" aria-label="출처별 필터"><option value="all">모든 출처</option><option value="prompt">프롬프트</option><option value="lorebook">로어북</option><option value="character">캐릭터</option><option value="chat-edit">채팅 수정</option></select>
         </div>
         <div class="scp-modal-body"><div class="scp-journal-list" id="scp-journal-list"></div></div>
         <div id="scp-journal-status" class="scp-manager-status" role="status"></div>

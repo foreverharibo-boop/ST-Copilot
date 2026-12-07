@@ -86,7 +86,7 @@ export function enhancePromptEditor(area, textarea, profile, row) {
         status = el('div', '', 'scp-sp-hint'),
         macros = el('div', '', 'scp-sp-hint');
     const preview = el('pre', null, 'scp-editor-highlight');
-    preview.setAttribute('aria-label', 'Syntax preview');
+    preview.setAttribute('aria-label', "구문 미리보기");
     const wrap = textarea.closest('label') || textarea.parentElement;
     const surface=el('div',null,'scp-prompt-editor-surface');textarea.before(surface);surface.append(textarea);
     let fullscreen = false, expandedView = null,
@@ -102,34 +102,34 @@ export function enhancePromptEditor(area, textarea, profile, row) {
             preview.innerHTML = highlightPrompt(textarea.value);
             const list = inspectMacros(textarea.value, known);
             macros.textContent = list.length
-                ? 'Macros: ' +
+                ? "매크로: " +
                   list
                       .map((item) => item.token + (item.known ? '' : ' — unverified/custom; may resolve at generation'))
                       .join(' · ')
-                : 'No macros';
+                : "매크로 없음";
         }, 120);
     };
     controls.append(
-        action('Expand editor', () => {
+        action("편집창 확대", () => {
             if (expandedView) { expandedView.close();return; }
             const placeholder=document.createComment('prompt editor position');surface.before(placeholder);
             fullscreen=true;
-            expandedView=modal('scp-expanded-prompt-editor','Prompt editor',{wide:true,animate:true,onClose:()=>{
+            expandedView=modal('scp-expanded-prompt-editor',"프롬프트 편집기",{wide:true,animate:true,onClose:()=>{
                 placeholder.replaceWith(surface);fullscreen=false;expandedView=null;
-                controls.firstChild.textContent='Expand editor';textarea.focus({preventScroll:true});
+                controls.firstChild.textContent="편집창 확대";textarea.focus({preventScroll:true});
             }});
             expandedView.overlay.classList.add('scp-prompt-editor-overlay');
-            controls.firstChild.textContent='Done editing';
-            expandedView.body.append(el('p','Edits remain in your draft. Return to the prompt form to save to the preset.','scp-x-intro'),surface);
+            controls.firstChild.textContent="편집 완료";
+            expandedView.body.append(el('p',"변경 내용은 초안에 남아 있습니다. 프롬프트 화면으로 돌아가 프리셋에 저장하세요.",'scp-x-intro'),surface);
             requestAnimationFrame(()=>textarea.focus({preventScroll:true}));
         }),
-        action('Restore original', async () => {
+        action("원본 복원", async () => {
             if (
                 !(await showCustomDialog({
                     type: 'confirm',
-                    title: 'Restore original prompt?',
+                    title: "원본 프롬프트를 복원할까요?",
                     message:
-                        'Replace this draft with the version saved before its first edit in Copilot? Save the preset to apply the restoration.',
+                        "코파일럿에서 처음 수정하기 전의 내용으로 초안을 바꿀까요? 적용하려면 프리셋에 저장하세요.",
                 }))
             )
                 return;
@@ -145,13 +145,13 @@ export function enhancePromptEditor(area, textarea, profile, row) {
             const original = chatCompletionDefaultPrompts?.prompts?.find((prompt) => prompt.identifier === row.id);
             if (typeof original?.content !== 'string' || !original.content.trim() || !wrap.isConnected) return;
             controls.append(
-                action('Restore SillyTavern default', async () => {
+                action("실리태번 기본값 복원", async () => {
                     if (
                         !(await showCustomDialog({
                             type: 'confirm',
-                            title: 'Restore SillyTavern default?',
+                            title: "실리태번 기본값을 복원할까요?",
                             message:
-                                'Replace this draft with the built-in SillyTavern prompt? Save the preset to apply it.',
+                                "초안을 실리태번 기본 프롬프트로 바꿀까요? 적용하려면 프리셋에 저장하세요.",
                         }))
                     )
                         return;

@@ -71,7 +71,7 @@ export function showQPIconPicker(anchor, currentIcon, onSelect) {
     pop.id = QP_ICON_PICKER_ID;
     pop.className = 'scp-qp-icon-picker';
     pop.setAttribute('role', 'group');
-    pop.setAttribute('aria-label', 'Quick Prompt icons');
+    pop.setAttribute('aria-label', "빠른 프롬프트 아이콘");
     const selectedId = getQPIconId(currentIcon);
     const options = [];
     let selectedButton;
@@ -166,7 +166,7 @@ export function showQPIconPicker(anchor, currentIcon, onSelect) {
 let _activePresetPanel = null;
 
 export function openPresetDropdown(triggerEl, groups, onSelect, opts = {}) {
-    const { placeholder = 'Search…', width = 320, emptyText = 'Nothing here' } = opts;
+    const { placeholder = 'Search…', width = 320, emptyText = "항목 없음" } = opts;
 
     if (_activePresetPanel) {
         _activePresetPanel.remove();
@@ -247,7 +247,7 @@ export function openPresetDropdown(triggerEl, groups, onSelect, opts = {}) {
         if (!totalShown) {
             const empty = document.createElement('div');
             empty.className = 'scp-pdd-empty';
-            empty.textContent = q ? 'No results' : emptyText;
+            empty.textContent = q ? "결과 없음" : emptyText;
             listEl.appendChild(empty);
         }
     };
@@ -296,14 +296,14 @@ export function buildPromptPresetManager(containerEl, getTextFn, setTextFn, dict
     const trigger = document.createElement('button');
     trigger.type = 'button';
     trigger.className = 'scp-preset-mgr-trigger';
-    trigger.innerHTML = `<span class="scp-pmt-label">Select a preset…</span><svg class="scp-pmt-chevron" xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>`;
+    trigger.innerHTML = `<span class="scp-pmt-label">프리셋 선택…</span><svg class="scp-pmt-chevron" xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>`;
 
     const labelEl = trigger.querySelector('.scp-pmt-label');
 
     const setActive = (name, source) => {
         _activeName = name;
         _activeSource = source;
-        labelEl.textContent = name || 'Select a preset…';
+        labelEl.textContent = name || "프리셋 선택…";
         trigger.classList.toggle('scp-pmt--has-value', !!name);
         updateBtnStates();
     };
@@ -319,7 +319,7 @@ export function buildPromptPresetManager(containerEl, getTextFn, setTextFn, dict
                 badge: 'profile',
                 _source: 'profile',
             }));
-        if (profileItems.length) groups.push({ label: 'From Profiles', items: profileItems });
+        if (profileItems.length) groups.push({ label: "프로필에서 가져옴", items: profileItems });
 
         const customItems = Object.keys(s[dictKey])
             .map(n => ({
@@ -329,7 +329,7 @@ export function buildPromptPresetManager(containerEl, getTextFn, setTextFn, dict
                 badge: 'custom',
                 _source: 'custom',
             }));
-        if (customItems.length) groups.push({ label: 'Custom Presets', items: customItems });
+        if (customItems.length) groups.push({ label: "사용자 프리셋", items: customItems });
         return groups;
     };
 
@@ -338,7 +338,7 @@ export function buildPromptPresetManager(containerEl, getTextFn, setTextFn, dict
         openPresetDropdown(trigger, groups, (value, name, item) => {
             setTextFn(value);
             setActive(name, item._source || 'custom');
-        }, { placeholder: 'Search presets…', width: 360, emptyText: 'No presets saved yet' });
+        }, { placeholder: "프리셋 검색…", width: 360, emptyText: "저장된 프리셋이 없습니다" });
     });
 
     const mkBtn = (icon, title, cls, cb) => {
@@ -351,24 +351,24 @@ export function buildPromptPresetManager(containerEl, getTextFn, setTextFn, dict
         return b;
     };
 
-    const saveBtn = mkBtn('floppy-disk', 'Save preset', '', async () => {
+    const saveBtn = mkBtn('floppy-disk', "프리셋 저장", '', async () => {
         if (_activeName && _activeSource === 'custom') {
             s[dictKey][_activeName] = getTextFn();
             saveSettings();
-            toastr.success(`Saved preset "${escHtml(_activeName)}"`, EXT_DISPLAY);
+            toastr.success(`저장한 프리셋: "${escHtml(_activeName)}"`, EXT_DISPLAY);
         } else {
-            const name = await showCustomDialog({ type: 'prompt', title: 'Save Prompt Preset', message: 'Preset name:', placeholder: 'My Preset' });
+            const name = await showCustomDialog({ type: 'prompt', title: "프롬프트 프리셋 저장", message: "프리셋 이름:", placeholder: "내 프리셋" });
             if (!name?.trim()) return;
             s[dictKey][name.trim()] = getTextFn();
             saveSettings();
             setActive(name.trim(), 'custom');
-            toastr.success(`Saved preset "${escHtml(name.trim())}"`, EXT_DISPLAY);
+            toastr.success(`저장한 프리셋: "${escHtml(name.trim())}"`, EXT_DISPLAY);
         }
     });
 
-    const renameBtn = mkBtn('pen', 'Rename selected custom preset', '', async () => {
-        if (!_activeName || _activeSource !== 'custom') { toastr.info('Select a custom preset first.', EXT_DISPLAY); return; }
-        const newName = await showCustomDialog({ type: 'prompt', title: 'Rename Preset', message: 'New name:', defaultValue: _activeName });
+    const renameBtn = mkBtn('pen', "선택한 사용자 프리셋 이름 변경", '', async () => {
+        if (!_activeName || _activeSource !== 'custom') { toastr.info("먼저 사용자 프리셋을 선택하세요.", EXT_DISPLAY); return; }
+        const newName = await showCustomDialog({ type: 'prompt', title: "프리셋 이름 변경", message: "새 이름:", defaultValue: _activeName });
         if (!newName?.trim() || newName.trim() === _activeName) return;
         s[dictKey][newName.trim()] = s[dictKey][_activeName];
         delete s[dictKey][_activeName];
@@ -376,9 +376,9 @@ export function buildPromptPresetManager(containerEl, getTextFn, setTextFn, dict
         setActive(newName.trim(), 'custom');
     });
 
-    const deleteBtn = mkBtn('trash', 'Delete selected custom preset', 'danger', async () => {
-        if (!_activeName || _activeSource !== 'custom') { toastr.info('Only custom presets can be deleted.', EXT_DISPLAY); return; }
-        const ok = await showCustomDialog({ type: 'confirm', title: 'Delete Preset', message: `Delete "${_activeName}"?` });
+    const deleteBtn = mkBtn('trash', "선택한 사용자 프리셋 삭제", 'danger', async () => {
+        if (!_activeName || _activeSource !== 'custom') { toastr.info("사용자 프리셋만 삭제할 수 있습니다.", EXT_DISPLAY); return; }
+        const ok = await showCustomDialog({ type: 'confirm', title: "프리셋 삭제", message: `Delete "${_activeName}"?` });
         if (!ok) return;
         delete s[dictKey][_activeName];
         saveSettings();
@@ -416,7 +416,7 @@ export function buildQPSetManager(containerEl, onSetLoaded) {
     trigger.type = 'button';
     trigger.className = 'scp-preset-mgr-trigger';
     const getLabel = name => {
-        if (!name) return 'Select a set…';
+        if (!name) return "모음 선택…";
         const count = (s.quickPromptSets[name] || []).length;
         return `${name}  (${count})`;
     };
@@ -435,11 +435,11 @@ export function buildQPSetManager(containerEl, onSetLoaded) {
         const items = Object.keys(s.quickPromptSets).map(name => ({
             name,
             value: name,
-            preview: `${(s.quickPromptSets[name] || []).length} prompts: ` +
+            preview: `${(s.quickPromptSets[name] || []).length} 프롬프트: ` +
                 (s.quickPromptSets[name] || []).map(q => `${q.label || getQPIconLabel(q.icon)}`).join(', ').slice(0, 80),
             badge: name === s.activeQuickPromptSet ? 'active' : null,
         }));
-        return [{ label: items.length ? 'Saved Sets' : null, items }];
+        return [{ label: items.length ? "저장된 모음" : null, items }];
     };
 
     trigger.addEventListener('click', () => {
@@ -451,8 +451,8 @@ export function buildQPSetManager(containerEl, onSetLoaded) {
             setActive(value);
             renderQuickPromptsBar();
             if (onSetLoaded) onSetLoaded();
-            toastr.success(`Loaded set "${escHtml(value)}"`, EXT_DISPLAY);
-        }, { placeholder: 'Search sets…', width: 340, emptyText: 'No sets saved yet. Save one below.' });
+            toastr.success(`불러온 모음: "${escHtml(value)}"`, EXT_DISPLAY);
+        }, { placeholder: "모음 검색…", width: 340, emptyText: "저장된 모음이 없습니다. 아래에서 저장하세요." });
     });
 
     const mkBtn = (icon, title, cls, cb) => {
@@ -465,10 +465,10 @@ export function buildQPSetManager(containerEl, onSetLoaded) {
         return b;
     };
 
-    const saveBtn = mkBtn('floppy-disk', 'Save current prompts to active set (or new)', '', async () => {
+    const saveBtn = mkBtn('floppy-disk', "현재 프롬프트를 선택한 모음 또는 새 모음에 저장", '', async () => {
         let name = _activeName;
         if (!name) {
-            name = await showCustomDialog({ type: 'prompt', title: 'Save Prompt Set', message: 'Set name:', placeholder: 'My Set' });
+            name = await showCustomDialog({ type: 'prompt', title: "프롬프트 모음 저장", message: "모음 이름:", placeholder: "내 모음" });
             if (!name?.trim()) return;
             name = name.trim();
         }
@@ -476,23 +476,23 @@ export function buildQPSetManager(containerEl, onSetLoaded) {
         s.activeQuickPromptSet = name;
         saveSettings();
         setActive(name);
-        toastr.success(`Saved set "${escHtml(name)}"`, EXT_DISPLAY);
+        toastr.success(`저장한 모음: "${escHtml(name)}"`, EXT_DISPLAY);
     });
 
-    const saveAsBtn = mkBtn('plus', 'Save current prompts as a new set', '', async () => {
-        const name = await showCustomDialog({ type: 'prompt', title: 'New Prompt Set', message: 'Set name:', placeholder: 'My New Set' });
+    const saveAsBtn = mkBtn('plus', "현재 프롬프트를 새 모음으로 저장", '', async () => {
+        const name = await showCustomDialog({ type: 'prompt', title: "새 프롬프트 모음", message: "모음 이름:", placeholder: "새 모음" });
         if (!name?.trim()) return;
         const n = name.trim();
         s.quickPromptSets[n] = JSON.parse(JSON.stringify(s.quickPrompts));
         s.activeQuickPromptSet = n;
         saveSettings();
         setActive(n);
-        toastr.success(`Created set "${escHtml(n)}"`, EXT_DISPLAY);
+        toastr.success(`생성한 모음: "${escHtml(n)}"`, EXT_DISPLAY);
     });
 
-    const renameBtn = mkBtn('pen', 'Rename selected set', '', async () => {
-        if (!_activeName) { toastr.info('Select a set first.', EXT_DISPLAY); return; }
-        const newName = await showCustomDialog({ type: 'prompt', title: 'Rename Set', message: 'New name:', defaultValue: _activeName });
+    const renameBtn = mkBtn('pen', "선택한 모음 이름 변경", '', async () => {
+        if (!_activeName) { toastr.info("먼저 모음을 선택하세요.", EXT_DISPLAY); return; }
+        const newName = await showCustomDialog({ type: 'prompt', title: "모음 이름 변경", message: "새 이름:", defaultValue: _activeName });
         if (!newName?.trim() || newName.trim() === _activeName) return;
         const n = newName.trim();
         s.quickPromptSets[n] = s.quickPromptSets[_activeName];
@@ -502,9 +502,9 @@ export function buildQPSetManager(containerEl, onSetLoaded) {
         setActive(n);
     });
 
-    const deleteBtn = mkBtn('trash', 'Delete selected set', 'danger', async () => {
-        if (!_activeName) { toastr.info('Select a set first.', EXT_DISPLAY); return; }
-        const ok = await showCustomDialog({ type: 'confirm', title: 'Delete Set', message: `Delete set "${_activeName}"?` });
+    const deleteBtn = mkBtn('trash', "선택한 모음 삭제", 'danger', async () => {
+        if (!_activeName) { toastr.info("먼저 모음을 선택하세요.", EXT_DISPLAY); return; }
+        const ok = await showCustomDialog({ type: 'confirm', title: "모음 삭제", message: `삭제할 모음: "${_activeName}"?` });
         if (!ok) return;
         delete s.quickPromptSets[_activeName];
         if (s.activeQuickPromptSet === _activeName) s.activeQuickPromptSet = '';
@@ -530,12 +530,12 @@ export function buildQPSetManager(containerEl, onSetLoaded) {
 // ─── Sounds ─────────────────────────────────────────────────────────────
 
 export const _SOUND_PRESETS = {
-    none:    { label: 'None' },
-    chime:   { label: 'Chime' },
-    bell:    { label: 'Bell' },
-    soft:    { label: 'Soft Ping' },
-    digital: { label: 'Digital Blip' },
-    pop:     { label: 'Pop' },
+    none:    { label: "없음" },
+    chime:   { label: "차임벨" },
+    bell:    { label: "알림" },
+    soft:    { label: "부드러운 알림음" },
+    digital: { label: "디지털 알림음" },
+    pop:     { label: "톡" },
 };
 
 export function _synthSound(type, volume = 80) {
@@ -651,13 +651,13 @@ export function buildChangelogHTML() {
     }
 
     const celebration = current.version === '3.0.0' ? `<section class="scp-release-hero">
-        <span class="scp-release-eyebrow">The next chapter</span>
+        <span class="scp-release-eyebrow">다음 이야기</span>
         <h2>ST-Copilot <span>3.0.0</span></h2>
-        <p>Your worlds. Your prompts. Your creative companion.</p>
-        <div class="scp-release-highlights"><span><i class="fa-solid fa-brain"></i> Memory, organized</span><span><i class="fa-solid fa-layer-group"></i> Prompt workspace</span><span><i class="fa-solid fa-diagram-project"></i> Connected worlds</span></div>
+        <p>당신의 세계, 당신의 프롬프트, 당신의 창작 도우미.</p>
+        <div class="scp-release-highlights"><span><i class="fa-solid fa-brain"></i> 정리된 기억</span><span><i class="fa-solid fa-layer-group"></i> 프롬프트 작업 공간</span><span><i class="fa-solid fa-diagram-project"></i> 연결된 세계</span></div>
     </section>` : '';
     return `${celebration}<div class="scp-cl-current">
-        <div class="scp-cl-version-badge">✦ Version ${escHtml(current.version)} ${current.date ? '· ' + escHtml(current.date) : ''}</div>
+        <div class="scp-cl-version-badge">✦ 버전 ${escHtml(current.version)} ${current.date ? '· ' + escHtml(current.date) : ''}</div>
         <div class="scp-cl-notes"><ul>${notesHTML}</ul></div>
     </div>${historyHTML}`;
 }
@@ -724,7 +724,7 @@ export function renderFavoritesPanel() {
 
         const raw = msg.content.replace(/```[\s\S]*?```/g, '[code]').replace(/<[^>]+>/g, '').trim();
         const preview = raw.length > 140 ? raw.slice(0, 140) + '…' : raw;
-        const roleLabel = msg.role === 'user' ? 'User' : 'Copilot';
+        const roleLabel = msg.role === 'user' ? "사용자" : 'Copilot';
         const time = new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
         item.innerHTML = `
@@ -736,7 +736,7 @@ export function renderFavoritesPanel() {
                 </div>
                 <div class="scp-fav-item-text">${escHtml(preview)}</div>
             </div>
-            <button class="scp-fav-item-remove" title="Remove from starred">✕</button>`;
+            <button class="scp-fav-item-remove" title="별표 해제">✕</button>`;
 
         item.addEventListener('click', e => {
             if (e.target.classList.contains('scp-fav-item-remove')) return;
@@ -760,7 +760,7 @@ export function renderFavoritesPanel() {
             if (msgEl) {
                 msgEl.classList.remove('scp-msg-starred');
                 const btn = msgEl.querySelector('.scp-msg-btn-star');
-                if (btn) { btn.classList.remove('starred'); btn.title = 'Star message'; }
+                if (btn) { btn.classList.remove('starred'); btn.title = "메시지 별표"; }
             }
             renderFavoritesPanel();
         });
@@ -889,14 +889,14 @@ export function _highlightContextText(raw, anchors = new Map()) {
 
 export function contextNavigationSections(raw, prefix = 'scp-ctx') {
     const labels = {
-        system_prompt: 'Copilot system prompt', st_roleplay_prompt: 'SillyTavern preset prompts',
-        persistent_memory: 'Persistent memory', lorebook_context: 'Lorebook context', installed_extensions: 'Installed extensions',
-        character_information: 'Character information', characters: 'Characters', user_persona: 'User persona',
-        memory_system: 'Memory instructions', lorebook_management: 'Lorebook editing instructions',
-        character_management: 'Character editing instructions', chat_messages_editing: 'Chat editing instructions',
-        prompt_management: 'Prompt editing instructions', tool_calls_system: 'Tools',
-        roleplay_context: 'Roleplay chat', summary_context: 'Summary',
-        context_pins: 'Context Pins', chat_group_members: 'Group members', copilot_context_policy: 'Context and review policy', branch_context: 'Conversation branch',
+        system_prompt: "코파일럿 시스템 프롬프트", st_roleplay_prompt: "실리태번 프리셋 프롬프트",
+        persistent_memory: "장기 기억", lorebook_context: "로어북 컨텍스트", installed_extensions: "설치된 확장",
+        character_information: "캐릭터 정보", characters: "캐릭터", user_persona: "사용자 페르소나",
+        memory_system: "기억 관리 지시문", lorebook_management: "로어북 수정 지시문",
+        character_management: "캐릭터 수정 지시문", chat_messages_editing: "채팅 수정 지시문",
+        prompt_management: "프롬프트 수정 지시문", tool_calls_system: "도구",
+        roleplay_context: "RP 채팅", summary_context: "요약",
+        context_pins: "고정 컨텍스트", chat_group_members: "그룹 참여자", copilot_context_policy: "컨텍스트와 검토 정책", branch_context: "분기한 대화",
     };
     const sections = [], stack = [];
     // A section belongs to the exact span in the payload. Repeated tags get distinct anchors.
@@ -907,7 +907,7 @@ export function contextNavigationSections(raw, prefix = 'scp-ctx') {
         if (open) {
             const parent = stack.at(-1);
             const isPrompt = open === 'prompt' && parent?.tag === 'st_roleplay_prompt';
-            const label = labels[open] || (isPrompt ? readXmlAttribute(attributes,'name') || 'Preset prompt' : null);
+            const label = labels[open] || (isPrompt ? readXmlAttribute(attributes,'name') || "프리셋 프롬프트" : null);
             const section = label && (!parent || parent.tag === 'modules' || isPrompt || open === 'user_persona')
                 ? { start: token.index, end: token.index + token[0].length, label, id: prefix + '-s' + sections.length, nested: isPrompt } : null;
             if (section) sections.push(section);
@@ -943,11 +943,11 @@ function inspectorBlock(raw, blockId) {
 
 export function _buildContextInspectorHTML(messages, sectionsById = new Map()) {
     let navHtml = '', bodyHtml = '', total = 0;
-    const tokenBadge = count => `<span class="scp-ctx-token-count">~${count.toLocaleString('en-US')} tkns</span>`;
+    const tokenBadge = count => `<span class="scp-ctx-token-count">~${count.toLocaleString('en-US')} 토큰</span>`;
     messages.forEach((msg, idx) => {
         const raw = Array.isArray(msg.content) ? msg.content.map(p => p.type === 'text' ? p.text : '[Image]').join('\n') : msg.content || '';
         const role = ['system','user','assistant'].includes(msg.role) ? msg.role : 'system';
-        const label = ({ system: 'System', user: 'User', assistant: 'Assistant' })[role] + (idx ? ` #${idx}` : '');
+        const label = ({ system: "시스템", user: "사용자", assistant: "AI" })[role] + (idx ? ` #${idx}` : '');
         const blockId = `scp-ctx-b${idx}`, count = Math.ceil(raw.length / 3.5);
         total += count;
         navHtml += `<button class="scp-ctx-nav-btn scp-ctx-nav-${role}" data-t="${blockId}"><span>${escHtml(label)}</span>${tokenBadge(count)}</button>`;
@@ -956,7 +956,7 @@ export function _buildContextInspectorHTML(messages, sectionsById = new Map()) {
         for (const section of sections) navHtml += `<button class="scp-ctx-nav-btn scp-ctx-nav-sub${section.nested ? ' scp-ctx-nav-prompt' : ''}" data-t="${section.id}"><span>${escHtml(section.label)}</span>${tokenBadge(section.tokens)}</button>`;
         bodyHtml += `<div class="scp-ctx-block" id="${blockId}"><div class="scp-ctx-block-header scp-ctx-role-${role}">${escHtml(label)} ${tokenBadge(count)}</div><div class="scp-ctx-block-sep"></div><div class="scp-ctx-block-body"><pre class="scp-ctx-pre">${highlighted}</pre></div></div>`;
     });
-    return `<div class="scp-ctx-inspector"><nav class="scp-ctx-nav"><div class="scp-ctx-nav-summary"><strong>Request context</strong>${tokenBadge(total)}<small>Text estimates; nested sections overlap</small></div><input type="search" class="scp-sp-input scp-ctx-nav-search" aria-label="Find context section" placeholder="Find a section...">${navHtml}</nav><div class="scp-ctx-body" id="scp-ctx-body">${bodyHtml}</div></div>`;
+    return `<div class="scp-ctx-inspector"><nav class="scp-ctx-nav"><div class="scp-ctx-nav-summary"><strong>요청 컨텍스트</strong>${tokenBadge(total)}<small>텍스트 기반 추정 · 중첩된 구역은 토큰이 겹칩니다</small></div><input type="search" class="scp-sp-input scp-ctx-nav-search" aria-label="컨텍스트 구역 찾기" placeholder="구역 검색…">${navHtml}</nav><div class="scp-ctx-body" id="scp-ctx-body">${bodyHtml}</div></div>`;
 }
 
 export let _lastInspectorMessages = [];
@@ -1084,7 +1084,7 @@ export async function openInspector() {
             fmtEl.style.flex = '1';
             fmtEl.style.overflow = 'hidden';
             fmtEl.style.padding = '0';
-            fmtEl.innerHTML = '<div class="scp-ctx-loading">Preparing context payload…</div>';
+            fmtEl.innerHTML = "<div class=\"scp-ctx-loading\">컨텍스트 구성 중…</div>";
         }
         modalEl.style.display = 'flex';
         bringWindowToFront(modalEl);
@@ -1155,7 +1155,7 @@ export function buildSoundSettingsUI(container) {
 
     if (s.completionSoundData && !s.customSounds['custom_legacy']) {
         s.customSounds['custom_legacy'] = {
-            name: s.completionSoundFileName || 'Legacy Custom Sound',
+            name: s.completionSoundFileName || "이전 사용자 알림음",
             data: s.completionSoundData
         };
         if (s.completionSound === 'custom') {
@@ -1175,7 +1175,7 @@ export function buildSoundSettingsUI(container) {
     const typeLbl = document.createElement(isSP ? 'label' : 'b');
     typeLbl.className = isSP ? 'scp-sp-label' : '';
     if (!isSP) typeLbl.style.fontSize = '12px';
-    typeLbl.textContent = 'Completion Sound';
+    typeLbl.textContent = "완료 알림음";
 
     const typeWrap = document.createElement('div');
     typeWrap.style.cssText = 'display:flex;gap:6px;align-items:center';
@@ -1189,7 +1189,7 @@ export function buildSoundSettingsUI(container) {
         typeSel.innerHTML = '';
 
         const groupPreset = document.createElement('optgroup');
-        groupPreset.label = 'Presets';
+        groupPreset.label = "프리셋";
         for (const [key, preset] of Object.entries(_SOUND_PRESETS)) {
             const opt = document.createElement('option');
             opt.value = key; opt.textContent = preset.label;
@@ -1199,7 +1199,7 @@ export function buildSoundSettingsUI(container) {
 
         if (Object.keys(s.customSounds).length > 0) {
             const groupCustom = document.createElement('optgroup');
-            groupCustom.label = 'Custom Sounds';
+            groupCustom.label = "사용자 알림음";
             for (const [key, snd] of Object.entries(s.customSounds)) {
                 const opt = document.createElement('option');
                 opt.value = key; opt.textContent = snd.name;
@@ -1219,7 +1219,7 @@ export function buildSoundSettingsUI(container) {
 
     const testBtn = document.createElement('button');
     testBtn.className = isSP ? 'scp-action-btn' : 'menu_button interactable';
-    testBtn.innerHTML = `<i class="fa-solid fa-play"></i><span>Test</span>`;
+    testBtn.innerHTML = `<i class="fa-solid fa-play"></i><span>테스트</span>`;
     if (!isSP) testBtn.style.flex = '0 0 auto';
     testBtn.addEventListener('click', () => playCompletionSound(true));
 
@@ -1234,7 +1234,7 @@ export function buildSoundSettingsUI(container) {
 
     const uploadBtn = document.createElement('button');
     uploadBtn.className = isSP ? 'scp-action-btn' : 'menu_button interactable';
-    uploadBtn.innerHTML = `<i class="fa-solid fa-upload"></i><span>Upload Custom</span>`;
+    uploadBtn.innerHTML = `<i class="fa-solid fa-upload"></i><span>직접 업로드</span>`;
     if (!isSP) uploadBtn.style.flex = '1';
 
     uploadBtn.addEventListener('click', () => {
@@ -1242,11 +1242,11 @@ export function buildSoundSettingsUI(container) {
         inp.type = 'file'; inp.accept = 'audio/*';
         inp.onchange = async () => {
             const file = inp.files?.[0]; if (!file) return;
-            if (file.size > 5 * 1024 * 1024) { toastr.warning('Audio file too large (>5MB).', EXT_DISPLAY); return; }
+            if (file.size > 5 * 1024 * 1024) { toastr.warning("오디오 파일이 너무 큽니다 (5MB 초과).", EXT_DISPLAY); return; }
 
             const { _fileToDataUrl } = await import('../utils/util-dom.js');
             const dataUrl = await _fileToDataUrl(file).catch(() => null);
-            if (!dataUrl) { toastr.error('Failed to load audio', EXT_DISPLAY); return; }
+            if (!dataUrl) { toastr.error("오디오를 불러오지 못했습니다", EXT_DISPLAY); return; }
 
             const s2 = getSettings();
             const id = 'snd_' + Date.now();
@@ -1262,13 +1262,13 @@ export function buildSoundSettingsUI(container) {
 
     const deleteBtn = document.createElement('button');
     deleteBtn.className = isSP ? 'scp-action-btn scp-sp-danger-btn' : 'menu_button interactable';
-    deleteBtn.innerHTML = `<i class="fa-solid fa-trash"></i><span>Delete</span>`;
+    deleteBtn.innerHTML = `<i class="fa-solid fa-trash"></i><span>삭제</span>`;
     if (!isSP) deleteBtn.style.flex = '1';
 
     deleteBtn.addEventListener('click', async () => {
         const val = typeSel.value;
         if (val.startsWith('custom_')) {
-            const ok = await showCustomDialog({ type: 'confirm', title: 'Delete Sound', message: 'Delete this custom sound?' });
+            const ok = await showCustomDialog({ type: 'confirm', title: "알림음 삭제", message: "이 사용자 알림음을 삭제할까요?" });
             if (!ok) return;
             const s2 = getSettings();
             delete s2.customSounds[val];
@@ -1306,7 +1306,7 @@ export function buildSoundSettingsUI(container) {
     const volLbl = document.createElement(isSP ? 'label' : 'b');
     volLbl.className = isSP ? 'scp-sp-label' : '';
     if (!isSP) volLbl.style.fontSize = '12px';
-    volLbl.textContent = 'Volume';
+    volLbl.textContent = "음량";
 
     const volWrap = document.createElement('div');
     volWrap.className = isSP ? 'scp-sp-row' : '';
@@ -1327,7 +1327,7 @@ export function buildSoundSettingsUI(container) {
     volVal.className = 'scp-sp-vol-val';
     volVal.style.cssText = isSP
         ? 'min-width:32px;text-align:right;font-size:11px;color:var(--scp-accent)'
-        : 'min-width:34px;text-align:right;font-size:12px;color:var(--SmartThemeQuoteColor,#a99bfb)';
+        : "min-width:34px;text-align:right;font-size:12px;color:var(--SmartThemeQuoteColor,var(--scp-accent))";
     volVal.textContent = `${volSlider.value}%`;
 
     volSlider.addEventListener('input', () => { volVal.textContent = `${volSlider.value}%`; });

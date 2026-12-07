@@ -76,7 +76,7 @@ export function renderLBHistoryContent(msg, contentEl) {
         details.className = 'scp-hist-details';
         const summary = document.createElement('summary');
         summary.className = 'scp-hist-summary';
-        summary.textContent = 'Show details';
+        summary.textContent = "자세히 보기";
         details.appendChild(summary);
 
         const detailsBody = document.createElement('div');
@@ -136,7 +136,7 @@ export function appendLBHistoryEl(msg, afterMsgId = null) {
     const closeBtn = document.createElement('button');
     closeBtn.className = 'scp-msg-btn scp-lb-history-close';
     closeBtn.innerHTML = I.x;
-    closeBtn.title = 'Dismiss notification';
+    closeBtn.title = "알림 닫기";
     closeBtn.addEventListener('click', () => {
         const session = getCurrentSession();
         deleteMsg(session, msg.id);
@@ -164,8 +164,8 @@ export function logLBHistoryChanges(changes, statusStr, afterMsgId = null, origi
         const session = originSession;
         if (getCurrentSession() !== session) return;
         const icons = { add: '✚', edit: '✎', patch: '✂', delete: '✕' };
-        const statusIcon = statusStr === 'Accepted' ? '✓' : (statusStr === 'Rejected' ? '✕' : '·');
-        const actionText = statusStr === 'Accepted' ? 'ACCEPTED' : (statusStr === 'Rejected' ? 'REJECTED' : 'DISMISSED (ignored)');
+        const statusIcon = statusStr === "승인됨" ? '✓' : (statusStr === "거절됨" ? '✕' : '·');
+        const actionText = statusStr === "승인됨" ? 'ACCEPTED' : (statusStr === "거절됨" ? 'REJECTED' : "거절됨 (무시)");
 
         const newLines = changes.map(c => {
             const act = (c.action || 'edit').toUpperCase();
@@ -217,7 +217,7 @@ async function _applyLBChanges(changes, afterMsgId = null, { beforeSave, journal
             continue;
         }
         if (data._embedded) {
-            toastr.warning('Cannot save embedded character books directly.', EXT_DISPLAY);
+            toastr.warning("캐릭터에 내장된 로어북은 직접 저장할 수 없습니다.", EXT_DISPLAY);
             continue;
         }
 
@@ -272,7 +272,7 @@ async function _applyLBChanges(changes, afterMsgId = null, { beforeSave, journal
     const saved = successfulChanges.filter(c => savedBooks.has(changeBook.get(c)));
     if (saved.length > 0) {
         recordStat(SM.lb, saved.length);
-        logLBHistoryChanges(saved, 'Accepted', afterMsgId);
+        logLBHistoryChanges(saved, "승인됨", afterMsgId);
     }
     return saved;
 }
@@ -556,7 +556,7 @@ async function dispatchManualLorebookApply(session, source, changes, previewTarg
         }
         const merged = await mergeLatest();
         if (!merged || !current() || !quiet()) {
-            for (const change of prepared) await transitionChangeProposalEvent(session, change.proposalId, 'failed', { operationOwner: owner, reason: 'The target changed before Apply. Request a fresh proposal.' });
+            for (const change of prepared) await transitionChangeProposalEvent(session, change.proposalId, 'failed', { operationOwner: owner, reason: "적용 전에 대상이 바뀌었습니다. 새 제안을 요청하세요." });
             result.interrupted = true; continue;
         }
         result.consumed += prepared.length;
@@ -584,9 +584,9 @@ async function dispatchManualLorebookApply(session, source, changes, previewTarg
 
 export async function readLorebookJournalValue(data) {
     const book = await getManualLorebookHost()?.load(data?.bookName);
-    if (!book?.entries) throw new Error('The lorebook is unavailable.');
+    if (!book?.entries) throw new Error("로어북을 사용할 수 없습니다.");
     const entries = Object.values(book.entries).filter(entry => String(entry.uid) === String(data.uid));
-    if (entries.length > 1) throw new Error('The lorebook target is ambiguous.');
+    if (entries.length > 1) throw new Error("로어북 대상을 특정할 수 없습니다.");
     return entries[0] || null;
 }
 
@@ -596,8 +596,8 @@ async function _undoLorebookProposal(undoData) {
     if (!undoData?.bookName || undoData.bookName === '[C Book]' || undoData.uid === undefined || !Object.hasOwn(undoData, 'afterEntry')) return { status: 'non-revertible' };
     const { bookName, uid, targetKey, beforeEntry, afterEntry } = undoData;
     const currentBook = await getManualLorebookHost()?.load(bookName);
-    if (!currentBook || currentBook._embedded || !currentBook.entries) return { status: 'failed', reason: 'The lorebook could not be re-read.' };
-    if (!current()) return { status: 'conflict', reason: 'The active session changed.' };
+    if (!currentBook || currentBook._embedded || !currentBook.entries) return { status: 'failed', reason: "로어북을 다시 읽지 못했습니다." };
+    if (!current()) return { status: 'conflict', reason: "현재 세션이 바뀌었습니다." };
     const matches = Object.entries(currentBook.entries).filter(([, entry]) => String(entry?.uid) === String(uid));
     if (afterEntry === null) {
         if (matches.length || Object.hasOwn(currentBook.entries, targetKey)) return { status: 'conflict' };
@@ -617,7 +617,7 @@ async function _undoLorebookProposal(undoData) {
         restored.entries[targetKey] = structuredClone(beforeEntry);
     }
     const host = getManualLorebookHost();
-    if (!host) return { status: 'failed', reason: 'The lorebook save API is unavailable.' };
+    if (!host) return { status: 'failed', reason: "로어북 저장 API를 사용할 수 없습니다." };
     const quiet = await host.waitForNativeSaves(bookName);
     if (!quiet() || !current() || await inspectLorebookProposal(undoData) !== 'after' || !quiet() || !current()) return { status: 'conflict' };
     const latest = await host.load(bookName);
@@ -625,7 +625,7 @@ async function _undoLorebookProposal(undoData) {
     // Merge only this entry; keep newer edits to every sibling entry.
     const latestRestored = mergeLorebookSnapshots(latest, [{ ...undoData, beforeEntry: afterEntry, afterEntry: beforeEntry }], true);
     try { await host.requestSave(bookName, latestRestored); }
-    catch (error) { return { status: 'unconfirmed', reason: `Outcome uncertain: ${error?.message || 'Lorebook save failed.'}` }; }
+    catch (error) { return { status: 'unconfirmed', reason: `Outcome uncertain: ${error?.message || "로어북 저장에 실패했습니다."}` }; }
 
     const verified = await getManualLorebookHost()?.load(bookName);
     if (!verified || verified._embedded) return { status: 'unconfirmed', reason: 'The undo save completed but could not be verified.' };
@@ -807,7 +807,7 @@ export function renderProposalCard(changes, msgEl) {
     const actionLabels = { add: '+ Add', edit: '✎ Edit', patch: '✂ Patch', prepend: '⬆ Prepend', append: '⬇ Append', delete: '✕ Remove' };
 
     const { card, header, countBadge, dismissButton: dismissBtn, list, footer } = createProposalTemplate({
-        title: 'Proposed Lorebook Changes', count: `${editableChanges.length} pending`, iconHtml: I.book,
+        title: "로어북 수정 제안", count: `${editableChanges.length} pending`, iconHtml: I.book,
     });
     card.dataset.for = msgEl.dataset.id;
     card._currentCard = currentCard;
@@ -844,7 +844,7 @@ export function renderProposalCard(changes, msgEl) {
                     id: change.proposalId, source: 'lorebook', sourceMessageId: card.dataset.for, sourceSwipeIndex, sourceSwipeId: sourceSwipeIdentity,
                     sourceItemVersion: change.sourceItemVersion, target: `${change.worldName || '(active lorebook)'} / ${change.name || change.uid || 'new entry'}`,
                     preview: `${change.action}: ${String(change.content || '').slice(0, 1200)}`, reversible: false,
-                    reason: 'Edited source is persisted before any Apply attempt.',
+                    reason: "적용하기 전에 수정한 제안 원문을 저장합니다.",
                 });
                 itemStates[index] = entry?.status || 'pending';
                 initialItemVersions[index] = getProposalItemVersion(change);
@@ -922,7 +922,7 @@ export function renderProposalCard(changes, msgEl) {
         const candidates = changes.filter(manualEligible);
         if (!candidates.length) return;
         if (!getManualLorebookHost()) {
-            toastr.warning('SillyTavern public lorebook load and save functions are unavailable.', EXT_DISPLAY);
+            toastr.warning("실리태번의 로어북 불러오기·저장 기능을 사용할 수 없습니다.", EXT_DISPLAY);
             return;
         }
         if (!syncBlockToMessage({ preserveSource: true, manualItems: candidates })) {
@@ -945,12 +945,12 @@ export function renderProposalCard(changes, msgEl) {
             refreshJournalItems();
             const result = await pending;
             if (!currentCard() || !result) return;
-            if (result.requests && !result.error) toastr.success('Lorebook updated. Undo is available in Change Journal.', EXT_DISPLAY);
-            if (result.error) toastr.warning('A SillyTavern save request reported an error. Check the lorebook before making another change.', EXT_DISPLAY);
+            if (result.requests && !result.error) toastr.success("로어북을 수정했습니다. 변경 기록에서 되돌릴 수 있습니다.", EXT_DISPLAY);
+            if (result.error) toastr.warning("실리태번 저장 요청에서 오류가 발생했습니다. 다음 수정 전에 로어북을 확인하세요.", EXT_DISPLAY);
             if (result.interrupted) toastr.warning('A manual lorebook request stopped before contacting the host. Verify the journal and the lorebook.', EXT_DISPLAY);
-            if (result.unavailable) toastr.warning('SillyTavern public lorebook load and save functions are unavailable.', EXT_DISPLAY);
+            if (result.unavailable) toastr.warning("실리태번의 로어북 불러오기·저장 기능을 사용할 수 없습니다.", EXT_DISPLAY);
             else if (result.consumed < submitted.length && !result.interrupted) {
-                toastr.warning(result.requests ? 'Some proposals had no safe change to send.' : 'No lorebook save was requested. Check the target and the proposed changes.', EXT_DISPLAY);
+                toastr.warning(result.requests ? "일부 제안에는 안전하게 적용할 변경이 없었습니다." : "로어북 저장을 요청하지 않았습니다. 대상과 수정안을 확인하세요.", EXT_DISPLAY);
             }
         } catch (error) {
             console.error('[' + EXT_DISPLAY + '] Manual lorebook request interrupted:', error);
@@ -979,12 +979,12 @@ export function renderProposalCard(changes, msgEl) {
         for (let i = 0; i < editableChanges.length; i++) {
             if (!currentCard()) return;
             const change = editableChanges[i];
-            if (!isProposalSourceIdentityBlocked(journalSession, change) && itemStates[i] === 'pending' && !isChangeProposalOperationLive(getChangeJournal(journalSession).find(entry => entry.id === change.proposalId)) && await transitionChangeProposalEvent(journalSession, change.proposalId, 'rejected', { reason: 'Dismissed by owner.' })) {
+            if (!isProposalSourceIdentityBlocked(journalSession, change) && itemStates[i] === 'pending' && !isChangeProposalOperationLive(getChangeJournal(journalSession).find(entry => entry.id === change.proposalId)) && await transitionChangeProposalEvent(journalSession, change.proposalId, 'rejected', { reason: "사용자가 거절했습니다." })) {
                 if (!currentCard()) return;
                 itemStates[i] = 'rejected'; dismissed.push(change);
             }
         }
-        if (dismissed.length) logLBHistoryChanges(dismissed, 'Dismissed', card.dataset.for);
+        if (dismissed.length) logLBHistoryChanges(dismissed, "거절됨", card.dataset.for);
         syncBlockToMessage(); refreshJournalItems(); checkAllResolved();
     });
 
@@ -994,11 +994,11 @@ export function renderProposalCard(changes, msgEl) {
         const { item, header: itemHeader, meta: itemMeta, actions: itemBtns } = createProposalItemTemplate(`scp-lb-proposal-${c.action || 'edit'}`);
         item.dataset.journalId = c.proposalId;
 
-        itemMeta.innerHTML = `<span class="scp-lb-proposal-action">${escHtml(actionLabels[c.action] || c.action || '?')}</span><span class="scp-lb-proposal-name scp-lb-pn-target">${escHtml(c.name || c.originalName || `Entry #${c.uid || '?'}`)}</span>${c.constant ? '<span class="scp-lb-src-badge scp-lb-src-global" style="font-size:9px;padding:1px 5px" title="Constant entry">★</span>' : ''}`;
+        itemMeta.innerHTML = `<span class="scp-lb-proposal-action">${escHtml(actionLabels[c.action] || c.action || '?')}</span><span class="scp-lb-proposal-name scp-lb-pn-target">${escHtml(c.name || c.originalName || `Entry #${c.uid || '?'}`)}</span>${c.constant ? "<span class=\"scp-lb-src-badge scp-lb-src-global\" style=\"font-size:9px;padding:1px 5px\" title=\"상시 활성 항목\">★</span>" : ''}`;
 
         const warnEl = document.createElement('div');
         warnEl.style.cssText = 'font-size:10px;color:var(--scp-danger);margin-top:4px;width:100%;display:none;cursor:pointer;';
-        warnEl.title = 'Click to open the edit panel and fix manually';
+        warnEl.title = "편집창을 열어 직접 수정하려면 클릭하세요";
         itemMeta.appendChild(warnEl);
 
         const _activeBooks = getActiveLorebookNames();
@@ -1018,7 +1018,7 @@ export function renderProposalCard(changes, msgEl) {
         worldTriggerText.className = 'scp-lb-proposal-world-trigger-text';
         const _bookUnavailable = Boolean(_currentBook && knownBooks.length && !knownBooks.includes(_currentBook));
         worldTriggerText.textContent = _bookUnavailable
-            ? `in ${getDisplayName(_currentBook)} (unavailable)`
+            ? `in ${getDisplayName(_currentBook)} (사용 불가)`
             : `in ${getDisplayName(_currentBook) || '?'}`;
         if (_bookUnavailable) worldTrigger.classList.add('warn');
 
@@ -1039,7 +1039,7 @@ export function renderProposalCard(changes, msgEl) {
             if (!items.length) {
                 const empty = document.createElement('div');
                 empty.className = 'scp-lb-proposal-world-empty';
-                empty.textContent = 'No editable lorebooks available';
+                empty.textContent = "수정 가능한 로어북 없음";
                 worldPanel.appendChild(empty);
             }
             items.forEach(name => {
@@ -1096,7 +1096,7 @@ export function renderProposalCard(changes, msgEl) {
                 if (editableChanges[ci].triggers === null) {
                     const origKeys = orig.key || [];
                     const tEl = item.querySelector('.scp-lb-proposal-triggers');
-                    if (tEl) tEl.textContent = origKeys.length ? `Keys: ${origKeys.join(', ')}` : 'Keys: none';
+                    if (tEl) tEl.textContent = origKeys.length ? `키워드: ${origKeys.join(', ')}` : "키워드: 없음";
                     const tInput = item.querySelector('.scp-lb-trig-input');
                     if (tInput && !tInput.value) { tInput.value = origKeys.join(', '); tInput.placeholder = ''; }
                 }
@@ -1109,11 +1109,11 @@ export function renderProposalCard(changes, msgEl) {
                 worldTriggerText.textContent = `in ${getDisplayName(resolved.bookName)}`;
                 toastr.info(`Entry found in "<b>${escHtml(getDisplayName(resolved.bookName))}</b>" instead — lorebook switched automatically.`, EXT_DISPLAY, { escapeHtml: false });
             } else {
-                worldTriggerText.textContent = found ? `in ${getDisplayName(bookName)}` : `in ${getDisplayName(bookName)} (unavailable)`;
+                worldTriggerText.textContent = found ? `in ${getDisplayName(bookName)}` : `in ${getDisplayName(bookName)} (사용 불가)`;
             }
 
             let isValid = found;
-            let reason = found ? '' : 'Entry not found in selected lorebook';
+            let reason = found ? '' : "선택한 로어북에서 항목을 찾지 못했습니다";
             if (found && editableChanges[ci].action === 'patch') {
                 const orig = resolved.origEntry;
                 let current = orig?.content || '';
@@ -1126,7 +1126,7 @@ export function renderProposalCard(changes, msgEl) {
 
             if (!isValid) {
                 item.style.borderLeftColor = 'var(--scp-danger)';
-                warnEl.textContent = `Warning: ${reason}`; warnEl.style.display = 'block';
+                warnEl.textContent = `주의: ${reason}`; warnEl.style.display = 'block';
             } else {
                 item.style.borderLeftColor = ''; warnEl.style.display = 'none';
             }
@@ -1166,20 +1166,20 @@ export function renderProposalCard(changes, msgEl) {
         if (c.action !== 'delete') {
             editToggleBtn = document.createElement('button');
             editToggleBtn.className = 'scp-lb-proposal-edit-toggle';
-            editToggleBtn.title = 'Edit before applying'; editToggleBtn.textContent = '✎';
+            editToggleBtn.title = "적용 전 수정"; editToggleBtn.textContent = '✎';
             itemBtns.appendChild(editToggleBtn);
         }
 
         if (['edit', 'patch', 'prepend', 'append'].includes(c.action)) {
             const diffBtn = document.createElement('button');
             diffBtn.className = 'scp-lb-proposal-diff-btn';
-            diffBtn.title = 'View diff'; diffBtn.innerHTML = I.diff;
+            diffBtn.title = "변경 비교"; diffBtn.innerHTML = I.diff;
             diffBtn.addEventListener('click', async e => {
                 e.stopPropagation();
                 const change = editableChanges[ci];
                 const host = getManualLorebookHost();
                 const { origEntry } = host ? await resolveLBChangeTarget(change, false, { loadBook: host.load }) : {};
-                if (!origEntry) { toastr.warning('Could not find original entry to compare against.', EXT_DISPLAY); return; }
+                if (!origEntry) { toastr.warning("비교할 원본 항목을 찾지 못했습니다.", EXT_DISPLAY); return; }
                 openDiffModal(change, origEntry);
             });
             itemBtns.appendChild(diffBtn);
@@ -1197,7 +1197,7 @@ export function renderProposalCard(changes, msgEl) {
 
         const rejectItemBtn = document.createElement('button');
         rejectItemBtn.className = 'scp-lb-proposal-item-reject';
-        rejectItemBtn.title = 'Reject this change'; rejectItemBtn.textContent = '✕';
+        rejectItemBtn.title = "이 변경 거절"; rejectItemBtn.textContent = '✕';
         rejectItemBtn.addEventListener('click', async e => {
             e.stopPropagation();
             if (!currentCard() || isProposalSourceIdentityBlocked(journalSession, editableChanges[ci])) return;
@@ -1213,15 +1213,15 @@ export function renderProposalCard(changes, msgEl) {
             itemStates[ci] = 'rejected';
             item.classList.add('scp-lb-item-rejected');
             itemBtns.querySelectorAll('button').forEach(b => { b.disabled = true; });
-            logLBHistoryChanges([editableChanges[ci]], 'Rejected', card.dataset.for, journalSession);
+            logLBHistoryChanges([editableChanges[ci]], "거절됨", card.dataset.for, journalSession);
             updateCountBadge(); updateFooterBtns(); syncBlockToMessage(); checkAllResolved();
         });
 
         const manualItemBtn = document.createElement('button');
         manualItemBtn.type = 'button';
         manualItemBtn.className = 'menu_button scp-lb-proposal-item-manual scp-lb-proposal-item-apply';
-        manualItemBtn.textContent = 'Apply';
-        manualItemBtn.title = 'Apply and keep a local snapshot for Undo.';
+        manualItemBtn.textContent = "적용";
+        manualItemBtn.title = "적용하고 되돌리기용 사본 저장";
         manualItemBtn.addEventListener('click', e => {
             e.stopPropagation();
             return applyItemsWithoutJournal([editableChanges[ci]]);
@@ -1239,7 +1239,7 @@ export function renderProposalCard(changes, msgEl) {
             previewEl.textContent = isLong ? c.content.slice(0, 120) + '…' : c.content;
             if (isLong) {
                 let _expanded = false;
-                previewEl.title = 'Click to expand'; previewEl.style.cursor = 'pointer';
+                previewEl.title = "클릭하여 펼치기"; previewEl.style.cursor = 'pointer';
                 previewEl.addEventListener('click', e => {
                     e.stopPropagation();
                     if (window.getSelection()?.toString()) return;
@@ -1252,10 +1252,10 @@ export function renderProposalCard(changes, msgEl) {
         }
         if (c.triggers !== null && c.triggers?.length) {
             triggersEl = document.createElement('div'); triggersEl.className = 'scp-lb-proposal-triggers';
-            triggersEl.textContent = 'Keys: ' + c.triggers.join(', '); item.appendChild(triggersEl);
+            triggersEl.textContent = "키워드: " + c.triggers.join(', '); item.appendChild(triggersEl);
         } else if (c.triggers === null) {
             triggersEl = document.createElement('div'); triggersEl.className = 'scp-lb-proposal-triggers';
-            triggersEl.style.opacity = '0.5'; triggersEl.textContent = 'Keys: keep original'; item.appendChild(triggersEl);
+            triggersEl.style.opacity = '0.5'; triggersEl.textContent = "키워드: 원래 값 유지"; item.appendChild(triggersEl);
         }
 
         if (c.action !== 'delete') {
@@ -1273,7 +1273,7 @@ export function renderProposalCard(changes, msgEl) {
             nameInput.type = 'text'; nameInput.className = 'scp-lb-pe-input scp-lb-name-input';
             nameInput.value = c.name || '';
             nameInput.addEventListener('input', () => { editableChanges[ci].name = nameInput.value; });
-            editPanel.appendChild(mkRow('Name', nameInput));
+            editPanel.appendChild(mkRow("이름", nameInput));
 
             const trigInput = document.createElement('input');
             trigInput.type = 'text'; trigInput.className = 'scp-lb-pe-input scp-lb-trig-input';
@@ -1282,7 +1282,7 @@ export function renderProposalCard(changes, msgEl) {
                 const val = trigInput.value.trim();
                 editableChanges[ci].triggers = val === '' ? [] : val.split(',').map(t => t.trim()).filter(Boolean);
             });
-            editPanel.appendChild(mkRow('Keys', trigInput));
+            editPanel.appendChild(mkRow("키워드", trigInput));
 
             if (c.action === 'patch') {
                 const rebuildPatches = () => {
@@ -1298,8 +1298,8 @@ export function renderProposalCard(changes, msgEl) {
                         const replaceTa = document.createElement('textarea');
                         replaceTa.className = 'scp-lb-pe-textarea'; replaceTa.rows = 3; replaceTa.value = patch.replace || '';
                         replaceTa.addEventListener('input', () => { editableChanges[ci].patches[pi].replace = replaceTa.value; });
-                        patchWrap.appendChild(mkRow('Anchor (range)', searchTa));
-                        patchWrap.appendChild(mkRow('Replace', replaceTa));
+                        patchWrap.appendChild(mkRow("수정 기준 문구 (범위)", searchTa));
+                        patchWrap.appendChild(mkRow("교체", replaceTa));
                     });
                     editPanel.appendChild(patchWrap);
                 };
@@ -1308,7 +1308,7 @@ export function renderProposalCard(changes, msgEl) {
                 const contentTa = document.createElement('textarea');
                 contentTa.className = 'scp-lb-pe-textarea'; contentTa.value = c.content || '';
                 contentTa.addEventListener('input', () => { editableChanges[ci].content = contentTa.value; });
-                editPanel.appendChild(mkRow('Content', contentTa));
+                editPanel.appendChild(mkRow("본문", contentTa));
             }
 
             const settingsControls = lorebookSettingsControls({}, editableChanges[ci], { proposal: true });
@@ -1338,11 +1338,11 @@ export function renderProposalCard(changes, msgEl) {
     const manualAllBtn = document.createElement('button');
     manualAllBtn.type = 'button';
     manualAllBtn.className = 'menu_button scp-lb-proposal-manual-all scp-lb-proposal-apply';
-    manualAllBtn.textContent = 'Apply all';
-    manualAllBtn.title = 'Apply and keep local snapshots for Undo.';
+    manualAllBtn.textContent = "모두 적용";
+    manualAllBtn.title = "적용하고 되돌리기용 사본 저장";
     manualAllBtn.addEventListener('click', () => applyItemsWithoutJournal(editableChanges));
     const rejectAllBtn = document.createElement('button');
-    rejectAllBtn.className = 'scp-lb-proposal-reject'; rejectAllBtn.textContent = 'Reject All';
+    rejectAllBtn.className = 'scp-lb-proposal-reject'; rejectAllBtn.textContent = "모두 거절";
 
     const updateCountBadge = () => {
         const pending = getPendingCount(), applied = getAppliedCount();
@@ -1384,7 +1384,7 @@ export function renderProposalCard(changes, msgEl) {
             }
         }
         if (!currentCard()) return;
-        if (rejectedChanges.length > 0) logLBHistoryChanges(rejectedChanges, 'Rejected', card.dataset.for, journalSession);
+        if (rejectedChanges.length > 0) logLBHistoryChanges(rejectedChanges, "거절됨", card.dataset.for, journalSession);
         updateCountBadge(); updateFooterBtns(); checkAllResolved();
     });
 
@@ -1460,7 +1460,7 @@ export function _applyLBBookCheckState(item, name, s) {
     check.classList.remove('checked', 'excluded');
     if (isSelected) check.classList.add('checked');
     else if (isExcluded) check.classList.add('excluded');
-    check.title = isSelected ? 'Selected: all entries included — click to exclude' : isExcluded ? 'Excluded: all entries blocked — click to reset' : 'Default — click to include all';
+    check.title = isSelected ? "포함: 모든 항목 포함 중 · 클릭하여 제외" : isExcluded ? "제외: 모든 항목 제외 중 · 클릭하여 초기화" : "기본값 · 클릭하여 모두 포함";
     item.classList.toggle('selected', isSelected);
     item.classList.toggle('lb-excluded', isExcluded);
     const isForced = isSelected || isExcluded;
@@ -1480,7 +1480,7 @@ export async function refreshLorebookList() {
     listEl.innerHTML = '';
 
     if (!activeNamesArray.length) {
-        listEl.innerHTML = '<div class="scp-lb-loading">No active lorebooks found.<br><small style="opacity:.5">Link one to the character or select globally.</small></div>';
+        listEl.innerHTML = "<div class=\"scp-lb-loading\">활성 로어북을 찾지 못했습니다.<br><small style=\"opacity:.5\">캐릭터에 연결하거나 전체 로어북으로 선택하세요.</small></div>";
         return;
     }
 
@@ -1531,14 +1531,14 @@ export async function refreshLorebookList() {
     });
 
     const getSourceInfo = (name) => {
-        if (name === EMBEDDED_BOOK_KEY) return { cls: 'scp-lb-src-character', label: 'C', title: 'Embedded Character Lorebook' };
+        if (name === EMBEDDED_BOOK_KEY) return { cls: 'scp-lb-src-character', label: 'C', title: "캐릭터 내장 로어북" };
 
-        if (name === chatBook) return { cls: 'scp-lb-src-chat', label: 'Ch', title: 'Chat Lorebook' };
-        if (name === personaBook) return { cls: 'scp-lb-src-persona', label: 'P', title: 'Persona Lorebook' };
-        if (charBooks.has(name)) return { cls: 'scp-lb-src-character', label: 'C', title: 'Character Lorebook (Primary or Additional)' };
-        if (globalBooks.includes(name)) return { cls: 'scp-lb-src-global', label: 'G', title: 'Global Lorebook' };
+        if (name === chatBook) return { cls: 'scp-lb-src-chat', label: 'Ch', title: "채팅 로어북" };
+        if (name === personaBook) return { cls: 'scp-lb-src-persona', label: 'P', title: "페르소나 로어북" };
+        if (charBooks.has(name)) return { cls: 'scp-lb-src-character', label: 'C', title: "캐릭터 로어북 (기본 또는 추가)" };
+        if (globalBooks.includes(name)) return { cls: 'scp-lb-src-global', label: 'G', title: "전체 로어북" };
 
-        return { cls: 'scp-lb-src-global', label: 'G', title: 'Global Lorebook' };
+        return { cls: 'scp-lb-src-global', label: 'G', title: "전체 로어북" };
     };
 
     const frag = document.createDocumentFragment();
@@ -1560,7 +1560,7 @@ export async function refreshLorebookList() {
             <div class="scp-lb-book-check${checkState ? ' ' + checkState : ''}" data-book="${escHtml(name)}"></div>
             <div class="scp-lb-book-info">
                 <span class="scp-lb-book-name">${escHtml(displayName)}</span>
-                <span class="scp-lb-book-meta">${entryCount} entries</span>
+                <span class="scp-lb-book-meta">${entryCount} 개 항목</span>
             </div>
             <span class="scp-lb-src-badge ${srcInfo.cls}" title="${srcInfo.title}" style="margin-left: auto;">${srcInfo.label}</span>`;
 
@@ -1615,7 +1615,7 @@ export async function renderEntryList(bookName, search = '') {
     const container = document.getElementById('scp-lb-entries');
     if (!container) return;
     const data = await fetchWorldInfoBook(bookName);
-    if (!data) { container.innerHTML = '<div class="scp-lb-empty-state">Failed to load lorebook</div>'; return; }
+    if (!data) { container.innerHTML = "<div class=\"scp-lb-empty-state\">로어북을 불러오지 못했습니다</div>"; return; }
 
     const entries = wiEntriesToArray(data);
     const s = getSettings();
@@ -1653,7 +1653,7 @@ export async function renderEntryList(bookName, search = '') {
         row.innerHTML = `
             <div class="scp-lb-entry-indicator ${indClass}"></div>
             <div class="scp-lb-entry-info">
-                <span class="scp-lb-entry-name">${escHtml(entry.comment || `#${entry.uid}`)}${isInCtx ? ' <span class="scp-lb-in-ctx-badge">in context</span>' : ''}</span>
+                <span class="scp-lb-entry-name">${escHtml(entry.comment || `#${entry.uid}`)}${isInCtx ? " <span class=\"scp-lb-in-ctx-badge\">컨텍스트에 포함됨</span>" : ''}</span>
                 <span class="scp-lb-entry-keys">${entry.key?.slice(0, 5).map(k => escHtml(k)).join(' · ') || '—'}</span>
             </div>
             <div class="scp-lb-entry-actions">
@@ -1710,7 +1710,7 @@ export function showEntryDetail(entry, bookName) {
     document.getElementById('scp-lb-settings-controls')?.remove();
     const settingsControls=lorebookSettingsControls(entry,state.lbEntrySettingsPatch);settingsControls.id='scp-lb-settings-controls';
     document.getElementById('scp-lb-detail-content')?.parentElement.append(settingsControls);
-    settingsControls.append(Object.assign(document.createElement('button'),{type:'button',className:'scp-action-btn',textContent:'Pin entry to context',onclick:()=>{addContextPin('lorebook',{book:bookName,uid:entry.uid},entry.content,entry.comment||'Lorebook entry');toastr.success('Entry pinned.');}}));
+    settingsControls.append(Object.assign(document.createElement('button'),{type:'button',className:'scp-action-btn',textContent:"항목을 컨텍스트에 고정",onclick:()=>{addContextPin('lorebook',{book:bookName,uid:entry.uid},entry.content,entry.comment||"로어북 항목");toastr.success("항목을 고정했습니다.");}}));
     state.lbEntryDetailBook = bookName;
     document.getElementById('scp-lb-entry-detail').style.display = 'flex';
     document.getElementById('scp-lb-entries').style.display = 'none';
@@ -1723,12 +1723,12 @@ export function showEntryDetail(entry, bookName) {
     const lbStatus = document.getElementById('scp-lb-detail-lb-status');
     if (lbStatus) {
         const updateStatus = () => {
-            lbStatus.textContent = entry.disable ? 'Disabled' : 'Enabled';
+            lbStatus.textContent = entry.disable ? "비활성화" : "활성화";
             lbStatus.className = `scp-lb-detail-status ${entry.disable ? 'status-disabled' : 'status-enabled'}`;
         };
         updateStatus();
         lbStatus.onclick = async () => {
-            try{const next=await saveManualLorebookEntry(bookName,entry.uid,{disable:!entry.disable},state.lbOpenedEntrySnapshot);Object.assign(entry,next);state.lbOpenedEntrySnapshot=structuredClone(next);updateStatus();toastr.success('Status updated',EXT_DISPLAY);renderEntryList(bookName,state.lbSearchQuery);}catch(error){toastr.warning(error.message,EXT_DISPLAY);}
+            try{const next=await saveManualLorebookEntry(bookName,entry.uid,{disable:!entry.disable},state.lbOpenedEntrySnapshot);Object.assign(entry,next);state.lbOpenedEntrySnapshot=structuredClone(next);updateStatus();toastr.success("상태 변경 완료",EXT_DISPLAY);renderEntryList(bookName,state.lbSearchQuery);}catch(error){toastr.warning(error.message,EXT_DISPLAY);}
         };
     }
 
@@ -1741,25 +1741,25 @@ export function showEntryDetail(entry, bookName) {
 }
 
 async function saveManualLorebookEntry(bookName,uid,patch,expected,settingsPatch={}) {
-    const host=getManualLorebookHost();if(!host)throw new Error('The native lorebook API is unavailable.');
+    const host=getManualLorebookHost();if(!host)throw new Error("실리태번 로어북 API를 사용할 수 없습니다.");
     const current=captureChangeTargetGuard(),quiet=await host.waitForNativeSaves(bookName);
-    if(!quiet()||!current())throw new Error('The native editor or active chat changed. Reopen this entry.');
-    const book=await host.load(bookName);if(!book?.entries)throw new Error('The lorebook is unavailable.');
+    if(!quiet()||!current())throw new Error("실리태번 편집창 또는 채팅이 바뀌었습니다. 항목을 다시 여세요.");
+    const book=await host.load(bookName);if(!book?.entries)throw new Error("로어북을 사용할 수 없습니다.");
     const matches=Object.entries(book.entries).filter(([,entry])=>String(entry.uid)===String(uid));
-    if(expected===null?matches.length!==0||Object.hasOwn(book.entries,String(uid)):matches.length!==1||JSON.stringify(journalValue(matches[0][1]))!==JSON.stringify(journalValue(expected)))throw new Error('This entry changed outside Copilot. Reopen it before saving.');
+    if(expected===null?matches.length!==0||Object.hasOwn(book.entries,String(uid)):matches.length!==1||JSON.stringify(journalValue(matches[0][1]))!==JSON.stringify(journalValue(expected)))throw new Error("코파일럿 밖에서 항목이 바뀌었습니다. 저장하기 전에 다시 여세요.");
     const [targetKey,before]=expected===null?[String(uid),null]:matches[0],after=patch===null?null:patchLorebookSettings({...structuredClone(before),...patch},settingsPatch);
     const receipt=await beginManualJournalChange('lorebook',bookName+' / '+(before?.comment||after?.comment||uid),{bookName,uid,targetKey,beforeEntry:before,afterEntry:after});
     try{
-        const fresh=await host.load(bookName);if(!fresh?.entries||!current()||!quiet()||!receipt.current()||JSON.stringify(journalValue(fresh.entries[targetKey]??null))!==JSON.stringify(journalValue(before)))throw new Error('The entry changed before save. No replacement was sent.');
+        const fresh=await host.load(bookName);if(!fresh?.entries||!current()||!quiet()||!receipt.current()||JSON.stringify(journalValue(fresh.entries[targetKey]??null))!==JSON.stringify(journalValue(before)))throw new Error("저장 전에 항목이 바뀌어 덮어쓰지 않았습니다.");
         const next=structuredClone(fresh);if(after)next.entries[targetKey]=after;else delete next.entries[targetKey];await host.requestSave(bookName,next);
-        const observed=await host.load(bookName);if(JSON.stringify(journalValue(observed?.entries?.[targetKey]??null))!==JSON.stringify(journalValue(after)))throw new Error('The saved entry could not be verified. Check the native editor.');
+        const observed=await host.load(bookName);if(JSON.stringify(journalValue(observed?.entries?.[targetKey]??null))!==JSON.stringify(journalValue(after)))throw new Error("저장 결과를 확인하지 못했습니다. 실리태번 편집창을 확인하세요.");
         finishManualJournalChange(receipt,true);return after;
     }catch(error){finishManualJournalChange(receipt,false,error.message);throw error;}
 }
 
 export async function saveEntryDetail() {
     if (!state.lbEntryDetailEntry || !state.lbEntryDetailBook) return;
-    if (state.lbEntryDetailBook === EMBEDDED_BOOK_KEY) { toastr.warning('Cannot save embedded character book entries.', EXT_DISPLAY); return; }
+    if (state.lbEntryDetailBook === EMBEDDED_BOOK_KEY) { toastr.warning("캐릭터 내장 로어북 항목은 저장할 수 없습니다.", EXT_DISPLAY); return; }
     const target=state.lbEntryDetailEntry,bookName=state.lbEntryDetailBook,current=captureChangeTargetGuard();
     const patch={comment:document.getElementById('scp-lb-detail-name')?.value||'',key:(document.getElementById('scp-lb-detail-triggers')?.value||'').split(',').map(t=>t.trim()).filter(Boolean),content:document.getElementById('scp-lb-detail-content')?.value||''};
     const settingsPatch=structuredClone(state.lbEntrySettingsPatch||{});
@@ -1768,7 +1768,7 @@ export async function saveEntryDetail() {
     Object.assign(target, entry);
     state.lbOpenedEntrySnapshot=structuredClone(entry);
 
-    toastr.success('Entry saved', EXT_DISPLAY);
+    toastr.success("항목 저장 완료", EXT_DISPLAY);
     document.getElementById('scp-lb-detail-title').textContent = entry.comment || `Entry #${entry.uid}`;
     renderEntryList(state.lbEntryDetailBook, state.lbSearchQuery);
     updateMsgCount(getCurrentSession());
@@ -1777,13 +1777,13 @@ export async function saveEntryDetail() {
 export async function deleteEntryDetail() {
     if (!state.lbEntryDetailEntry || !state.lbEntryDetailBook) return;
     const target=state.lbEntryDetailEntry,bookName=state.lbEntryDetailBook,before=structuredClone(state.lbOpenedEntrySnapshot),current=captureChangeTargetGuard();
-    const ok = await showCustomDialog({ type: 'confirm', title: 'Delete Entry', message: `Delete "${target.comment || 'this entry'}"?` });
+    const ok = await showCustomDialog({ type: 'confirm', title: "항목 삭제", message: `Delete "${target.comment || 'this entry'}"?` });
     if (!ok) return;
     if(!current()||state.lbEntryDetailEntry!==target||state.lbEntryDetailBook!==bookName)return;
     await saveManualLorebookEntry(bookName,target.uid,null,before);
     if(!current()||state.lbEntryDetailEntry!==target||state.lbEntryDetailBook!==bookName)return;
 
-    toastr.success('Entry deleted', EXT_DISPLAY);
+    toastr.success("항목 삭제 완료", EXT_DISPLAY);
     document.getElementById('scp-lb-entry-detail').style.display = 'none';
     document.getElementById('scp-lb-entries').style.display = '';
     renderEntryList(state.lbEntryDetailBook, state.lbSearchQuery);
@@ -1791,10 +1791,10 @@ export async function deleteEntryDetail() {
 }
 
 export async function addNewEntry() {
-    if (!state.lbActiveBook) { toastr.warning('Select a lorebook first', EXT_DISPLAY); return; }
-    if (state.lbActiveBook === EMBEDDED_BOOK_KEY) { toastr.warning('Cannot add entries to embedded character books.', EXT_DISPLAY); return; }
+    if (!state.lbActiveBook) { toastr.warning("먼저 로어북을 선택하세요", EXT_DISPLAY); return; }
+    if (state.lbActiveBook === EMBEDDED_BOOK_KEY) { toastr.warning("캐릭터 내장 로어북에는 항목을 추가할 수 없습니다.", EXT_DISPLAY); return; }
     const bookName=state.lbActiveBook,current=captureChangeTargetGuard();
-    const name = await showCustomDialog({ type: 'prompt', title: 'New Entry', message: 'Entry name:', placeholder: 'New Entry' });
+    const name = await showCustomDialog({ type: 'prompt', title: "새 항목", message: "항목 이름:", placeholder: "새 항목" });
     if (name === null) return;
     if(!current()||state.lbActiveBook!==bookName)return;
     const data = await fetchWorldInfoBook(bookName,{fresh:true});
@@ -1803,13 +1803,13 @@ export async function addNewEntry() {
     const newUid = uids.length ? Math.max(...uids) + 1 : 1;
     const newEntry = {
         uid: newUid, key: [], keysecondary: [], content: '',
-        comment: name.trim() || 'New Entry', disable: false, group: '',
+        comment: name.trim() || "새 항목", disable: false, group: '',
         selective: false, constant: false, position: 0, depth: 4, displayIndex: newUid
     };
 
     await saveManualLorebookEntry(bookName,newUid,newEntry,null);
     if(!current()||state.lbActiveBook!==bookName)return;
-    toastr.success('Entry created', EXT_DISPLAY);
+    toastr.success("항목 생성 완료", EXT_DISPLAY);
     await renderEntryList(state.lbActiveBook, state.lbSearchQuery);
     showEntryDetail(newEntry, state.lbActiveBook);
     updateMsgCount(getCurrentSession());
@@ -1827,9 +1827,9 @@ export function updateLBFooterInfo() {
 
     const kwOn = s.lorebookAutoKeyword;
     const parts = [];
-    if (count) parts.push(`${count} book${count !== 1 ? 's' : ''} selected`);
-    if (excCount) parts.push(`${excCount} excluded`);
-    if (kwOn) parts.push('Auto-keywords ON');
+    if (count) parts.push(`${count} book${count !== 1 ? 's' : ''} 선택됨`);
+    if (excCount) parts.push(`${excCount} 제외됨`);
+    if (kwOn) parts.push("키워드 자동 포함 켜짐");
     el.textContent = parts.join(' · ');
 }
 
@@ -1867,7 +1867,7 @@ export function setupLorebookManagerListeners() {
 
     document.getElementById('scp-lb-reset-overrides')?.addEventListener('click', async () => {
         if (!state.lbActiveBook) return;
-        const ok = await showCustomDialog({ type: 'confirm', title: 'Reset Overrides', message: `Reset all copilot injection overrides for "${state.lbActiveBook}"?` });
+        const ok = await showCustomDialog({ type: 'confirm', title: "개별 설정 초기화", message: `Reset all copilot injection overrides for "${state.lbActiveBook}"?` });
         if (!ok) return;
         const s = getSettings();
         if (wiCache[state.lbActiveBook]) Object.values(wiCache[state.lbActiveBook].entries).forEach(e => { delete s.lorebookEntryOverrides[getEntryOverrideKey(state.lbActiveBook, e)]; });

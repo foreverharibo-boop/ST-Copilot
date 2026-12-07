@@ -31,7 +31,7 @@ export function syncPinButton(button, pinned) {
     }
     button.classList.toggle('scp-pinned', !!pinned);
     button.setAttribute('aria-pressed', value);
-    button.title = pinned ? 'Unpin from Copilot context' : 'Pin to Copilot context';
+    button.title = pinned ? "코파일럿 컨텍스트에서 고정 해제" : "코파일럿 컨텍스트에 고정";
     button.setAttribute('aria-label', button.title);
 }
 export function removeCopilotMessagePin(session, message) {
@@ -73,7 +73,7 @@ export function syncMessageContextPins({ roleplaySwipedIndex } = {}) {
     return changed;
 }
 export function addContextPin(type, source, text, label) {
-    if (!String(text || '').trim()) throw new Error('There is no text to pin.');
+    if (!String(text || '').trim()) throw new Error("고정할 텍스트가 없습니다.");
     const scope = pinScope();
     const pins = (getSettings().contextPins ||= []);
     const existing = pins.find(
@@ -101,7 +101,7 @@ export function copilotContextPin(message, session = getCurrentSession()) {
 }
 export function pinCopilotMessage(message) {
     const session = getCurrentSession();
-    if (!session) throw new Error('Open an active Copilot session before pinning this message.');
+    if (!session) throw new Error("코파일럿 세션을 먼저 열고 메시지를 고정하세요.");
     const existing = copilotContextPin(message, session);
     if (existing) {
         getSettings().contextPins = getSettings().contextPins.filter(pin => pin !== existing);
@@ -113,12 +113,12 @@ export function pinCopilotMessage(message) {
 }
 export function pinRoleplayMessage(index) {
     const message = SillyTavern.getContext().chat?.[index];
-    if (!message) throw new Error('The roleplay message is unavailable.');
+    if (!message) throw new Error("RP 메시지를 사용할 수 없습니다.");
     return addContextPin(
         'roleplay',
         { index, stamp: String(message.send_date ?? ''), name: message.name || '', original: message.mes, swipeIndex: message.swipe_id || 0 },
         message.mes,
-        `Roleplay #${index} · ${message.name || (message.is_user ? 'User' : 'Character')}`,
+        `Roleplay #${index} · ${message.name || (message.is_user ? "사용자" : "캐릭터")}`,
     );
 }
 export function roleplayContextPin(message) {
@@ -166,10 +166,10 @@ export async function resolveContextPin(pin) {
         currentText: text,
         status:
             text === undefined
-                ? 'Source unavailable; saved pin retained'
+                ? "원문 없음 · 저장된 고정 내용 유지"
                 : text !== pin.text
-                  ? 'Source changed; saved pin retained'
-                  : 'Current',
+                  ? "원문 변경됨 · 저장된 고정 내용 유지"
+                  : "현재",
     };
 }
 export async function buildContextPinsBlock(messages) {
@@ -191,7 +191,7 @@ export async function buildContextPinsBlock(messages) {
     for (const pin of pins) {
         const resolved = await resolveContextPin(pin);
         if (scope !== pinScope())
-            throw Object.assign(new Error('The active chat changed.'), { name: 'AbortError' });
+            throw Object.assign(new Error("현재 채팅이 바뀌었습니다."), { name: 'AbortError' });
         if (existing.includes(pin.text) || emitted.has(pin.text)) continue;
         emitted.add(pin.text);
         const xml = value => String(value).replace(/[&<>"']/g, char => ({
@@ -209,7 +209,7 @@ export async function buildContextPinsBlock(messages) {
 export async function openContextPins() {
     syncMessageContextPins();
     const selectedText = globalThis.getSelection?.()?.toString() || '';
-    const view = modal('scp-pins-modal', 'Context Pins', {
+    const view = modal('scp-pins-modal', "고정 컨텍스트", {
             onClose: () => document.removeEventListener('scp-context-pins-updated', onPinsUpdated),
         }),
         scope = pinScope();
@@ -218,21 +218,21 @@ export async function openContextPins() {
     const list = el('div', null, 'scp-x-body');
     const text = el('textarea', null, 'scp-sp-textarea');
     text.rows = 4;
-    text.placeholder = 'Pin a text fragment…';
+    text.placeholder = "텍스트 일부 고정…";
     text.value = selectedText;
     const title = input();
-    title.placeholder = 'Label (optional)';
+    title.placeholder = "이름 (선택)";
     const create = el('details', null, 'scp-pin-create'),
         summary = el('summary');
-    summary.append(icon('plus'), el('span', 'Pin a text fragment'));
+    summary.append(icon('plus'), el('span', "텍스트 일부 고정"));
     create.open = !!selectedText || !getContextPins().length;
     create.append(
         summary,
-        field('Label', title),
-        field('Text fragment', text),
-        action('Pin text', () => {
-            if (scope !== pinScope()) throw new Error('Chat changed.');
-            addContextPin('text', {}, text.value, title.value || 'Text fragment');
+        field("이름", title),
+        field("텍스트 조각", text),
+        action("텍스트 고정", () => {
+            if (scope !== pinScope()) throw new Error("채팅이 바뀌었습니다.");
+            addContextPin('text', {}, text.value, title.value || "텍스트 조각");
             text.value = '';
             title.value = '';
             create.open = false;
@@ -242,7 +242,7 @@ export async function openContextPins() {
     view.body.append(
         el(
             'p',
-            'Message pins follow edits and are removed when their source is deleted or swiped. Other pins keep a saved snapshot of their source.',
+            "고정한 메시지는 수정 내용을 따라가며, 원문 삭제나 스와이프 시 해제됩니다. 다른 고정 항목은 저장 당시 내용을 유지합니다.",
             'scp-x-intro',
         ),
         create,
@@ -253,7 +253,7 @@ export async function openContextPins() {
         const version = ++renderVersion;
         list.replaceChildren();
         if (scope !== pinScope()) {
-            list.append(el('p', 'The chat changed. Reopen Context Pins.'));
+            list.append(el('p', "채팅이 바뀌었습니다. 고정 컨텍스트를 다시 여세요."));
             return;
         }
         for (const pin of getContextPins()) {
@@ -262,12 +262,12 @@ export async function openContextPins() {
             const card = el('article', null, 'scp-x-card'),
                 controls = el('div', null, 'scp-x-toolbar');
             controls.append(
-                toggle('Include', pin.enabled, (checked) => {
+                toggle("포함", pin.enabled, (checked) => {
                     pin.enabled = checked;
                     pinsChanged();
                 }),
-                ...(pin.type === 'text' ? [] : [action('Source', () => openPinSource(pin))]),
-                action('Remove', () => {
+                ...(pin.type === 'text' ? [] : [action("출처", () => openPinSource(pin))]),
+                action("제거", () => {
                     getSettings().contextPins = getSettings().contextPins.filter((p) => p.id !== pin.id);
                     saveSettings();
                     document.dispatchEvent?.(new Event('scp-context-pins-updated'));
@@ -276,16 +276,16 @@ export async function openContextPins() {
             );
             if (info.currentText !== undefined && info.currentText !== pin.text)
                 controls.append(
-                    action('Update saved text', async () => {
+                    action("저장된 텍스트 갱신", async () => {
                         if (
                             !(await showCustomDialog({
                                 type: 'confirm',
-                                title: 'Update pin?',
-                                message: 'Replace the saved pin with the current source text?',
+                                title: "고정 내용 갱신?",
+                                message: "저장된 고정 내용을 현재 원문으로 바꿀까요?",
                             }))
                         )
                             return;
-                        if (scope !== pinScope()) throw new Error('Chat changed.');
+                        if (scope !== pinScope()) throw new Error("채팅이 바뀌었습니다.");
                         pin.text = info.currentText;
                         saveSettings();
                         render();
@@ -306,7 +306,7 @@ export async function openContextPins() {
             );
             card.dataset.pinType = pin.type;
             card.dataset.enabled = String(pin.enabled);
-            card.dataset.sourceState = info.status === 'Current' ? 'current' : 'changed';
+            card.dataset.sourceState = info.status === "현재" ? 'current' : 'changed';
             card.append(
                 heading,
                 el('small', pin.type + ' · ' + new Date(pin.createdAt).toLocaleString()),
@@ -320,7 +320,7 @@ export async function openContextPins() {
             list.append(
                 el(
                     'p',
-                    'No context pins in this chat. Pin a message, entry, character field or text fragment.',
+                    "이 채팅에 고정한 컨텍스트가 없습니다. 메시지, 로어북 항목, 캐릭터 항목 또는 텍스트를 고정하세요.",
                     'scp-x-empty',
                 ),
             );
@@ -330,7 +330,7 @@ export async function openContextPins() {
     return view;
 }
 export async function openPinSource(pin) {
-    if (pin.scope && pin.scope !== pinScope()) throw new Error('This source belongs to another roleplay. Reopen Context Pins in its original chat.');
+    if (pin.scope && pin.scope !== pinScope()) throw new Error("다른 RP의 원문입니다. 원래 채팅에서 고정 컨텍스트를 다시 여세요.");
     const dismissPins = () => document.getElementById('scp-pins-modal')?._scpClose?.();
     const highlight = node => {
         node?.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -339,8 +339,8 @@ export async function openPinSource(pin) {
     };
     if (pin.type === 'copilot') {
         const session = getChatBucket().sessions.find((s) => s.id === pin.source.sessionId);
-        if (!session) throw new Error('Source session unavailable.');
-        if (!session.messages.some(m => m.id === pin.source.messageId)) throw new Error('The source message was removed. The saved pin is still available.');
+        if (!session) throw new Error("원본 세션을 사용할 수 없습니다.");
+        if (!session.messages.some(m => m.id === pin.source.messageId)) throw new Error("원본 메시지가 삭제되었습니다. 저장된 고정 내용은 남아 있습니다.");
         dismissPins();
         return (await import('./feature-session-organizer.js')).showSession(session, pin.source.messageId);
     }
@@ -349,7 +349,7 @@ export async function openPinSource(pin) {
         const row = wiEntriesToArray(await fetchWorldInfoBook(pin.source.book)).find(
             (e) => String(e.uid) === String(pin.source.uid),
         );
-        if (!row) throw new Error('Entry unavailable. The saved pin is still available.');
+        if (!row) throw new Error("항목을 사용할 수 없습니다. 저장된 고정 내용은 남아 있습니다.");
         dismissPins();
         await ui.openLorebookManager();
         await ui.viewLorebookEntries(pin.source.book);
@@ -357,7 +357,7 @@ export async function openPinSource(pin) {
         return;
     }
     if (pin.type === 'character') {
-        if (!(SillyTavern.getContext().characters || []).some(c => c.avatar === pin.source.avatar)) throw new Error('Source character unavailable.');
+        if (!(SillyTavern.getContext().characters || []).some(c => c.avatar === pin.source.avatar)) throw new Error("원본 캐릭터를 사용할 수 없습니다.");
         dismissPins();
         return (await import('./feature-character-manager-ui.js')).openCharacterManagerAt(
             pin.source.avatar,
@@ -366,7 +366,7 @@ export async function openPinSource(pin) {
     }
     if (pin.type === 'roleplay') {
         const info = await resolveContextPin(pin);
-        if (info.currentText === undefined) throw new Error('Source message unavailable.');
+        if (info.currentText === undefined) throw new Error("원본 메시지를 사용할 수 없습니다.");
         const ctx = SillyTavern.getContext();
         const index = ctx.chat.findIndex((m) =>
             pin.source.stamp
@@ -382,9 +382,9 @@ export async function openPinSource(pin) {
             await host.showMoreMessages?.(Math.max(1, ctx.chat.length - index));
             node = document.querySelector(`#chat .mes[mesid="${index}"]`);
         }
-        if (!node) throw new Error('The source message could not be displayed. The saved pin is still available.');
+        if (!node) throw new Error("원본 메시지를 표시하지 못했습니다. 저장된 고정 내용은 남아 있습니다.");
         highlight(node);
         return;
     }
-    globalThis.toastr?.info('This pin is a standalone text fragment.');
+    globalThis.toastr?.info("별도로 저장한 텍스트 조각입니다.");
 }

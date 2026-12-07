@@ -200,6 +200,6 @@ export async function inspectExtensionSettings(input = {}, { signal } = {}) {
         return snapshotExtensionSettings(await findSettingsRoots(extension, signal ? AbortSignal.any([signal,timeout]) : timeout), extension, {query: typeof input.query === 'string' ? input.query : ''});
     } catch (error) {
         if (signal?.aborted) throw error;
-        return { error: timeout.aborted ? 'Extension settings inspection timed out.' : 'The extension settings could not be inspected.', extension_id: extension.id };
+        return { error: timeout.aborted ? "확장 설정 조회 시간이 초과되었습니다." : "확장 설정을 확인하지 못했습니다.", extension_id: extension.id };
     }
 }

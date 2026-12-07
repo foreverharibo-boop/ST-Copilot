@@ -22,9 +22,9 @@ export function setupExpansion() {
     const menu = document.getElementById('scp-menu-panel');
     const groups = {};
     for (const [key, title] of [
-        ['managers', 'Managers'],
-        ['context', 'Context & world'],
-        ['history', 'History & actions'],
+        ['managers', "매니저"],
+        ['context', "컨텍스트와 세계관"],
+        ['history', "기록과 작업"],
     ]) {
         const group = el('section', null, 'scp-menu-section');
         group.append(el('div', title, 'scp-menu-section-title'));
@@ -36,9 +36,9 @@ export function setupExpansion() {
         button.replaceChildren(icon(name), el('span', label));
         groups[group].append(button);
     };
-    existing('scp-menu-char-item', 'Character Manager', 'user', 'managers');
-    existing('scp-menu-lb-item', 'Lorebook Manager', 'book', 'managers');
-    existing('scp-menu-journal-item', 'Journal', 'history', 'history');
+    existing('scp-menu-char-item', "캐릭터 매니저", 'user', 'managers');
+    existing('scp-menu-lb-item', "로어북 매니저", 'book', 'managers');
+    existing('scp-menu-journal-item', "변경 기록", 'history', 'history');
     const addMenu = (label, name, group, run) => {
         const button = action(
             '',
@@ -52,17 +52,17 @@ export function setupExpansion() {
         button.append(icon(name), el('span', label));
         groups[group].append(button);
     };
-    addMenu('Memory Manager', 'memory', 'managers', () => openMemoryManager());
-    existing('scp-menu-prompt-item', 'Prompt Manager', 'file', 'managers');
-    addMenu('Lorebook Knowledge Graph', 'graph', 'context', () =>
+    addMenu("기억 매니저", 'memory', 'managers', () => openMemoryManager());
+    existing('scp-menu-prompt-item', "프롬프트 매니저", 'file', 'managers');
+    addMenu("로어북 관계도", 'graph', 'context', () =>
         import('./feature-lorebook-graph.js').then((m) => m.openLorebookGraph()),
     );
-    addMenu('Activation Inspector', 'activity', 'context', () =>
+    addMenu("활성화 검사기", 'activity', 'context', () =>
         import('./feature-activation-inspector.js').then((m) => m.openActivationInspector()),
     );
-    addMenu('Context Pins', 'pin', 'context', () => openContextPins());
-    addMenu('Command Palette', 'terminal', 'history', () => openCommandPalette());
-    addMenu('Sessions & Tags', 'tag', 'history', () => openSessionOrganizer());
+    addMenu("고정 컨텍스트", 'pin', 'context', () => openContextPins());
+    addMenu("명령 팔레트", 'terminal', 'history', () => openCommandPalette());
+    addMenu("세션과 태그", 'tag', 'history', () => openSessionOrganizer());
 
     if (menu) menu.replaceChildren(...Object.values(groups));
     const menuTrigger = document.getElementById('scp-menu-trigger');
@@ -114,12 +114,12 @@ export function setupExpansion() {
     document
         .getElementById('scp-new-sess-btn')
         ?.after(
-            action('Organize Sessions', () => openSessionOrganizer(), 'scp-sess-new-btn'),
+            action("세션 정리", () => openSessionOrganizer(), 'scp-sess-new-btn'),
         );
     const mobile = document.getElementById('extensionsMenu');
     if (mobile && !document.getElementById('scp-palette-global')) {
         const button = action(
-            'Copilot Search & Commands',
+            "코파일럿 검색과 명령",
             () => openCommandPalette(),
             'list-group-item flex-container flexGap5',
         );
@@ -130,7 +130,7 @@ export function setupExpansion() {
     const memoryPane = document.getElementById('scp-sp-pane-memory');
     if (memoryPane) {
         memoryPane.prepend(
-            action('Open Memory Manager', () => openMemoryManager()),
+            action("기억 매니저 열기", () => openMemoryManager()),
         );
     }
     const updateViewport = () => {
@@ -170,7 +170,7 @@ export function setupExpansion() {
                 '',
                 () => {
                     const pinned = toggleRoleplayPin(Number(message.getAttribute('mesid')));
-                    globalThis.toastr?.success(pinned ? 'Message pinned to Copilot context.' : 'Message unpinned.');
+                    globalThis.toastr?.success(pinned ? "메시지를 코파일럿 컨텍스트에 고정했습니다." : "메시지 고정을 해제했습니다.");
                 },
                 'mes_button scp-rp-pin',
             );
@@ -213,7 +213,7 @@ export function setupExpansion() {
                     expireTemporaryMemories();
                     addPins();
                 } catch (error) {
-                    console.warn('ST-Copilot: memory expiration could not be recorded', error);
+                    console.warn("ST-Copilot: 기억 만료를 기록하지 못했습니다", error);
                 }
             });
     setupCommandPalette();

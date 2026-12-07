@@ -1,4 +1,20 @@
-# ST-Copilot
+# ST-Copilot · 한국어 포크
+
+## 3.0.1 한국어판
+
+- 메뉴·설정·도움말·수정 제안창 등 사용자 화면의 한국어 번역을 적용했습니다. 과거 업데이트 이력과 모델용 내부 프롬프트는 원문을 유지합니다.
+- 모든 창 배경은 완전 불투명으로 고정됩니다. 자체 테마·배경 이미지·투명도·고스트 모드 설정은 제공하지 않습니다.
+- 배경·글자·강조색은 현재 SillyTavern 테마를 자동으로 따릅니다.
+- 기존에 저장한 대화·사용자 프롬프트·캐릭터와 로어북의 내용은 번역하지 않습니다.
+
+설치 주소: `https://github.com/foreverharibo-boop/ST-Copilot`
+
+원작: [Supker/ST-Copilot](https://github.com/Supker/ST-Copilot). 원작의 AGPL-3.0 라이선스를 유지합니다. 아래는 원작 안내이며 테마·고스트 모드 설명은 이 포크에 적용되지 않습니다.
+
+개발 확인: `npm ci`, `npm test`, `npm run build`. 화면 검증은 Chromium 실행 파일 경로를 `CHROMIUM_EXECUTABLE`로 지정한 뒤 `npm run test:ui`로 실행합니다. 실제 SillyTavern API 요청은 화면 검증에 포함되지 않습니다.
+
+---
+
 ![Banner](Assets/Github/Banner.png)
 
 [![SillyTavern Extension](https://img.shields.io/badge/SillyTavern-Extension-blue.svg)](https://docs.sillytavern.app/)

@@ -51,7 +51,7 @@ async function openEntry(book, uid) {
     await ui.openLorebookManager();
     await ui.viewLorebookEntries(book);
     const entry = wiEntriesToArray(await fetchWorldInfoBook(book)).find((e) => String(e.uid) === String(uid));
-    if (!entry) throw new Error('This entry is no longer available.');
+    if (!entry) throw new Error("더 이상 사용할 수 없는 항목입니다.");
     ui.showEntryDetail(entry, book);
 }
 function commands() {
@@ -59,7 +59,7 @@ function commands() {
     return [
         [
             'open',
-            'Copilot: Open Window',
+            "코파일럿: 창 열기",
             'open показать открыть',
             async () => {
                 (await import('./ui-window.js')).showWindow();
@@ -67,7 +67,7 @@ function commands() {
         ],
         [
             'close',
-            'Copilot: Close Window',
+            "코파일럿: 창 닫기",
             'hide закрыть',
             async () => {
                 (await import('./ui-window.js')).hideWindow();
@@ -75,7 +75,7 @@ function commands() {
         ],
         [
             'toggle',
-            'Copilot: Toggle Window',
+            "코파일럿: 창 열기 / 닫기",
             'window окно',
             async () => {
                 (await import('./ui-window.js')).toggleVisibility();
@@ -84,17 +84,17 @@ function commands() {
         ],
         [
             'input',
-            'Copilot: Focus Input',
+            "코파일럿: 입력창으로 이동",
             'write message ввод сообщение',
             async () => {
                 (await import('./ui-window.js')).showWindow();
                 document.getElementById('scp-input')?.focus();
             },
         ],
-        ['settings', 'Copilot: Open Settings', 'preferences настройки', () => openSettings()],
+        ['settings', "코파일럿: 설정 열기", 'preferences настройки', () => openSettings()],
         [
             'session-new',
-            'Session: Create New Session',
+            "세션: 새 세션 만들기",
             'new создать сессию',
             async () => {
                 (await import('./ui-window.js')).showWindow();
@@ -103,43 +103,43 @@ function commands() {
         ],
         [
             'sessions',
-            'Session: Switch / Search Sessions',
+            "세션: 전환 / 검색",
             'session switch поиск сессии',
             () => openSessionOrganizer(),
         ],
         [
             'session-pinned',
-            'Session: Open Pinned Sessions',
+            "세션: 고정한 세션 열기",
             'favorite избранное',
             () => openSessionOrganizer({ pinnedOnly: true }),
         ],
         [
             'session-pin',
-            session?.pinned ? 'Session: Unpin Current Session' : 'Session: Pin Current Session',
+            session?.pinned ? "세션: 현재 세션 고정 해제" : "세션: 현재 세션 고정",
             'pin закрепить',
             () => {
-                if (!session) throw new Error('No active session.');
+                if (!session) throw new Error("활성 세션이 없습니다.");
                 session.pinned = !session.pinned;
                 return import('../session.js').then((m) => m.saveSessionsToMetadata());
             },
         ],
         [
             'session-tags',
-            'Session: Manage Tags',
+            "세션: 태그 관리",
             'tags теги группировка',
             () => openSessionOrganizer({ tagsOnly: true }),
         ],
         [
             'session-rename',
-            'Session: Rename Current Session',
+            "세션: 현재 세션 이름 변경",
             'rename переименовать',
             () => openSessionOrganizer(),
         ],
-        ['session-branch', 'Session: Branch from Message', 'branch ответвление', () => chooseBranch()],
-        ['prompts', 'Open Prompt Manager', 'prompt system промпты', () => openPrompt()],
+        ['session-branch', "세션: 메시지에서 대화 분기", 'branch ответвление', () => chooseBranch()],
+        ['prompts', "프롬프트 매니저 열기", 'prompt system промпты', () => openPrompt()],
         [
             'characters',
-            'Open Character Manager',
+            "캐릭터 매니저 열기",
             'characters персонажи',
             async () => {
                 (await import('../features/feature-character-manager-ui.js')).openCharacterManager();
@@ -147,18 +147,18 @@ function commands() {
         ],
         [
             'lorebooks',
-            'Open Lorebook Manager',
+            "로어북 매니저 열기",
             'world info лорбук',
             async () => {
                 (await import('../features/feature-lorebook-ui.js')).openLorebookManager();
             },
         ],
-        ['memory', 'Open Memory Manager', 'memory memories память', () => openMemoryManager()],
-        ['journal', 'Open Journal', 'history undo redo история', () => openJournalHistory()],
-        ['pins', 'Open Context Pins', 'context pin контекст закрепления', () => openContextPins()],
+        ['memory', "기억 매니저 열기", 'memory memories память', () => openMemoryManager()],
+        ['journal', "변경 기록 열기", 'history undo redo история', () => openJournalHistory()],
+        ['pins', "고정 컨텍스트 열기", 'context pin контекст закрепления', () => openContextPins()],
         [
             'graph',
-            'Open Lorebook Graph',
+            "로어북 관계도 열기",
             'graph связи граф',
             async () => {
                 return (await import('../features/feature-lorebook-graph.js')).openLorebookGraph();
@@ -166,7 +166,7 @@ function commands() {
         ],
         [
             'activation',
-            'Open Lorebook Activation Inspector',
+            "로어북 활성화 검사기 열기",
             'activation inspect активация',
             async () => {
                 return (
@@ -176,7 +176,7 @@ function commands() {
         ],
         [
             'test-activation',
-            'Test Lorebook Activation',
+            "로어북 활성화 테스트",
             'test activation проверить',
             async () => {
                 return (await import('../features/feature-activation-inspector.js')).openActivationInspector({
@@ -186,14 +186,14 @@ function commands() {
         ],
         [
             'search-lorebook',
-            'Search Lorebook Entries',
+            "로어북 항목 검색",
             'find lorebook поиск лорбука',
             () => openCommandPalette('# '),
         ],
-        ['focus-graph', 'Focus Graph on Lorebook Entry', 'graph node узел', () => chooseGraphNode()],
+        ['focus-graph', "로어북 항목을 관계도에서 보기", 'graph node узел', () => chooseGraphNode()],
         [
             'context',
-            'Inspect Raw Context Payload',
+            "전송 컨텍스트 원본 확인",
             'raw payload tokens контекст токены',
             async () => {
                 return (await import('./ui-widgets.js')).openInspector();
@@ -201,7 +201,7 @@ function commands() {
         ],
         [
             'search-roleplay',
-            'Search Roleplay History',
+            "RP 대화 내역 검색",
             'roleplay chat messages история ролевой',
             async () => {
                 (await import('./ui-window.js')).showWindow();
@@ -210,39 +210,39 @@ function commands() {
         ],
         [
             'pending',
-            'Review Pending Changes',
+            "대기 중인 변경 검토",
             'proposal proposed pending изменения предложения',
             () => openJournalHistory({ pendingOnly: true }),
         ],
         [
             'pending-lorebook',
-            'Open Proposed Lorebook Changes',
+            "로어북 수정 제안 열기",
             'proposals lorebook изменения лорбука',
             () => openJournalHistory({ query: 'lorebook', pendingOnly: true }),
         ],
         [
             'pending-memory',
-            'Open Proposed Memory Changes',
+            "기억 변경 제안 열기",
             'proposed memory память предложения',
             () => openMemoryManager({ pendingOnly: true }),
         ],
         [
             'model',
-            'AI: Switch Model / Connection',
+            "AI: 모델 / 연결 변경",
             'model api profile модель профиль',
             () => openSettings('global'),
         ],
-        ['quick-run', 'AI: Run Quick Prompt', 'quick prompt быстрые промпты', () => openCommandPalette('! ')],
-        ['quick-manage', 'AI: Manage Quick Prompts', 'quick settings быстрые', () => openSettings('prompts')],
+        ['quick-run', "AI: 빠른 프롬프트 실행", 'quick prompt быстрые промпты', () => openCommandPalette('! ')],
+        ['quick-manage', "AI: 빠른 프롬프트 관리", 'quick settings быстрые', () => openSettings('prompts')],
         [
             'shortcuts',
-            'Configure Keyboard Shortcuts',
+            "키보드 단축키 설정",
             'keyboard hotkeys сочетания',
             () => configurePaletteHotkey(),
         ],
         [
             'memory-approval',
-            'Configure Require Memory Approval',
+            "기억 저장 전 승인 설정",
             'approve memory подтверждение памяти',
             () => {
                 return openSettings('memory');
@@ -254,18 +254,18 @@ function commands() {
         keywords,
         run,
         shortcut,
-        type: 'Commands',
+        type: "명령",
         disabled: !session && ['session-pin', 'session-rename', 'session-branch'].includes(id),
         ...(!session && ['session-pin', 'session-rename', 'session-branch'].includes(id)
-            ? { detail: 'Unavailable: no active Copilot session.' }
+            ? { detail: "사용할 수 없음: 활성 코파일럿 세션이 없습니다." }
             : {}),
     }));
 }
 async function chooseBranch() {
-    const view = modal('scp-branch-select', 'Choose a message to branch from'),
+    const view = modal('scp-branch-select', "분기할 메시지 선택"),
         session = getCurrentSession();
     if (!session?.messages.length) {
-        view.body.append(el('p', 'This session has no messages.'));
+        view.body.append(el('p', "이 세션에 메시지가 없습니다."));
         return;
     }
     for (const message of session.messages) {
@@ -281,7 +281,7 @@ async function chooseBranch() {
     }
 }
 async function chooseGraphNode() {
-    const view = modal('scp-graph-node-select', 'Choose a graph entry'),
+    const view = modal('scp-graph-node-select', "관계도 항목 선택"),
         search = input('', 'search'),
         list = el('div', null, 'scp-x-body'),
         rows = [];
@@ -327,7 +327,7 @@ export async function localSearchRecords(mode = '') {
     if (!mode || mode === '@')
         for (const char of ctx.characters || [])
             add(
-                'Characters',
+                "캐릭터",
                 char.name,
                 char.data?.description || char.description || '',
                 async () => {
@@ -342,7 +342,7 @@ export async function localSearchRecords(mode = '') {
             const data = await fetchWorldInfoBook(book);
             for (const entry of wiEntriesToArray(data))
                 add(
-                    'Lorebook entries',
+                    "로어북 항목",
                     entry.comment || '#' + entry.uid,
                     book + ' · ' + (entry.key || []).join(', ') + ' · ' + entry.content,
                     () => openEntry(book, entry.uid),
@@ -352,7 +352,7 @@ export async function localSearchRecords(mode = '') {
     if (!mode || mode === '$')
         for (const memory of Object.values(getMemories()))
             add(
-                'Memories',
+                "기억",
                 memory.key,
                 memory.scope + ' · ' + memory.value,
                 () => openMemoryManager({ focusId: memory.id }),
@@ -361,11 +361,11 @@ export async function localSearchRecords(mode = '') {
     if (!mode || mode === '!')
         for (const prompt of getSettings().quickPrompts || [])
             add(
-                'Quick Prompts',
+                "빠른 프롬프트",
                 prompt.label,
                 prompt.text,
                 async () => {
-                    if (state.generating) throw new Error('Wait for generation to finish.');
+                    if (state.generating) throw new Error("생성이 끝날 때까지 기다려주세요.");
                     const ui = await import('./ui-window.js');
                     ui.showWindow();
                     const box = document.getElementById('scp-input');
@@ -380,14 +380,14 @@ export async function localSearchRecords(mode = '') {
             );
     if (mode) return rows;
     for (const prompt of readNativePromptProfile().rows)
-        add('Prompts', prompt.name, prompt.content, () => openPrompt(prompt.id), 'prompt:' + prompt.id);
+        add("프롬프트", prompt.name, prompt.content, () => openPrompt(prompt.id), 'prompt:' + prompt.id);
     for (const session of getChatBucket().sessions) {
         const tags = (session.tags || [])
             .map((id) => getSessionTags()[id]?.name)
             .filter(Boolean)
             .join(', ');
         add(
-            'Sessions',
+            "세션",
             session.name,
             tags + ' · ' + session.messages.length + ' messages',
             () => showSession(session),
@@ -395,7 +395,7 @@ export async function localSearchRecords(mode = '') {
         );
         for (const message of session.messages)
             add(
-                'Copilot messages',
+                "코파일럿 메시지",
                 session.name + ' · ' + message.role,
                 message.content,
                 () => showSession(session, message.id),
@@ -405,7 +405,7 @@ export async function localSearchRecords(mode = '') {
     for (let index = 0; index < (ctx.chat || []).length; index++) {
         const message = ctx.chat[index];
         add(
-            'Roleplay history',
+            "RP 대화 내역",
             '#' + index + ' · ' + (message.name || ''),
             message.mes || '',
             async () => {
@@ -425,14 +425,14 @@ export async function localSearchRecords(mode = '') {
     }
     for (const { entry } of allChatJournalRecords())
         add(
-            'Journal',
+            "변경 기록",
             entry.target,
             entry.status + ' · ' + entry.preview,
             () => openJournalHistory({ objectId: entry.objectId, query: entry.target }),
             'journal:' + entry.id,
         );
     for (const pin of getContextPins())
-        add('Context Pins', pin.label, pin.text, () => openPinSource(pin), 'pin:' + pin.id);
+        add("고정 컨텍스트", pin.label, pin.text, () => openPinSource(pin), 'pin:' + pin.id);
     return rows;
 }
 export function configurePaletteHotkey() {
@@ -441,13 +441,13 @@ export function configurePaletteHotkey() {
 let paletteRevision = 0;
 export function openCommandPalette(initial = '') {
     const revision = ++paletteRevision,
-        view = modal('scp-command-palette', 'Search & Command Palette', { animate: true }),
+        view = modal('scp-command-palette', "검색 및 명령 팔레트", { animate: true }),
         identity = getChatStorageIdentity(),
         activation = getSessionActivationToken();
     view.overlay.classList.add('scp-palette');
     const box = input(initial);
     box.classList.add('scp-palette-input');
-    box.placeholder = 'Search anything, or > @ # $ !';
+    box.placeholder = "통합 검색 또는 > @ # $ !";
     box.setAttribute('role', 'combobox');
     box.setAttribute('aria-expanded', 'true');
     box.setAttribute('aria-controls', 'scp-palette-results');
@@ -455,12 +455,12 @@ export function openCommandPalette(initial = '') {
     const hint = el('div', null, 'scp-palette-modes'),
         list = el('div', null, 'scp-palette-results');
     for (const [prefix, label] of [
-        ['', 'All'],
-        ['>', 'Commands'],
-        ['@', 'Characters'],
-        ['#', 'Lorebooks'],
-        ['$', 'Memory'],
-        ['!', 'Quick Prompts'],
+        ['', "전체"],
+        ['>', "명령"],
+        ['@', "캐릭터"],
+        ['#', "로어북"],
+        ['$', "기억"],
+        ['!', "빠른 프롬프트"],
     ]) {
         const modeButton = action(
             label,
@@ -552,7 +552,7 @@ export function openCommandPalette(initial = '') {
                 highlighted(row.label, box.value.trim().replace(/^[>@#$!]\s*/, '')),
             );
             if ((getSettings().recentCommands || []).includes(row.id))
-                labelRow.append(el('small', 'Recent', 'scp-palette-recent'));
+                labelRow.append(el('small', "최근", 'scp-palette-recent'));
             button.append(labelRow);
             button.addEventListener('pointerenter', () => {
                 selection = index;
@@ -572,13 +572,13 @@ export function openCommandPalette(initial = '') {
             list.append(button);
         });
         if (!current.length)
-            list.append(el('p', 'No matches. Try another search or a prefix.', 'scp-x-empty'));
+            list.append(el('p', "일치하는 결과가 없습니다. 다른 검색어나 접두사를 사용하세요.", 'scp-x-empty'));
         updateSelection();
     };
     const execute = async (row) => {
         if (row.disabled) throw new Error(row.detail);
         if (identity !== getChatStorageIdentity() || activation !== getSessionActivationToken())
-            throw new Error('The active chat or session changed. Reopen the palette.');
+            throw new Error("채팅 또는 세션이 바뀌었습니다. 팔레트를 다시 여세요.");
         const recent = (getSettings().recentCommands ||= []);
         getSettings().recentCommands = [row.id, ...recent.filter((id) => id !== row.id)].slice(0, 20);
         saveSettings();
@@ -594,16 +594,16 @@ export function openCommandPalette(initial = '') {
             control.classList.toggle('active', control.dataset.prefix === mode);
         view.status.textContent =
             mode === '>'
-                ? 'Commands'
+                ? "명령"
                 : mode === '@'
-                  ? 'Characters'
+                  ? "캐릭터"
                   : mode === '#'
-                    ? 'Lorebook entries'
+                    ? "로어북 항목"
                     : mode === '$'
-                      ? 'Memory'
+                      ? "기억"
                       : mode === '!'
-                        ? 'Quick Prompts'
-                        : 'Global search · current chat and its Copilot sessions';
+                        ? "빠른 프롬프트"
+                        : "통합 검색 · 현재 채팅과 코파일럿 세션";
         let rows = commands();
         if (mode !== '>') {
             view.status.textContent += ' · Searching locally…';
@@ -613,10 +613,10 @@ export function openCommandPalette(initial = '') {
                 ? records.filter(
                       (row) =>
                           ({
-                              '@': 'Characters',
-                              '#': 'Lorebook entries',
-                              $: 'Memories',
-                              '!': 'Quick Prompts',
+                              '@': "캐릭터",
+                              '#': "로어북 항목",
+                              $: "기억",
+                              '!': "빠른 프롬프트",
                           })[mode] === row.type,
                   )
                 : [...rows, ...records];
@@ -635,13 +635,13 @@ export function openCommandPalette(initial = '') {
             .slice(0, 80);
         if (!query)
             current = current.map((row) =>
-                row.type === 'Commands' && recent.includes(row.id)
-                    ? { ...row, type: 'Recent commands' }
+                row.type === "명령" && recent.includes(row.id)
+                    ? { ...row, type: "최근 명령" }
                     : row,
             );
         current.sort(
             (a, b) =>
-                Number(b.type === 'Recent commands') - Number(a.type === 'Recent commands') ||
+                Number(b.type === "최근 명령") - Number(a.type === "최근 명령") ||
                 a.type.localeCompare(b.type),
         );
         selection = 0;

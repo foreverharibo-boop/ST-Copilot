@@ -14,7 +14,7 @@ export function fallbackCopy(text) {
     document.body.appendChild(ta);
     ta.focus(); ta.select();
     try {
-        if (!document.execCommand?.('copy')) throw new Error('Copy is unavailable in this browser. Select the text and copy it manually.');
+        if (!document.execCommand?.('copy')) throw new Error("이 브라우저에서는 복사할 수 없습니다. 텍스트를 선택하여 직접 복사하세요.");
         return true;
     } finally {
         ta.remove();
@@ -29,10 +29,10 @@ export async function copyText(text) {
             try { await navigator.clipboard.writeText(String(text)); }
             catch { fallbackCopy(String(text)); }
         } else fallbackCopy(String(text));
-        globalThis.toastr?.success('Copied', EXT_DISPLAY);
+        globalThis.toastr?.success("복사 완료", EXT_DISPLAY);
         return true;
     } catch (error) {
-        globalThis.toastr?.error(error.message || 'Copy is unavailable. Select the text and copy it manually.', EXT_DISPLAY);
+        globalThis.toastr?.error(error.message || "복사할 수 없습니다. 텍스트를 선택하여 직접 복사하세요.", EXT_DISPLAY);
         return false;
     }
 }
@@ -54,8 +54,8 @@ export function showCustomDialog({ type = 'alert', title = '', message = '', htm
                 ${message ? `<div class="scp-dialog-msg">${escHtml(message)}</div>` : (htmlMessage ? `<div class="scp-dialog-msg">${htmlMessage}</div>` : '')}
                 ${isPrompt ? `<input type="text" class="scp-dialog-input" value="${escHtml(defaultValue)}" placeholder="${escHtml(placeholder)}">` : ''}
                 <div class="scp-dialog-btns">
-                    ${(isPrompt || isConfirm) ? `<button class="scp-dialog-btn scp-dialog-cancel">Cancel</button>` : ''}
-                    <button class="scp-dialog-btn scp-dialog-ok${isConfirm ? ' danger' : ''}">${isConfirm ? 'Confirm' : 'OK'}</button>
+                    ${(isPrompt || isConfirm) ? `<button class="scp-dialog-btn scp-dialog-cancel">취소</button>` : ''}
+                    <button class="scp-dialog-btn scp-dialog-ok${isConfirm ? ' danger' : ''}">${isConfirm ? "확인" : "확인"}</button>
                 </div>
             </div>`;
         document.body.appendChild(overlay);
@@ -118,7 +118,7 @@ export async function _fileToDataUrl(file) {
         const r = new FileReader();
         r.onload = () => res(r.result);
         r.onerror = () => {
-            rej(new Error('Read failed'));
+            rej(new Error("읽기 실패"));
         };
         r.readAsDataURL(file);
     });

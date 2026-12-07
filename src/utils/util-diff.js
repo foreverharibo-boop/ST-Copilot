@@ -165,7 +165,7 @@ export function processDiffLinesForInline(diffLines) {
 }
 
 export function renderDiffUnified(diffLines) {
-    if (!diffLines.length) return '<div style="padding:20px;color:var(--scp-text-muted);text-align:center">No changes to display</div>';
+    if (!diffLines.length) return "<div style=\"padding:20px;color:var(--scp-text-muted);text-align:center\">표시할 변경 사항이 없습니다</div>";
     const processed = processDiffLinesForInline(diffLines);
     return `<div class="scp-diff-unified">${processed.map(l => {
         const cls = l.type === 'added' ? 'scp-diff-add' : l.type === 'removed' ? 'scp-diff-rem' : 'scp-diff-ctx';
@@ -214,7 +214,7 @@ export function renderDiffSplit(original, modified) {
             ai = a.length; bi = b.length;
         }
     }
-    return `<table class="scp-diff-split-table"><thead><tr><th>Original</th><th>Modified</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
+    return `<table class="scp-diff-split-table"><thead><tr><th>원본</th><th>수정본</th></tr></thead><tbody>${rows.join('')}</tbody></table>`;
 }
 
 function stableJson(value) {
@@ -225,32 +225,32 @@ function stableJson(value) {
 }
 
 const propertyLabels = {
-    content: 'Content', enabled: 'Enabled', order: 'Order', position: 'Position',
-    name: 'Name', comment: 'Name / Comment', role: 'Role', depth: 'Depth',
-    injection_depth: 'Depth', injection_order: 'Injection order', injection_position: 'Injection position',
-    injection_trigger: 'Generation triggers', generationTriggers: 'Generation triggers',
-    excludeRecursion: 'Non-recursable', preventRecursion: 'Prevent further recursion',
-    delayUntilRecursion: 'Delay until recursion', constant: 'Constant activation',
-    trigger: 'Activation trigger', vectorized: 'Vectorized activation',
-    key: 'Primary keywords', keysecondary: 'Secondary keywords', triggers: 'Triggers',
-    forbid_overrides: 'Prevent overrides', scanDepth: 'Scan depth',
-    caseSensitive: 'Case sensitive', matchWholeWords: 'Whole words',
-    useProbability: 'Use probability', probability: 'Probability',
-    ignoreBudget: 'Ignore budget', groupOverride: 'Prioritize in group', groupWeight: 'Group weight',
-    sticky: 'Sticky', cooldown: 'Cooldown', delay: 'Delay',
+    content: "본문", enabled: "활성화", order: "순서", position: "위치",
+    name: "이름", comment: "이름 / 메모", role: "역할", depth: "깊이",
+    injection_depth: "깊이", injection_order: "삽입 순서", injection_position: "삽입 위치",
+    injection_trigger: "생성 동작", generationTriggers: "생성 동작",
+    excludeRecursion: 'Non-recursable', preventRecursion: "추가 재귀 방지",
+    delayUntilRecursion: "재귀 지연", constant: "상시 활성",
+    trigger: "활성화 조건", vectorized: "벡터 검색 활성화",
+    key: "기본 키워드", keysecondary: "보조 키워드", triggers: "생성 동작",
+    forbid_overrides: "덮어쓰기 방지", scanDepth: "검색 깊이",
+    caseSensitive: "대소문자 구분", matchWholeWords: "단어 단위 일치",
+    useProbability: "확률 사용", probability: "확률",
+    ignoreBudget: "토큰 한도 무시", groupOverride: "그룹 내 우선 적용", groupWeight: "그룹 가중치",
+    sticky: "유지", cooldown: "재활성 대기", delay: "지연",
 };
 const propertyKey = path => String(path || '').split('.').at(-1);
-const propertyStatus = change => change.before === undefined ? 'Added' : change.after === undefined ? 'Removed' : '';
+const propertyStatus = change => change.before === undefined ? "추가됨" : change.after === undefined ? "삭제됨" : '';
 const emptyPropertyChange = change => (change.before === undefined && change.after === '') || (change.after === undefined && change.before === '');
 const propertyHeading = change => `<div class="scp-diff-property-name" data-property="${escHtml(change.path)}" title="${escHtml(change.path)}">${escHtml(Object.hasOwn(propertyLabels, propertyKey(change.path)) ? propertyLabels[propertyKey(change.path)] : change.path)}${propertyStatus(change) ? `<small class="scp-diff-status">${propertyStatus(change)}</small>` : ''}</div>`;
 const emptyPropertyValues = change => `<div class="scp-diff-property-values"><pre class="scp-diff-rem scp-diff-text-content">${change.before === undefined ? '(missing)' : '(empty text)'}</pre><pre class="scp-diff-add scp-diff-text-content">${change.after === undefined ? '(missing)' : '(empty text)'}</pre></div>`;
 function displayJsonValue(value, path = '') {
     if (value === undefined) return '(missing)';
-    if (typeof value === 'boolean') return value ? 'On' : 'Off';
+    if (typeof value === 'boolean') return value ? "켜기" : "끄기";
     const key = propertyKey(path);
-    if (key === 'position' && Number.isInteger(value)) return ['Before character','After character','Before Author’s Note','After Author’s Note','In-chat','Before examples','After examples','Outlet'][value] ?? String(value);
-    if (key === 'injection_position' && Number.isInteger(value)) return ['Relative','In-chat'][value] ?? String(value);
-    if (key === 'role' && Number.isInteger(value)) return ['System','User','Assistant'][value] ?? String(value);
+    if (key === 'position' && Number.isInteger(value)) return ["캐릭터 앞","캐릭터 뒤","작가 노트 앞","작가 노트 뒤",'In-chat',"대화 예시 앞","대화 예시 뒤","아웃렛"][value] ?? String(value);
+    if (key === 'injection_position' && Number.isInteger(value)) return ["상대 위치",'In-chat'][value] ?? String(value);
+    if (key === 'role' && Number.isInteger(value)) return ["시스템","사용자","AI"][value] ?? String(value);
     if (typeof value === 'string') return value;
     if (value && typeof value === 'object') return JSON.stringify(value, null, 2);
     return String(value);
@@ -298,7 +298,7 @@ export function computeStructuredDiff(originalText, modifiedText) {
 }
 
 export function renderStructuredDiffSplit(changes) {
-    if (!changes.length) return '<div style="padding:20px;color:var(--scp-text-muted);text-align:center">No changes to display</div>';
+    if (!changes.length) return "<div style=\"padding:20px;color:var(--scp-text-muted);text-align:center\">표시할 변경 사항이 없습니다</div>";
     return `<div class="scp-diff-semantic">${changes.map(change => {
         const before = change.before === undefined ? '' : displayJsonValue(change.before, change.path);
         const after = change.after === undefined ? '' : displayJsonValue(change.after, change.path);
@@ -310,7 +310,7 @@ export function renderStructuredDiffSplit(changes) {
 }
 
 export function renderStructuredDiffUnified(changes) {
-    if (!changes.length) return '<div style="padding:20px;color:var(--scp-text-muted);text-align:center">No changes to display</div>';
+    if (!changes.length) return "<div style=\"padding:20px;color:var(--scp-text-muted);text-align:center\">표시할 변경 사항이 없습니다</div>";
     return `<div class="scp-diff-unified scp-diff-semantic">${changes.map(change => {
         if (emptyPropertyChange(change)) return `<section class="scp-diff-property">${propertyHeading(change)}${emptyPropertyValues(change)}</section>`;
         if (typeof change.before === 'string' || typeof change.after === 'string')
