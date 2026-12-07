@@ -27,6 +27,7 @@ await page.evaluate(async()=>{
  app.setupSettingsHandlers();app.setupSettingsPanelListeners();app.updateSettingsUI();app.syncSPFromSettings();app.setupExpansion();
  app.restoreWindowState(document.getElementById('scp-window'),document.getElementById('scp-dock-icon'));app.setGhostMode(true);
 });
+await (await import('./storage.browser.mjs')).runStorageScenarios(page);
 for(const mode of ['light','dark']){
  const palette=mode==='light'?['rgba(246,242,231,.2)','#403647','#866588']:['rgba(25,30,38,.2)','#e1e7ec','#86beb0'];
  await page.evaluate(p=>{const s=document.documentElement.style;s.setProperty('--SmartThemeBlurTintColor',p[0]);s.setProperty('--SmartThemeBodyColor',p[1]);s.setProperty('--SmartThemeEmColor',p[1]);s.setProperty('--SmartThemeQuoteColor',p[2]);s.setProperty('--SmartThemeBorderColor',p[2]);},palette);
@@ -36,6 +37,9 @@ for(const mode of ['light','dark']){
 }
 await page.evaluate(()=>{document.querySelector('#scp-window').style.display='none';document.querySelector('#scp-settings-overlay').style.display='flex';document.querySelector('#scp-settings-overlay').classList.add('visible');});
 await page.setViewportSize({width:390,height:900});await page.evaluate(()=>Promise.all(document.getAnimations().filter(a=>a.effect.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{}))));await page.screenshot({path:path.join(temp,'settings-390.png')});
-console.log('settings surface',await page.locator('.scp-settings-panel').evaluate(e=>({bg:getComputedStyle(e).backgroundColor,opacity:getComputedStyle(e).opacity})));console.log('page errors:',errors);assert.deepEqual(errors,[]);
+console.log('settings surface',await page.locator('.scp-settings-panel').evaluate(e=>({bg:getComputedStyle(e).backgroundColor,opacity:getComputedStyle(e).opacity})));await page.evaluate(()=>{document.querySelector('#scp-settings-overlay').style.display='none';window.openCleanupForTest();});
+await page.evaluate(()=>Promise.all(document.getAnimations().filter(a=>a.effect.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{}))));
+await page.screenshot({path:path.join(temp,'cleanup-390.png')});
+console.log('page errors:',errors);assert.deepEqual(errors,[]);
 await browser.close();server.close();console.log('Screenshots:',temp);
 })().catch(e=>{console.error(e);process.exit(1)});

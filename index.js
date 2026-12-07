@@ -75,6 +75,25 @@ function actionAppearance(label) {
     return rules.find(([pattern]) => pattern.test(label));
 }
 
+/** Preserve decision identities so old proposal cards cannot be applied again. */
+function compactCompletedJournal(entries, { source = 'character', before = Infinity } = {}) {
+    let count = 0;
+    const result = entries.map(entry => {
+        if (!['applied', 'undone', 'rejected'].includes(entry.status) || entry.cleanedAt ||
+            entry.applyPending || entry.undoPending || entry.replayPending || entry.outcomeUnconfirmed ||
+            (entry.persistence && entry.persistence !== 'confirmed') || entry.manualApplyRequested ||
+            (source !== 'all' && entry.source !== source) ||
+            (before !== Infinity && !(Number(entry.updatedAt || entry.createdAt) < before))) return entry;
+        if (!['undoData', 'diffData', 'historical', 'submittedChange'].some(key => entry[key] !== undefined)) return entry;
+        const next = { ...entry, reversible: false, readOnly: true, cleanedAt: Date.now(), updatedAt: Date.now(),
+            reason: '사용자가 이전 내용 보관을 정리했습니다. 이 작업은 되돌릴 수 없습니다.' };
+        for (const key of ['undoData', 'diffData', 'historical', 'submittedChange']) delete next[key];
+        count++;
+        return next;
+    });
+    return { entries: result, count };
+}
+
 // Browser-local recovery data. Never evict another session to make room for a write.
 function createLocalJournalStore(storage, key) {
     let revision;
@@ -468,6 +487,14 @@ const KNOWN_DEFAULT_PROMPT_HASHES = [
 
     // ─── Changelog Data ──────────────────────────────────────────────────────────
 const CHANGELOG = [
+    {
+        version: '3.0.2', date: '12/07/2026', announce: true,
+        notes: [
+            '<strong>저장 최적화</strong> — 마지막으로 저장한 내용과 같으면 일반 업로드를 생략합니다. 일반 세션 선택은 이 브라우저에 기억하며 대화파일 전체를 다시 저장하지 않습니다. 임시 세션 삭제 등 실제 내용 변경은 계속 저장합니다.',
+            '<strong>수정 이력 정리</strong> — 현재 세션에서 완료된 작업의 이전 내용·비교용 사본을 종류와 기간으로 골라 정리할 수 있습니다. 대화와 현재 적용된 내용은 유지되고 정리한 작업의 되돌리기는 해제됩니다.',
+            '<strong>저장파일 정리</strong> — 미연결 후보의 파일명·소유 대상·저장 시각·세션과 메시지 수를 확인하고 직접 삭제합니다. 사용 중이거나 복구가 필요한 파일은 보호합니다.',
+        ],
+    },
     {
         version: '3.0.1',
         date: '12/07/2026',
@@ -2908,7 +2935,21 @@ async function _payloadFingerprint(payload) {
         return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
     } catch (_) { return null; }
 }
-async function _trustedFile(payload) { return { kind: 'file', fingerprint: await _payloadFingerprint(payload) }; }
+// HTTP/LAN hosts may not expose Web Crypto. Keep one bounded, exact comparison
+// string there; never use a collision-prone checksum to decide not to save.
+let _lastComparableBucket = null;
+async function _trustedFile(payload) {
+    const trusted = { kind: 'file', fingerprint: await _payloadFingerprint(payload), bucketFingerprint: await _payloadFingerprint(payload.bucket) };
+    if (!trusted.bucketFingerprint) {
+        const text = JSON.stringify(payload.bucket);
+        _lastComparableBucket = text.length <= 524288 ? { trusted, text } : null;
+    }
+    return trusted;
+}
+async function _sameSavedBucket(trusted, bucket) {
+    if (trusted?.bucketFingerprint) return await _payloadFingerprint(bucket) === trusted.bucketFingerprint;
+    return _lastComparableBucket?.trusted === trusted && JSON.stringify(bucket) === _lastComparableBucket.text;
+}
 
 function getSessionRecoveryStatus(fileId = _currentSessionFileId) {
     const candidate = _uncertainWrites.get(fileId);
@@ -3177,11 +3218,12 @@ async function saveSessionFile(file_id, payload, useKeepalive = false) {
 }
 
 // All writes for a file share one chain, including forced proposal commits.
-function _queueFileWrite(fileId, payload, beforeWrite, afterWrite, write = _saveSessionFileOutcome, bucketRef = null) {
+function _queueFileWrite(fileId, payload, beforeWrite, afterWrite, write = _saveSessionFileOutcome, bucketRef = null, allowNoop = false) {
     const previous = _fileWrites.get(fileId) || Promise.resolve();
     const current = previous.catch(() => false).then(async () => {
         if (_closedFiles.has(fileId) || (beforeWrite && !beforeWrite())) return false;
-        const resolved = typeof payload === 'function' ? payload() : payload;
+        const requested = typeof payload === 'function' ? payload() : payload;
+        const resolved = { ...requested, bucket: _snapshotBucket(requested.bucket) };
         if (_isUnresolvedServerConflict(_loadFailures.get(_failureKey(fileId)))) {
             const record = _uncertainWrites.get(fileId);
             if (record) { record.status = 'conflict'; record.bucket = bucketRef || record.bucket; record.candidate = resolved; }
@@ -3202,6 +3244,15 @@ function _queueFileWrite(fileId, payload, beforeWrite, afterWrite, write = _save
             return false;
         }
         const base = _trustedBases.get(fileId);
+        // Only ordinary, acknowledged writes can be skipped. Decision/recovery writes
+        // still run their persistence protocol, even when their content is identical.
+        if (allowNoop && !beforeWrite && !afterWrite && write === _saveSessionFileOutcome &&
+            reservation?.activeExisting && base?.kind === 'file' && !_hasAmbiguousWrite(fileId)) {
+            const unchanged = await _sameSavedBucket(base, resolved.bucket);
+            if (_closedFiles.has(fileId)) return false;
+            if (unchanged && _trustedBases.get(fileId) === base &&
+                !_uncertainWrites.has(fileId) && !_hasAmbiguousWrite(fileId)) return true;
+        }
         const success = await write(fileId, resolved);
         if (_closedFiles.has(fileId)) return false;
         if (success !== true && write === _saveSessionFileOutcome) {
@@ -3454,7 +3505,7 @@ async function _flushSaveQueue(fileId) {
     if (item) {
         clearTimeout(item.timer);
         _saveQueue.delete(fileId);
-        await _queueFileWrite(fileId, item.payload, undefined, undefined, undefined, item.bucketRef);
+        await _queueFileWrite(fileId, item.payload, undefined, undefined, undefined, item.bucketRef, true);
     }
 }
 
@@ -4275,6 +4326,10 @@ function _applyLoadedState({ fileId, bucket, onDisk, chatId, identity }) {
     _bucketChatId = chatId;
     _loadedChatIdentity = identity;
     _inMemoryBucket = bucket && typeof bucket === 'object' ? bucket : _emptyBucket();
+    try {
+        const selected = fileId && globalThis.localStorage?.getItem('st-copilot:selected:' + fileId);
+        if (_inMemoryBucket.sessions.some(session => session.id === selected)) _inMemoryBucket.activeSessionId = selected;
+    } catch (_) {}
     // Once a healthy exact body is persisted and the user leaves its chat,
     // keep only the compact reservation needed to reopen the file. Any queued,
     // in-flight or ambiguous revision keeps the authoritative bucket reference.
@@ -5126,7 +5181,7 @@ async function commitBucketChanges(force = false) {
 
         const queuedDuringProposal = _proposalWrites.has(fileName);
         const success = await _queueFileWrite(fileName, queuedDuringProposal
-            ? () => ({ ...payloadToSave, bucket: _snapshotBucket(bucketRef) }) : payloadToSave, undefined, undefined, undefined, bucketRef);
+            ? () => ({ ...payloadToSave, bucket: _snapshotBucket(bucketRef) }) : payloadToSave, undefined, undefined, undefined, bucketRef, true);
         if (!success) _dbgAdd('STORAGE_WRITE_FAILED', { fileName });
         return success;
     } else {
@@ -5136,14 +5191,25 @@ async function commitBucketChanges(force = false) {
         const timer = setTimeout(() => {
             if (_proposalWrites.has(fileName)) { const item = _saveQueue.get(fileName); if (item) item.waiting = true; return; }
             _saveQueue.delete(fileName);
-            _queueFileWrite(fileName, payloadToSave, undefined, undefined, undefined, bucketRef);
+            _queueFileWrite(fileName, payloadToSave, undefined, undefined, undefined, bucketRef, true);
         }, 1000);
 
         _saveQueue.set(fileName, { timer, payload: payloadToSave, bucketRef });
     }
 }
 
+function _rememberSelectedSession() {
+    try {
+        if (_currentSessionFileId && globalThis.localStorage && _inMemoryBucket.activeSessionId) {
+            const key = 'st-copilot:selected:' + _currentSessionFileId;
+            localStorage.setItem(key, _inMemoryBucket.activeSessionId);
+            return localStorage.getItem(key) === _inMemoryBucket.activeSessionId;
+        }
+    } catch (_) {}
+    return false;
+}
 function saveSessionsToMetadata() {
+    _rememberSelectedSession();
     document.dispatchEvent?.(new Event('scp-session-updated'));
     commitBucketChanges();
 }
@@ -5841,7 +5907,10 @@ function setActiveSession(sessionId) {
     }
     bucket.activeSessionId = sessionId;
     _activationGeneration++;
-    saveSessionsToMetadata();
+    const storedSelection = _rememberSelectedSession();
+    // Removing a temporary session is a real data change and must reach disk.
+    if (!storedSelection || prev?.isTemporary) saveSessionsToMetadata();
+    else document.dispatchEvent?.(new Event('scp-session-updated'));
     _dbgAdd('SESSION_SWITCHED', { id: sessionId });
 }
 
@@ -6202,6 +6271,57 @@ function toggleStarMessage(msgId) {
     return idx < 0; // true = now starred
 }
 
+/** Cleanup is opt-in. A small decision marker remains to prevent replaying old cards. */
+function previewJournalCleanup(options) {
+    const session = getActiveSession(false);
+    if (!isActiveSessionReady() || !session) return { entries: [], count: 0 };
+    const entries = getChangeJournal(session);
+    return { ...compactCompletedJournal(entries, options), expected: JSON.stringify(entries) };
+}
+async function cleanupCompletedJournal(options, binding, expected) {
+    if (!isChatStorageBindingCurrent(binding) || getSessionRecoveryStatus() || _proposalWrites.has(_currentSessionFileId))
+        throw new Error('저장 또는 복구 상태를 먼저 확인해주세요.');
+    const session = getActiveSession(false);
+    const entries = getChangeJournal(session);
+    if (session?.id !== binding.sessionId || JSON.stringify(entries) !== expected) throw new Error('대상 세션 또는 수정 이력이 바뀌었습니다. 다시 확인해주세요.');
+    if (entries.some(entry => isChangeProposalOperationLive(entry))) throw new Error('수정 작업이 끝난 뒤 정리해주세요.');
+    const plan = compactCompletedJournal(entries, options);
+    if (!plan.count) return { count: 0, saved: true };
+    // Browser storage is written first. Failure leaves the live journal untouched.
+    const store = _localJournalStores.get(session);
+    if (store) store.write(plan.entries);
+    // Existing history dialogs may hold these objects. Invalidate their undo data too.
+    session.changeJournal = plan.entries.map((next, index) => {
+        const entry = entries[index];
+        if (entry !== next) {
+            for (const key of Object.keys(entry)) if (!Object.hasOwn(next, key)) delete entry[key];
+            Object.assign(entry, next);
+        }
+        return entry;
+    });
+    document.dispatchEvent?.(new Event('scp-session-updated'));
+    const saved = await commitBucketChanges(true);
+    return { count: plan.count, saved: saved === true };
+}
+
+/** Never delete active, queued, recovering or retained same-tab files through loose-file cleanup. */
+function isSessionFileProtected(fileId) {
+    if (fileId === _currentSessionFileId || _closedFiles.has(fileId) || _proposalWrites.has(fileId) ||
+        _saveQueue.has(fileId) || _fileWrites.has(fileId) || _uncertainWrites.has(fileId) ||
+        _ambiguousWrites.has(fileId) || _reservations.has(fileId) || _openServerReads.has(fileId) || _recoveryRuns.has(fileId)) return true;
+    const references = [..._pendingLinks.values(), ..._pendingLinkHolds.values(), ..._recoveryArchives.values(),
+        ..._closedDrafts.values(), ..._loadFailures.values()];
+    return references.some(record => ['fileId', 'file_id', 'sourceId', 'destination'].some(key => record?.[key] === fileId));
+}
+async function deleteUnusedSessionFile(fileId, expectedPayload) {
+    if (!SESSION_FILE_RE.test(fileId) || /[\\/]/.test(fileId) || isSessionFileProtected(fileId)) return false;
+    const latest = await readSessionFile(fileId, { requireExactIdentity: true });
+    if (latest.kind !== 'file' || latest.payload.file_id !== fileId || !_sameOwner(latest.payload.owner, latest.payload.owner) || JSON.stringify(latest.payload) !== JSON.stringify(expectedPayload) || isSessionFileProtected(fileId)) return false;
+    _closedFiles.add(fileId);
+    try { return await deleteSessionFile(fileId); }
+    finally { _closedFiles.delete(fileId); }
+}
+
 var session = /*#__PURE__*/Object.freeze({
     __proto__: null,
     DEFAULT_CONTEXT_ACKNOWLEDGEMENT: DEFAULT_CONTEXT_ACKNOWLEDGEMENT,
@@ -6221,6 +6341,7 @@ var session = /*#__PURE__*/Object.freeze({
     captureChangeTargetGuard: captureChangeTargetGuard,
     captureChatStorageBinding: captureChatStorageBinding,
     claimChangeProposalOperations: claimChangeProposalOperations,
+    cleanupCompletedJournal: cleanupCompletedJournal,
     clearAllSessionOverrides: clearAllSessionOverrides,
     commitBucketChanges: commitBucketChanges,
     commitSessionPromptProposal: commitSessionPromptProposal,
@@ -6230,6 +6351,7 @@ var session = /*#__PURE__*/Object.freeze({
     deleteCurrentSession: deleteCurrentSession,
     deleteMsg: deleteMsg,
     deleteSessionFile: deleteSessionFile,
+    deleteUnusedSessionFile: deleteUnusedSessionFile,
     ensureChangeProposalId: ensureChangeProposalId,
     expandMacros: expandMacros,
     expandReadOnlyPromptMacros: expandReadOnlyPromptMacros,
@@ -6271,6 +6393,7 @@ var session = /*#__PURE__*/Object.freeze({
     isChatStorageBindingCurrent: isChatStorageBindingCurrent,
     isMessageStarred: isMessageStarred,
     isPromptProposalWriteInProgress: isPromptProposalWriteInProgress,
+    isSessionFileProtected: isSessionFileProtected,
     isStoredSession: isStoredSession,
     isValidCharacterUndoData: isValidCharacterUndoData,
     isValidNativePromptUndoData: isValidNativePromptUndoData,
@@ -6280,6 +6403,7 @@ var session = /*#__PURE__*/Object.freeze({
     persistChangeJournal: persistChangeJournal,
     persistLocalJournalNow: persistLocalJournalNow,
     prepareChangeProposalEvent: prepareChangeProposalEvent,
+    previewJournalCleanup: previewJournalCleanup,
     readPendingLinkSource: readPendingLinkSource,
     readSessionFile: readSessionFile,
     recordChangeProposalEvent: recordChangeProposalEvent,
@@ -35322,6 +35446,7 @@ function refreshSessionStorage() {
         advanced.append(summary, search);
         nodes.push(advanced);
     }
+    nodes.push(button('보관 기록 / 저장파일 정리', () => Promise.resolve().then(function () { return featureStorageCleanup; }).then(m => m.runOrphanCleanup())));
     byId('scp-storage-body').replaceChildren(...nodes);
 }
 
@@ -40705,30 +40830,72 @@ async function _collectReferencedIds(ctx) {
     return referenced;
 }
 
-/** Report candidates only: the host chat list can omit unreadable chats. */
+/** Loose-file candidates are not proof of abandonment: show contents and require explicit deletion. */
 async function runOrphanCleanup() {
     const ctx = SillyTavern.getContext();
-    try {
-        toastr.info("코파일럿 세션 파일 검색 중…", EXT_DISPLAY);
-        const [onDisk, referenced] = await Promise.all([_listSessionFilesOnDisk(ctx), _collectReferencedIds(ctx)]);
-        const candidates = [...onDisk].filter(id => !referenced.has(id));
-        _dbgAdd('CLEANUP_SCAN', { onDisk: onDisk.size, referenced: referenced.size, candidates: candidates.length });
-        const rows = candidates.slice(0, MAX_LIST_ROWS);
-        const more = candidates.length > rows.length ? `\n…and ${candidates.length - rows.length} more` : '';
-        await showCustomDialog({
-            type: 'alert', title: "세션 파일 검색",
-            message: `${candidates.length} file(s) were not referenced by scanned chats. Some chats may not have been scanned, so no files were deleted.${rows.length ? `\n\n${rows.join('\n')}${more}` : ''}`,
-        });
-    } catch (e) {
-        _dbgAdd('CLEANUP_FAILED', { error: e?.message || String(e) });
-        console.error(`[${EXT_DISPLAY}] session file scan failed:`, e);
-        toastr.error(`Session file scan failed: ${e.message}. No files were deleted.`, EXT_DISPLAY, { timeOut: 10000 });
-    }
+    const view = modal('scp-storage-cleanup', '보관 기록 / 저장파일 정리');
+    view.body.append(el('p', '현재 채팅의 대화는 수정 이력 정리로 삭제되지 않습니다. 파일 삭제는 해당 파일의 대화까지 지웁니다.'));
+    view.body.append(action('현재 세션의 수정 이력 정리', () => openJournalCleanup()));
+    const note = el('p', '파일 검색을 누르면 저장파일을 확인합니다. 다른 기기·탭에서 코파일럿을 사용 중이면 파일 삭제를 피해주세요.', 'scp-x-muted');
+    const list = el('div');
+    view.body.append(note, action('저장파일 검색', async () => {
+        note.textContent = '검색 중…';list.replaceChildren();
+        try {
+            const [onDisk, referenced] = await Promise.all([_listSessionFilesOnDisk(ctx), _collectReferencedIds(ctx)]);
+            if (!view.overlay.isConnected) return;
+            const candidates = [...onDisk].filter(id => !referenced.has(id) && !isSessionFileProtected(id));
+            note.textContent = `미연결 후보 ${candidates.length}개. 검색이 모든 채팅을 확인하지 못할 수 있습니다. 내용 확인 후 필요 없는 파일만 삭제하세요.`;
+            for (const fileId of candidates) {
+                const row = el('div', null, 'scp-x-card');
+                const name = el('code', fileId);name.style.overflowWrap = 'anywhere';
+                row.append(name, action('내용 확인 / 삭제', async () => {
+                    const loaded = await readSessionFile(fileId, { requireExactIdentity: true });
+                    if (loaded.kind !== 'file' || isSessionFileProtected(fileId)) throw new Error('사용 중이거나 안전하게 읽을 수 없는 파일입니다.');
+                    const sessions = loaded.payload.bucket.sessions;
+                    const messages = sessions.reduce((n, s) => n + (s.messages?.length || 0), 0);
+                    const bytes = new Blob([JSON.stringify(loaded.payload)]).size;
+                    const summary = `파일: ${fileId}\n소유 대상: ${loaded.payload.owner?.id || '알 수 없음'}\n마지막 저장: ${loaded.payload.updated_at ? new Date(loaded.payload.updated_at).toLocaleString() : '알 수 없음'}\n채팅: ${loaded.payload.chat_id_reference}\n세션 ${sessions.length}개 · 메시지 ${messages}개 · ${(bytes / 1024).toFixed(1)} KB\n세션 이름: ${sessions.map(s => s.name).join(', ')}\n\n이 파일에 담긴 코파일럿 대화와 수정 이력을 영구 삭제합니다. 검색에서 누락된 채팅이 이 파일을 사용 중일 수도 있습니다. 삭제할까요?`;
+                    if (!await showCustomDialog({ type: 'confirm', title: '선택한 저장파일 영구 삭제', message: summary })) return;
+                    // Recheck references and exact contents after the confirmation.
+                    const nowReferenced = await _collectReferencedIds(ctx);
+                    if (nowReferenced.has(fileId) || !await deleteUnusedSessionFile(fileId, loaded.payload))
+                        throw new Error('파일이 변경되었거나 사용 중이거나 삭제를 확인하지 못했습니다. 다시 검색해주세요.');
+                    row.replaceChildren(el('span', fileId + ' · 삭제 완료'));
+                }));
+                list.append(row);
+            }
+        } catch (error) { note.textContent = '파일 검색 실패: ' + error.message; }
+    }), list);
+}
+
+function openJournalCleanup() {
+    const binding = captureChatStorageBinding();
+    const session = getCurrentSession();
+    binding.sessionId = session?.id;
+    const view = modal('scp-journal-cleanup', '완료된 수정 이력 정리', { isCurrent: () => isChatStorageBindingCurrent(binding) });
+    const source = select([['character', '캐릭터 수정'], ['all', '모든 수정 종류']], 'character');
+    const age = select([['30', '30일 이전'], ['7', '7일 이전'], ['all', '기간 제한 없음']], '30');
+    const status = el('p');
+    const options = () => ({ source: source.value, before: age.value === 'all' ? Infinity : Date.now() - Number(age.value) * 86400000 });
+    const refresh = () => {
+        status.textContent = `정리 가능한 기록 ${previewJournalCleanup(options()).count}개. 대화와 현재 적용된 내용은 유지됩니다.`;
+    };
+    view.body.append(el('p', `대상: 현재 코파일럿 세션 (${session?.name || '없음'}). 완료된 작업의 이전 내용·비교용 사본을 지웁니다. 정리한 작업은 되돌리기와 전후 비교를 할 수 없습니다. 처리 완료 표시는 남습니다.`),
+        field('수정 종류', source), field('보관 기간', age), status,
+        action('대상 확인 후 정리', async () => {
+            const chosen = options(), plan = previewJournalCleanup(chosen), count = plan.count;
+            if (!count) { refresh();return; }
+            if (!await showCustomDialog({ type: 'confirm', title: '수정 이력 정리', message: `${count}개 기록의 이전 내용을 삭제할까요? 대화와 현재 캐릭터·로어북 내용은 유지되지만, 해당 작업의 되돌리기와 전후 비교는 사용할 수 없게 됩니다.` })) return;
+            const result = await cleanupCompletedJournal(chosen, binding, plan.expected);
+            status.textContent = result.saved ? `${result.count}개 기록 정리 및 저장 완료.` : '정리한 내용을 서버에 저장하지 못했습니다. 새로고침하지 말고 세션 파일에서 저장을 재시도해주세요.';
+        }));
+    source.addEventListener('change', refresh);age.addEventListener('change', refresh);refresh();
 }
 
 var featureStorageCleanup = /*#__PURE__*/Object.freeze({
     __proto__: null,
     discoverSessionFileCandidates: discoverSessionFileCandidates,
+    openJournalCleanup: openJournalCleanup,
     runOrphanCleanup: runOrphanCleanup
 });
 

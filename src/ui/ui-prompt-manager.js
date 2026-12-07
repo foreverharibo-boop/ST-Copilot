@@ -300,6 +300,7 @@ function refreshSessionStorage() {
         advanced.append(summary, search);
         nodes.push(advanced);
     }
+    nodes.push(button('보관 기록 / 저장파일 정리', () => import('../features/feature-storage-cleanup.js').then(m => m.runOrphanCleanup())));
     byId('scp-storage-body').replaceChildren(...nodes);
 }
 

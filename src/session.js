@@ -1,3 +1,4 @@
+import { compactCompletedJournal } from './features/feature-storage-policy.js';
 import { createLocalJournalStore } from './features/feature-local-journal.js';
 import { activeEditablePromptNames } from './features/feature-native-prompts.js';
 import { DEFAULT_PROMPT_EDITING_INSTRUCTIONS, migratePromptEditingInstructions } from './features/feature-prompt-defaults.js';
@@ -684,7 +685,21 @@ async function _payloadFingerprint(payload) {
         return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
     } catch (_) { return null; }
 }
-async function _trustedFile(payload) { return { kind: 'file', fingerprint: await _payloadFingerprint(payload) }; }
+// HTTP/LAN hosts may not expose Web Crypto. Keep one bounded, exact comparison
+// string there; never use a collision-prone checksum to decide not to save.
+let _lastComparableBucket = null;
+async function _trustedFile(payload) {
+    const trusted = { kind: 'file', fingerprint: await _payloadFingerprint(payload), bucketFingerprint: await _payloadFingerprint(payload.bucket) };
+    if (!trusted.bucketFingerprint) {
+        const text = JSON.stringify(payload.bucket);
+        _lastComparableBucket = text.length <= 524288 ? { trusted, text } : null;
+    }
+    return trusted;
+}
+async function _sameSavedBucket(trusted, bucket) {
+    if (trusted?.bucketFingerprint) return await _payloadFingerprint(bucket) === trusted.bucketFingerprint;
+    return _lastComparableBucket?.trusted === trusted && JSON.stringify(bucket) === _lastComparableBucket.text;
+}
 
 export function getSessionRecoveryStatus(fileId = _currentSessionFileId) {
     const candidate = _uncertainWrites.get(fileId);
@@ -953,11 +968,12 @@ export async function saveSessionFile(file_id, payload, useKeepalive = false) {
 }
 
 // All writes for a file share one chain, including forced proposal commits.
-function _queueFileWrite(fileId, payload, beforeWrite, afterWrite, write = _saveSessionFileOutcome, bucketRef = null) {
+function _queueFileWrite(fileId, payload, beforeWrite, afterWrite, write = _saveSessionFileOutcome, bucketRef = null, allowNoop = false) {
     const previous = _fileWrites.get(fileId) || Promise.resolve();
     const current = previous.catch(() => false).then(async () => {
         if (_closedFiles.has(fileId) || (beforeWrite && !beforeWrite())) return false;
-        const resolved = typeof payload === 'function' ? payload() : payload;
+        const requested = typeof payload === 'function' ? payload() : payload;
+        const resolved = { ...requested, bucket: _snapshotBucket(requested.bucket) };
         if (_isUnresolvedServerConflict(_loadFailures.get(_failureKey(fileId)))) {
             const record = _uncertainWrites.get(fileId);
             if (record) { record.status = 'conflict'; record.bucket = bucketRef || record.bucket; record.candidate = resolved; }
@@ -978,6 +994,15 @@ function _queueFileWrite(fileId, payload, beforeWrite, afterWrite, write = _save
             return false;
         }
         const base = _trustedBases.get(fileId);
+        // Only ordinary, acknowledged writes can be skipped. Decision/recovery writes
+        // still run their persistence protocol, even when their content is identical.
+        if (allowNoop && !beforeWrite && !afterWrite && write === _saveSessionFileOutcome &&
+            reservation?.activeExisting && base?.kind === 'file' && !_hasAmbiguousWrite(fileId)) {
+            const unchanged = await _sameSavedBucket(base, resolved.bucket);
+            if (_closedFiles.has(fileId)) return false;
+            if (unchanged && _trustedBases.get(fileId) === base &&
+                !_uncertainWrites.has(fileId) && !_hasAmbiguousWrite(fileId)) return true;
+        }
         const success = await write(fileId, resolved);
         if (_closedFiles.has(fileId)) return false;
         if (success !== true && write === _saveSessionFileOutcome) {
@@ -1230,7 +1255,7 @@ async function _flushSaveQueue(fileId) {
     if (item) {
         clearTimeout(item.timer);
         _saveQueue.delete(fileId);
-        await _queueFileWrite(fileId, item.payload, undefined, undefined, undefined, item.bucketRef);
+        await _queueFileWrite(fileId, item.payload, undefined, undefined, undefined, item.bucketRef, true);
     }
 }
 
@@ -2051,6 +2076,10 @@ function _applyLoadedState({ fileId, bucket, onDisk, chatId, identity }) {
     _bucketChatId = chatId;
     _loadedChatIdentity = identity;
     _inMemoryBucket = bucket && typeof bucket === 'object' ? bucket : _emptyBucket();
+    try {
+        const selected = fileId && globalThis.localStorage?.getItem('st-copilot:selected:' + fileId);
+        if (_inMemoryBucket.sessions.some(session => session.id === selected)) _inMemoryBucket.activeSessionId = selected;
+    } catch (_) {}
     // Once a healthy exact body is persisted and the user leaves its chat,
     // keep only the compact reservation needed to reopen the file. Any queued,
     // in-flight or ambiguous revision keeps the authoritative bucket reference.
@@ -2902,7 +2931,7 @@ export async function commitBucketChanges(force = false) {
 
         const queuedDuringProposal = _proposalWrites.has(fileName);
         const success = await _queueFileWrite(fileName, queuedDuringProposal
-            ? () => ({ ...payloadToSave, bucket: _snapshotBucket(bucketRef) }) : payloadToSave, undefined, undefined, undefined, bucketRef);
+            ? () => ({ ...payloadToSave, bucket: _snapshotBucket(bucketRef) }) : payloadToSave, undefined, undefined, undefined, bucketRef, true);
         if (!success) _dbgAdd('STORAGE_WRITE_FAILED', { fileName });
         return success;
     } else {
@@ -2912,14 +2941,25 @@ export async function commitBucketChanges(force = false) {
         const timer = setTimeout(() => {
             if (_proposalWrites.has(fileName)) { const item = _saveQueue.get(fileName); if (item) item.waiting = true; return; }
             _saveQueue.delete(fileName);
-            _queueFileWrite(fileName, payloadToSave, undefined, undefined, undefined, bucketRef);
+            _queueFileWrite(fileName, payloadToSave, undefined, undefined, undefined, bucketRef, true);
         }, 1000);
 
         _saveQueue.set(fileName, { timer, payload: payloadToSave, bucketRef });
     }
 }
 
+function _rememberSelectedSession() {
+    try {
+        if (_currentSessionFileId && globalThis.localStorage && _inMemoryBucket.activeSessionId) {
+            const key = 'st-copilot:selected:' + _currentSessionFileId;
+            localStorage.setItem(key, _inMemoryBucket.activeSessionId);
+            return localStorage.getItem(key) === _inMemoryBucket.activeSessionId;
+        }
+    } catch (_) {}
+    return false;
+}
 export function saveSessionsToMetadata() {
+    _rememberSelectedSession();
     document.dispatchEvent?.(new Event('scp-session-updated'));
     commitBucketChanges();
 }
@@ -3617,7 +3657,10 @@ export function setActiveSession(sessionId) {
     }
     bucket.activeSessionId = sessionId;
     _activationGeneration++;
-    saveSessionsToMetadata();
+    const storedSelection = _rememberSelectedSession();
+    // Removing a temporary session is a real data change and must reach disk.
+    if (!storedSelection || prev?.isTemporary) saveSessionsToMetadata();
+    else document.dispatchEvent?.(new Event('scp-session-updated'));
     _dbgAdd('SESSION_SWITCHED', { id: sessionId });
 }
 
@@ -3980,3 +4023,54 @@ export function toggleStarMessage(msgId) {
     return idx < 0; // true = now starred
 }
 import { createId } from './utils/util-id.js';
+
+/** Cleanup is opt-in. A small decision marker remains to prevent replaying old cards. */
+export function previewJournalCleanup(options) {
+    const session = getActiveSession(false);
+    if (!isActiveSessionReady() || !session) return { entries: [], count: 0 };
+    const entries = getChangeJournal(session);
+    return { ...compactCompletedJournal(entries, options), expected: JSON.stringify(entries) };
+}
+export async function cleanupCompletedJournal(options, binding, expected) {
+    if (!isChatStorageBindingCurrent(binding) || getSessionRecoveryStatus() || _proposalWrites.has(_currentSessionFileId))
+        throw new Error('저장 또는 복구 상태를 먼저 확인해주세요.');
+    const session = getActiveSession(false);
+    const entries = getChangeJournal(session);
+    if (session?.id !== binding.sessionId || JSON.stringify(entries) !== expected) throw new Error('대상 세션 또는 수정 이력이 바뀌었습니다. 다시 확인해주세요.');
+    if (entries.some(entry => isChangeProposalOperationLive(entry))) throw new Error('수정 작업이 끝난 뒤 정리해주세요.');
+    const plan = compactCompletedJournal(entries, options);
+    if (!plan.count) return { count: 0, saved: true };
+    // Browser storage is written first. Failure leaves the live journal untouched.
+    const store = _localJournalStores.get(session);
+    if (store) store.write(plan.entries);
+    // Existing history dialogs may hold these objects. Invalidate their undo data too.
+    session.changeJournal = plan.entries.map((next, index) => {
+        const entry = entries[index];
+        if (entry !== next) {
+            for (const key of Object.keys(entry)) if (!Object.hasOwn(next, key)) delete entry[key];
+            Object.assign(entry, next);
+        }
+        return entry;
+    });
+    document.dispatchEvent?.(new Event('scp-session-updated'));
+    const saved = await commitBucketChanges(true);
+    return { count: plan.count, saved: saved === true };
+}
+
+/** Never delete active, queued, recovering or retained same-tab files through loose-file cleanup. */
+export function isSessionFileProtected(fileId) {
+    if (fileId === _currentSessionFileId || _closedFiles.has(fileId) || _proposalWrites.has(fileId) ||
+        _saveQueue.has(fileId) || _fileWrites.has(fileId) || _uncertainWrites.has(fileId) ||
+        _ambiguousWrites.has(fileId) || _reservations.has(fileId) || _openServerReads.has(fileId) || _recoveryRuns.has(fileId)) return true;
+    const references = [..._pendingLinks.values(), ..._pendingLinkHolds.values(), ..._recoveryArchives.values(),
+        ..._closedDrafts.values(), ..._loadFailures.values()];
+    return references.some(record => ['fileId', 'file_id', 'sourceId', 'destination'].some(key => record?.[key] === fileId));
+}
+export async function deleteUnusedSessionFile(fileId, expectedPayload) {
+    if (!SESSION_FILE_RE.test(fileId) || /[\\/]/.test(fileId) || isSessionFileProtected(fileId)) return false;
+    const latest = await readSessionFile(fileId, { requireExactIdentity: true });
+    if (latest.kind !== 'file' || latest.payload.file_id !== fileId || !_sameOwner(latest.payload.owner, latest.payload.owner) || JSON.stringify(latest.payload) !== JSON.stringify(expectedPayload) || isSessionFileProtected(fileId)) return false;
+    _closedFiles.add(fileId);
+    try { return await deleteSessionFile(fileId); }
+    finally { _closedFiles.delete(fileId); }
+}
