@@ -488,6 +488,14 @@ const KNOWN_DEFAULT_PROMPT_HASHES = [
     // ─── Changelog Data ──────────────────────────────────────────────────────────
 const CHANGELOG = [
     {
+        version: '3.0.3', date: '12/07/2026', announce: true,
+        notes: [
+            '<strong>확장 탭 설정 정리</strong> — 기본·연결·컨텍스트·AI 수정·기억과 도구·화면·관리의 가로 탭으로 구분했습니다. 선택한 카테고리의 설정만 아래에 표시합니다.',
+            '<strong>작고 촘촘한 배치</strong> — 글씨, 입력칸, 버튼과 여백을 줄이고 체크 옵션·단축키·관련 설정을 가로로 묶었습니다. 좁은 화면에서 카테고리는 가로 스크롤로 이동합니다.',
+            '<strong>프롬프트 접기</strong> — 긴 지시문 편집칸은 필요할 때 펼칩니다. 기존 설정값과 저장 기능은 유지합니다.',
+        ],
+    },
+    {
         version: '3.0.2', date: '12/07/2026', announce: true,
         notes: [
             '<strong>저장 최적화</strong> — 마지막으로 저장한 내용과 같으면 일반 업로드를 생략합니다. 일반 세션 선택은 이 브라우저에 기억하며 대화파일 전체를 다시 저장하지 않습니다. 임시 세션 삭제 등 실제 내용 변경은 계속 저장합니다.',
@@ -20498,6 +20506,50 @@ function openToolReference(name) {
     } else view.body.append(el('p', "현재 세션에서 이 도구를 호출한 기록이 없습니다.", 'scp-sp-hint'));
 }
 
+const initialized = new WeakSet();
+const preferenceKey = 'st-copilot:extension-settings-category';
+
+/** Local UI navigation only: changing tabs never saves conversations or settings profiles. */
+function setupExtensionSettingsTabs() {
+    const root = document.querySelector('.st-copilot-settings.scp-compact-settings');
+    if (!root || initialized.has(root)) return;
+    initialized.add(root);
+    const tabs = [...root.querySelectorAll('[data-scp-category]')];
+    const panels = [...root.querySelectorAll('.scp-ext-pane')];
+    const nav = root.querySelector('.scp-ext-tabs');
+    const activate = (key, focus = false) => {
+        const selected = tabs.find(tab => tab.dataset.scpCategory === key) || tabs[0];
+        if (!selected) return;
+        for (const tab of tabs) {
+            const active = tab === selected;
+            tab.setAttribute('aria-selected', String(active));
+            tab.tabIndex = active ? 0 : -1;
+        }
+        for (const panel of panels) panel.hidden = panel.id !== selected.getAttribute('aria-controls');
+        if (focus) selected.focus({ preventScroll: true });
+        // Scroll only the horizontal tab strip; keep the user's page position.
+        const left = selected.offsetLeft;
+        if (left < nav.scrollLeft) nav.scrollLeft = left;
+        else if (left + selected.offsetWidth > nav.scrollLeft + nav.clientWidth)
+            nav.scrollLeft = left + selected.offsetWidth - nav.clientWidth;
+        try { localStorage.setItem(preferenceKey, selected.dataset.scpCategory); } catch (_) {}
+    };
+    for (const [index, tab] of tabs.entries()) {
+        tab.addEventListener('click', () => activate(tab.dataset.scpCategory));
+        tab.addEventListener('keydown', event => {
+            const next = event.key === 'ArrowRight' ? (index + 1) % tabs.length
+                : event.key === 'ArrowLeft' ? (index - 1 + tabs.length) % tabs.length
+                : event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : null;
+            if (next === null) return;
+            event.preventDefault();
+            activate(tabs[next].dataset.scpCategory, true);
+        });
+    }
+    let saved;
+    try { saved = localStorage.getItem(preferenceKey); } catch (_) {}
+    activate(saved);
+}
+
 const SUPPORTERS_ENDPOINT = 'https://copilot-supporters.copilot-supporters.workers.dev/leaderboard.json';
 const CACHE_KEY = 'st-copilot:supporters:v1';
 const MAX_BYTES = 1000000;
@@ -22041,6 +22093,7 @@ async function clearCurrentChatSessions(source, confirm = showCustomDialog) {
 }
 
 function setupSettingsHandlers() {
+    setupExtensionSettingsTabs();
     setupDefaultPromptPreviews();
     for (const id of ['scp-reset-prompt-editing', 'scp-sp-reset-prompt-editing']) document.getElementById(id)?.addEventListener('click', () =>
         _resetPrompt('promptProposalGuidance', DEFAULT_PROMPT_EDITING_INSTRUCTIONS, 'scp-proposal-guidance', 'scp-sp-proposal-guidance', "프롬프트 수정 지시문"));
@@ -31076,7 +31129,7 @@ function buildSoundSettingsUI(container) {
     const isSP = container.id === 'scp-sp-sound-settings';
 
     const typeRow = document.createElement('div');
-    typeRow.className = isSP ? 'scp-sp-field' : '';
+    typeRow.className = isSP ? 'scp-sp-field' : 'scp-ext-sound-type';
     if (!isSP) typeRow.style.marginTop = '10px';
 
     const typeLbl = document.createElement(isSP ? 'label' : 'b');
@@ -31137,6 +31190,7 @@ function buildSoundSettingsUI(container) {
     container.appendChild(typeRow);
 
     const customActionsWrap = document.createElement('div');
+    if (!isSP) customActionsWrap.className = 'scp-ext-sound-actions';
     customActionsWrap.style.cssText = isSP ? 'display:flex;gap:6px;margin-top:6px' : 'display:flex;gap:6px;margin-top:6px;align-items:center';
 
     const uploadBtn = document.createElement('button');
@@ -31207,7 +31261,7 @@ function buildSoundSettingsUI(container) {
     });
 
     const volRow = document.createElement('div');
-    volRow.className = isSP ? 'scp-sp-field' : '';
+    volRow.className = isSP ? 'scp-sp-field' : 'scp-ext-sound-volume';
     volRow.style.marginTop = isSP ? '6px' : '10px';
 
     const volLbl = document.createElement(isSP ? 'label' : 'b');

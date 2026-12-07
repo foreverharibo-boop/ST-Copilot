@@ -40,6 +40,7 @@ await page.setViewportSize({width:390,height:900});await page.evaluate(()=>Promi
 console.log('settings surface',await page.locator('.scp-settings-panel').evaluate(e=>({bg:getComputedStyle(e).backgroundColor,opacity:getComputedStyle(e).opacity})));await page.evaluate(()=>{document.querySelector('#scp-settings-overlay').style.display='none';window.openCleanupForTest();});
 await page.evaluate(()=>Promise.all(document.getAnimations().filter(a=>a.effect.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{}))));
 await page.screenshot({path:path.join(temp,'cleanup-390.png')});
+await (await import('./extension-settings.browser.mjs')).inspectExtensionSettings(page,temp);
 console.log('page errors:',errors);assert.deepEqual(errors,[]);
 await browser.close();server.close();console.log('Screenshots:',temp);
 })().catch(e=>{console.error(e);process.exit(1)});

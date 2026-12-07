@@ -1169,7 +1169,7 @@ export function buildSoundSettingsUI(container) {
     const isSP = container.id === 'scp-sp-sound-settings';
 
     const typeRow = document.createElement('div');
-    typeRow.className = isSP ? 'scp-sp-field' : '';
+    typeRow.className = isSP ? 'scp-sp-field' : 'scp-ext-sound-type';
     if (!isSP) typeRow.style.marginTop = '10px';
 
     const typeLbl = document.createElement(isSP ? 'label' : 'b');
@@ -1230,6 +1230,7 @@ export function buildSoundSettingsUI(container) {
     container.appendChild(typeRow);
 
     const customActionsWrap = document.createElement('div');
+    if (!isSP) customActionsWrap.className = 'scp-ext-sound-actions';
     customActionsWrap.style.cssText = isSP ? 'display:flex;gap:6px;margin-top:6px' : 'display:flex;gap:6px;margin-top:6px;align-items:center';
 
     const uploadBtn = document.createElement('button');
@@ -1300,7 +1301,7 @@ export function buildSoundSettingsUI(container) {
     });
 
     const volRow = document.createElement('div');
-    volRow.className = isSP ? 'scp-sp-field' : '';
+    volRow.className = isSP ? 'scp-sp-field' : 'scp-ext-sound-volume';
     volRow.style.marginTop = isSP ? '6px' : '10px';
 
     const volLbl = document.createElement(isSP ? 'label' : 'b');

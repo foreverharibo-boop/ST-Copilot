@@ -5483,3 +5483,104 @@ details.scp-cl-entry[open] .scp-cl-entry-summary::before { transform: rotate(90d
     background-color: var(--scp-accent-bg) !important;
     border-color: var(--scp-accent-dim) !important;
 }
+
+/* Compact category navigation is limited to the host extension-settings drawer. */
+.st-copilot-settings.scp-compact-settings {
+    min-width: 0; color: var(--scp-text); font-size: 12px;
+}
+.st-copilot-settings.scp-compact-settings .scp-ext-settings,
+.st-copilot-settings.scp-compact-settings .scp-ext-settings * { box-sizing: border-box; min-width: 0; }
+.st-copilot-settings.scp-compact-settings > .inline-drawer > .inline-drawer-content { padding-top: 5px !important; }
+.st-copilot-settings.scp-compact-settings .scp-ext-tabs {
+    display: flex !important; flex-flow: row nowrap !important; gap: 2px !important;
+    position: relative; max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain;
+    scrollbar-width: thin; padding: 0 0 4px; margin-bottom: 6px;
+    border-bottom: var(--scp-border); background: var(--scp-bg);
+}
+.st-copilot-settings.scp-compact-settings .scp-ext-settings button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    width: auto !important; max-width: 100%; min-width: 0 !important; min-height: 28px !important;
+    height: auto; padding: 4px 7px !important; margin: 0 !important;
+    font: 500 11px/1.3 var(--scp-font) !important; letter-spacing: normal !important;
+    border: 1px solid var(--scp-accent-dim); border-radius: 5px;
+    color: var(--scp-text) !important; background: var(--scp-input-bg) !important;
+    white-space: normal; word-break: keep-all; overflow-wrap: anywhere;
+}
+.st-copilot-settings.scp-compact-settings .scp-ext-settings button:hover { background: var(--scp-accent-bg) !important; }
+.st-copilot-settings.scp-compact-settings .scp-ext-settings button:focus-visible,
+.st-copilot-settings.scp-compact-settings .scp-ext-settings summary:focus-visible { outline: 2px solid var(--scp-accent); outline-offset: 1px; }
+.st-copilot-settings.scp-compact-settings .scp-ext-settings .scp-ext-tab {
+    flex: 0 0 auto !important; white-space: nowrap !important; border-color: transparent;
+    background: transparent !important; min-height: 27px !important; padding: 4px 6px !important;
+}
+.st-copilot-settings.scp-compact-settings .scp-ext-settings .scp-ext-tab[aria-selected="true"],
+.st-copilot-settings.scp-compact-settings .scp-ext-settings .scp-stream-btn.active {
+    background: var(--scp-accent-bg) !important; color: var(--scp-accent) !important; border-color: var(--scp-accent-dim) !important;
+}
+.st-copilot-settings.scp-compact-settings .scp-ext-pane[hidden] { display: none !important; }
+.st-copilot-settings.scp-compact-settings .scp-ext-pane { display: flex; flex-direction: column; gap: 7px; }
+.st-copilot-settings.scp-compact-settings .scp-ext-section { padding: 3px 0; margin: 0; border: 0; background: none; }
+.st-copilot-settings.scp-compact-settings .scp-ext-section + .scp-ext-section { border-top: var(--scp-border); padding-top: 8px; }
+.st-copilot-settings.scp-compact-settings .scp-ext-heading {
+    display: flex; align-items: center; gap: 4px; margin: 0 0 6px; padding: 0;
+    font-size: 12px !important; font-weight: 650; line-height: 1.4;
+}
+.st-copilot-settings.scp-compact-settings .scp-ext-section-body > * + * { margin-top: 6px; }
+.st-copilot-settings.scp-compact-settings .scp-ext-grid {
+    display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 8px !important;
+    width: 100%; align-items: center;
+}
+.st-copilot-settings.scp-compact-settings .scp-ext-actions { margin-top: 6px; }
+.st-copilot-settings.scp-compact-settings .scp-ext-field { display: flex; flex-direction: column; gap: 3px; }
+.st-copilot-settings.scp-compact-settings .scp-ext-field > label { font-size: 11px; }
+.st-copilot-settings.scp-compact-settings .scp-ext-shortcuts { display: flex; flex-direction: column; gap: 5px; }
+.st-copilot-settings.scp-compact-settings .scp-ext-shortcut {
+    display: grid; grid-template-columns: minmax(90px, .8fr) minmax(0, 1.2fr); align-items: center; gap: 8px;
+}
+.st-copilot-settings.scp-compact-settings .scp-ext-settings .checkbox_label {
+    display: flex !important; flex-flow: row nowrap !important; align-items: center; justify-content: flex-start;
+    gap: 5px !important; margin: 0 !important; padding: 2px 0 !important;
+    font: 400 12px/1.35 var(--scp-font) !important; word-break: keep-all; overflow-wrap: anywhere;
+}
+.st-copilot-settings.scp-compact-settings .scp-ext-settings input[type="checkbox"] {
+    flex: 0 0 13px !important; width: 13px !important; height: 13px !important;
+    min-width: 13px !important; min-height: 13px !important; margin: 0 !important; padding: 0 !important;
+    transform: none !important; accent-color: var(--scp-accent);
+}
+.st-copilot-settings.scp-compact-settings .scp-ext-settings :is(input:not([type="checkbox"]):not([type="range"]), select, textarea) {
+    width: 100% !important; max-width: 100%; min-width: 0 !important; min-height: 28px !important;
+    margin: 0 !important; padding: 4px 7px !important; border: var(--scp-border); border-radius: 5px;
+    font: 400 12px/1.4 var(--scp-font) !important; color: var(--scp-text) !important; background: var(--scp-input-bg) !important;
+}
+.st-copilot-settings.scp-compact-settings .scp-ext-settings select { height: 29px !important; text-overflow: ellipsis; }
+.st-copilot-settings.scp-compact-settings .scp-ext-settings textarea { height: 100px !important; max-height: 240px; resize: vertical; }
+.st-copilot-settings.scp-compact-settings .scp-ext-settings #scp-reasoning-trim { height: 62px !important; }
+.st-copilot-settings.scp-compact-settings .scp-ext-settings :is(label, p, small) { font-size: 11px; line-height: 1.45; }
+.st-copilot-settings.scp-compact-settings .scp-ext-settings :is(p, hr) { margin: 6px 0; }
+.st-copilot-settings.scp-compact-settings .scp-ext-settings code { font-size: 10px; overflow-wrap: anywhere; }
+.st-copilot-settings.scp-compact-settings .scp-ext-prompt { margin-top: 6px; }
+.st-copilot-settings.scp-compact-settings .scp-ext-prompt > summary { cursor: pointer; font-size: 11px; padding: 4px 0; color: var(--scp-accent); }
+.st-copilot-settings.scp-compact-settings .scp-ext-prompt[open] > :not(summary) { margin-top: 5px !important; }
+.st-copilot-settings.scp-compact-settings .scp-profile-bar { display: flex; flex-wrap: nowrap; gap: 3px; padding: 3px; }
+.st-copilot-settings.scp-compact-settings .scp-profile-bar select { flex: 1 1 0; width: 0 !important; }
+.st-copilot-settings.scp-compact-settings .scp-profile-bar .scp-profile-icon-btn { flex: 0 0 25px; width: 25px !important; min-height: 26px !important; padding: 3px !important; }
+.st-copilot-settings.scp-compact-settings .scp-binding-row { padding: 4px 0; gap: 5px; font-size: 11px; }
+.st-copilot-settings.scp-compact-settings #scp-sound-settings > div { margin-top: 5px !important; }
+.st-copilot-settings.scp-compact-settings #scp-sound-settings > div:first-child > b { display: none; }
+.st-copilot-settings.scp-compact-settings #scp-sound-settings input[type="range"] { min-width: 0; max-width: 100%; }
+.st-copilot-settings.scp-compact-settings .scp-ext-hint { color: var(--scp-text-muted); }
+.st-copilot-settings.scp-compact-settings { background: var(--scp-bg); padding: 5px 7px; border-radius: 6px; }
+.st-copilot-settings.scp-compact-settings .scp-ext-settings label:not(.checkbox_label) { display: block; }
+.st-copilot-settings.scp-compact-settings .scp-ext-section-body > div > b { display: block; margin: 5px 0; font-size: 11px; }
+.st-copilot-settings.scp-compact-settings .scp-ext-settings input { accent-color: var(--scp-accent); }
+.st-copilot-settings.scp-compact-settings #scp-ext-pane-connection > .scp-ext-section:first-child > .scp-ext-section-body {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 8px;
+}
+.st-copilot-settings.scp-compact-settings #scp-ext-pane-connection > .scp-ext-section:first-child > .scp-ext-section-body > * { grid-column: 1 / -1; margin: 0; }
+.st-copilot-settings.scp-compact-settings #scp-ext-pane-connection > .scp-ext-section:first-child > .scp-ext-section-body > :is(.scp-ext-field:has(#scp-max-tokens), div:has(#scp-st-stream-auto)) { grid-column: auto; }
+.st-copilot-settings.scp-compact-settings .scp-ext-settings div:has(> #scp-st-stream-auto) { display: flex; flex-wrap: nowrap; gap: 2px; margin-top: 3px; }
+.st-copilot-settings.scp-compact-settings #scp-custom-profile-group > .scp-ext-field + .scp-ext-field { margin-top: 5px; }
+.st-copilot-settings.scp-compact-settings #scp-sound-settings { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 6px; align-items: end; }
+.st-copilot-settings.scp-compact-settings #scp-sound-settings > .scp-ext-sound-volume { grid-column: 1 / -1; }
+.st-copilot-settings.scp-compact-settings #scp-sound-settings .scp-ext-sound-type > div { margin: 0 !important; gap: 4px !important; }
+.st-copilot-settings.scp-compact-settings #scp-sound-settings .scp-ext-sound-actions { gap: 4px !important; }

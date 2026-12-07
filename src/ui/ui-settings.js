@@ -1,3 +1,4 @@
+import { setupExtensionSettingsTabs } from './ui-extension-settings.js';
 import { CHANGELOG, THEME_PRESETS, THEME_VAR_DEFS, THEME_CSS_MAP, EXT_DISPLAY, DEFAULT_SYSTEM_PROMPT, DEFAULT_CHAR_EDIT_DIRECTIVE, DEFAULT_LB_MANAGE_PROMPT, DEFAULT_CHAT_EDIT_DIRECTIVE, TOOL_DEFINITIONS, DEFAULT_TOOLS_PROMPT, DEFAULT_MEMORY_PROMPT, I, DEFAULT_QP_ICON, getQPIconLabel, renderQPIcon } from '../constants.js';
 import { mountSupporters } from '../features/feature-supporters.js';
 import { companionExpressionIcon } from './ui-companion-controls.js';
@@ -1126,6 +1127,7 @@ export async function clearCurrentChatSessions(source, confirm = showCustomDialo
 }
 
 export function setupSettingsHandlers() {
+    setupExtensionSettingsTabs();
     setupDefaultPromptPreviews();
     for (const id of ['scp-reset-prompt-editing', 'scp-sp-reset-prompt-editing']) document.getElementById(id)?.addEventListener('click', () =>
         _resetPrompt('promptProposalGuidance', DEFAULT_PROMPT_EDITING_INSTRUCTIONS, 'scp-proposal-guidance', 'scp-sp-proposal-guidance', "프롬프트 수정 지시문"));
