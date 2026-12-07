@@ -353,6 +353,9 @@ export const KNOWN_DEFAULT_PROMPT_HASHES = [
 
     // ─── Changelog Data ──────────────────────────────────────────────────────────
 export const CHANGELOG = [
+    { version: '3.0.5', date: '12/07/2026', announce: true, notes: [
+        '<strong>플로팅 그림자 제거</strong> — 플로팅 버튼과 내부 아이콘의 그림자·광택 필터를 제거했습니다. 마우스를 올리거나 누를 때도 그림자가 생기지 않습니다.',
+    ] },
     { version: '3.0.4', date: '12/07/2026', announce: true, notes: [
         '<strong>작은 플로팅 아이콘</strong> — 플로팅 버튼을 30px로 줄이고 그림자와 상태 표시점도 작게 조정했습니다. 클릭·드래그와 화면 가장자리 배치는 유지됩니다.',
     ] },

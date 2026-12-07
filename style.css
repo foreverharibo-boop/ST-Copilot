@@ -673,7 +673,7 @@
     align-items: center;
     justify-content: center;
     z-index: var(--scp-z-dock);
-    box-shadow: 0 2px 6px color-mix(in srgb, var(--scp-bg) 60%, transparent);
+    box-shadow: none !important;
     transition: transform 0.2s;
     touch-action: none;
     -webkit-tap-highlight-color: transparent;
@@ -682,13 +682,13 @@
 @media (hover: hover) and (pointer: fine) {
     .scp-dock-icon:hover {
         background: var(--scp-accent); color: var(--scp-text);
-        box-shadow: 0 2px 8px color-mix(in srgb, var(--scp-bg) 50%, transparent);
+        box-shadow: none !important;
         transform: scale(1.04);
     }
 }
 .scp-dock-icon.scp-icon-pressed {
     transform: scale(0.93);
-    box-shadow: 0 1px 4px color-mix(in srgb, var(--scp-bg) 50%, transparent);
+    box-shadow: none !important;
 }
 .scp-dock-icon.scp-icon-dragging {
     transition: none !important;
@@ -702,6 +702,14 @@
     border: 1px solid color-mix(in srgb, var(--scp-bg) 50%, transparent);
 }
 .scp-dock-icon > svg { width: 14px; height: 14px; }
+/* Keep the floating control flat even under host theme icon effects. */
+#scp-dock-icon, #scp-dock-icon * {
+    box-shadow: none !important;
+    text-shadow: none !important;
+    filter: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
 @keyframes scp-dock-appear {
     from { transform: scale(0.4); opacity: 0; }
     to   { transform: scale(1); opacity: 1; }
